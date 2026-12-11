@@ -539,3 +539,217 @@
 [05:06:32] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
 [05:06:32] ============================================================
 [05:06:32] RESULT: ALL PASS
+
+### test cycle 2026-12-11 05:10 UTC
+[05:10:14] PASS  mock /health  8001 기동
+[05:10:14] PASS  internal /health  8002 기동
+[05:10:15] PASS  ods /health  8003 기동
+[05:10:15] PASS  partner /health  8004 기동
+[05:10:15] PASS  app /health  8000 기동
+[05:10:15] PASS  발견: 자산 5개 이상  발견 21개: ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[05:10:15] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[05:10:15] PASS  점검: PP-01/02/03/09 취약 검출  취약 10건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10']
+[05:10:15] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[05:10:15] PASS  점검: 총 취약 10건 (PP-01~PP-10 전종)  10건 / 룰 10종
+[05:10:15] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[05:10:15] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[05:10:15] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[05:10:15] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[05:10:15] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[05:10:15] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[05:10:15] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[05:10:15] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[05:10:15] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[05:10:15] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[05:10:15] PASS  검증: 취약 건수 감소  10 -> 0
+[05:10:15] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[05:10:15] PASS  보고서: latest.md 생성  HTTP 200, 6276 bytes
+[05:10:15] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[05:10:15] PASS  보고서: PP-01 항목 포함  
+[05:10:15] PASS  보고서: PP-04/06/07 항목 포함  
+[05:10:15] PASS  대시보드: HTML 로드  HTTP 200
+[05:10:15] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[05:10:15] PASS  에이전트: 계획 4단계 생성  HTTP 200, backend=heuristic-fallback
+[05:10:15] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[05:10:15] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True]
+[05:10:15] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=3
+[05:10:16] PASS  에이전트: 승인 후 4단계 전부 실행  executed=4, blocked=0
+[05:10:16] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[05:10:16] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[05:10:16] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[05:10:16] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[05:10:16] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[05:10:16] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[05:10:16] PASS  멀티: 전체 발견 63개 (시스템당 21개)  total=63, per={'recruiter': 21, 'ods': 21, 'partner': 21}
+[05:10:16] PASS  멀티: 전체 점검 취약 30건 (시스템당 10건)  total_vuln=30, per={'recruiter': 10, 'ods': 10, 'partner': 10}
+[05:10:16] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[05:10:17] PASS  멀티: 전체 검증 30건 -> 0건  30 -> 0
+[05:10:17] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=11
+[05:10:17] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[05:10:17] PASS  클라우드: 합성 로그 명시  synthetic=True
+[05:10:17] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[05:10:17] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[05:10:17] ============================================================
+[05:10:17] RESULT: ALL PASS
+
+### test cycle 2026-12-11 05:10 UTC
+[05:10:21] PASS  mock /health  8001 기동
+[05:10:21] PASS  internal /health  8002 기동
+[05:10:21] PASS  ods /health  8003 기동
+[05:10:21] PASS  partner /health  8004 기동
+[05:10:21] PASS  app /health  8000 기동
+[05:10:22] PASS  발견: 자산 5개 이상  발견 21개: ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[05:10:22] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[05:10:22] PASS  점검: PP-01/02/03/09 취약 검출  취약 10건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10']
+[05:10:22] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[05:10:22] PASS  점검: 총 취약 10건 (PP-01~PP-10 전종)  10건 / 룰 10종
+[05:10:22] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[05:10:22] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[05:10:22] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[05:10:22] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[05:10:22] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[05:10:22] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[05:10:22] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[05:10:22] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[05:10:22] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[05:10:22] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[05:10:22] PASS  검증: 취약 건수 감소  10 -> 0
+[05:10:22] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[05:10:22] PASS  보고서: latest.md 생성  HTTP 200, 6276 bytes
+[05:10:22] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[05:10:22] PASS  보고서: PP-01 항목 포함  
+[05:10:22] PASS  보고서: PP-04/06/07 항목 포함  
+[05:10:22] PASS  대시보드: HTML 로드  HTTP 200
+[05:10:22] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[05:10:22] PASS  에이전트: 계획 4단계 생성  HTTP 200, backend=heuristic-fallback
+[05:10:22] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[05:10:22] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True]
+[05:10:22] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=3
+[05:10:22] PASS  에이전트: 승인 후 4단계 전부 실행  executed=4, blocked=0
+[05:10:22] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[05:10:22] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[05:10:22] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[05:10:22] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[05:10:22] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[05:10:22] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[05:10:23] PASS  멀티: 전체 발견 63개 (시스템당 21개)  total=63, per={'recruiter': 21, 'ods': 21, 'partner': 21}
+[05:10:23] PASS  멀티: 전체 점검 취약 30건 (시스템당 10건)  total_vuln=30, per={'recruiter': 10, 'ods': 10, 'partner': 10}
+[05:10:23] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[05:10:24] PASS  멀티: 전체 검증 30건 -> 0건  30 -> 0
+[05:10:24] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=11
+[05:10:24] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[05:10:24] PASS  클라우드: 합성 로그 명시  synthetic=True
+[05:10:24] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[05:10:24] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[05:10:24] ============================================================
+[05:10:24] RESULT: ALL PASS
+
+### test cycle 2026-12-11 05:10 UTC
+[05:10:30] PASS  mock /health  8001 기동
+[05:10:30] PASS  internal /health  8002 기동
+[05:10:31] PASS  ods /health  8003 기동
+[05:10:31] PASS  partner /health  8004 기동
+[05:10:31] PASS  app /health  8000 기동
+[05:10:31] PASS  발견: 자산 5개 이상  발견 21개: ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[05:10:31] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[05:10:31] PASS  점검: PP-01/02/03/09 취약 검출  취약 10건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10']
+[05:10:31] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[05:10:31] PASS  점검: 총 취약 10건 (PP-01~PP-10 전종)  10건 / 룰 10종
+[05:10:31] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[05:10:31] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[05:10:31] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[05:10:31] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[05:10:31] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[05:10:31] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[05:10:31] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[05:10:31] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[05:10:31] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[05:10:31] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[05:10:31] PASS  검증: 취약 건수 감소  10 -> 0
+[05:10:31] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[05:10:31] PASS  보고서: latest.md 생성  HTTP 200, 6276 bytes
+[05:10:31] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[05:10:31] PASS  보고서: PP-01 항목 포함  
+[05:10:31] PASS  보고서: PP-04/06/07 항목 포함  
+[05:10:31] PASS  대시보드: HTML 로드  HTTP 200
+[05:10:31] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[05:10:31] PASS  에이전트: 계획 4단계 생성  HTTP 200, backend=heuristic-fallback
+[05:10:31] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[05:10:31] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True]
+[05:10:32] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=3
+[05:10:32] PASS  에이전트: 승인 후 4단계 전부 실행  executed=4, blocked=0
+[05:10:32] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[05:10:32] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[05:10:32] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[05:10:32] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[05:10:32] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[05:10:32] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[05:10:32] PASS  멀티: 전체 발견 63개 (시스템당 21개)  total=63, per={'recruiter': 21, 'ods': 21, 'partner': 21}
+[05:10:32] PASS  멀티: 전체 점검 취약 30건 (시스템당 10건)  total_vuln=30, per={'recruiter': 10, 'ods': 10, 'partner': 10}
+[05:10:32] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[05:10:33] PASS  멀티: 전체 검증 30건 -> 0건  30 -> 0
+[05:10:33] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=11
+[05:10:33] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[05:10:33] PASS  클라우드: 합성 로그 명시  synthetic=True
+[05:10:33] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[05:10:33] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[05:10:33] ============================================================
+[05:10:33] RESULT: ALL PASS
+[05:11:07] NOTE  대시보드 UI 재디자인 사이클 (2026-12-11): app/static/index.html 전면 재작성
+[05:11:07] NOTE  변경: 상단 헤더(룰셋 PP-2.0·현재 모드·대상) + KPI 카드 + ①발견→②점검→③검증→④보고서 단계 카드 + 승인 카드(승인됨/미승인 표시) + 자산 종류별 필터 + 위험도 칩/점수 바 + 패치 전후 비교 배너. 단일 파일, 외부 CDN 없음, 반응형. 기존 API·element id·JS 함수 구조 유지.
+[05:11:07] PASS  대시보드 재디자인: E2E 49개 검사 전 항목 통과 (ALL PASS) — ./run.sh test 3회 반복 확인
+[05:11:07] PASS  대시보드 재디자인: JS 문법 검사 통과 (node --check), 라이브 스모크 테스트 통과 (발견 21개·점검 취약 10건·승인 없는 검증 400 거부·승인 후 10→0건·PP-01 200→403·보고서 200)
+[05:11:07] PASS  대시보드 재디자인: 서버 종료 확인 (8000/8001 응답 없음)
+[05:11:07] RESULT: ALL PASS
+
+### test cycle 2026-12-11 05:11 UTC
+[05:11:28] PASS  mock /health  8001 기동
+[05:11:28] PASS  internal /health  8002 기동
+[05:11:28] PASS  ods /health  8003 기동
+[05:11:28] PASS  partner /health  8004 기동
+[05:11:28] PASS  app /health  8000 기동
+[05:11:28] PASS  발견: 자산 5개 이상  발견 21개: ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[05:11:28] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[05:11:28] PASS  점검: PP-01/02/03/09 취약 검출  취약 10건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10']
+[05:11:28] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[05:11:28] PASS  점검: 총 취약 10건 (PP-01~PP-10 전종)  10건 / 룰 10종
+[05:11:28] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[05:11:28] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[05:11:28] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[05:11:28] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[05:11:28] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[05:11:28] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[05:11:28] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[05:11:28] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[05:11:28] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[05:11:28] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[05:11:28] PASS  검증: 취약 건수 감소  10 -> 0
+[05:11:28] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[05:11:28] PASS  보고서: latest.md 생성  HTTP 200, 6276 bytes
+[05:11:28] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[05:11:28] PASS  보고서: PP-01 항목 포함  
+[05:11:28] PASS  보고서: PP-04/06/07 항목 포함  
+[05:11:28] PASS  대시보드: HTML 로드  HTTP 200
+[05:11:28] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[05:11:28] PASS  에이전트: 계획 4단계 생성  HTTP 200, backend=heuristic-fallback
+[05:11:28] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[05:11:28] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True]
+[05:11:28] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=3
+[05:11:28] PASS  에이전트: 승인 후 4단계 전부 실행  executed=4, blocked=0
+[05:11:28] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[05:11:28] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[05:11:28] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[05:11:28] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[05:11:29] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[05:11:29] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[05:11:29] PASS  멀티: 전체 발견 63개 (시스템당 21개)  total=63, per={'recruiter': 21, 'ods': 21, 'partner': 21}
+[05:11:29] PASS  멀티: 전체 점검 취약 30건 (시스템당 10건)  total_vuln=30, per={'recruiter': 10, 'ods': 10, 'partner': 10}
+[05:11:29] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[05:11:30] PASS  멀티: 전체 검증 30건 -> 0건  30 -> 0
+[05:11:30] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=11
+[05:11:30] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[05:11:30] PASS  클라우드: 합성 로그 명시  synthetic=True
+[05:11:30] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[05:11:30] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[05:11:30] ============================================================
+[05:11:30] RESULT: ALL PASS

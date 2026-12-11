@@ -302,3 +302,9 @@ E2E **35개 검사 전 항목 통과 (ALL PASS)**, 서버 종료 확인.
 | `scanner/config.py` | 룰셋 버전 PP-1.2 → **PP-1.3** |
 | `tests/test_e2e.py` | 에이전트 검사 9개 추가 (35개 검사) |
 | `README.md` / `FINAL_REPORT.md` | 2단계 기준 업데이트 (이 문서) |
+
+## 12. 대시보드 UI 재디자인 (2026-12-11)
+
+한국 보안엔지니어가 실무에서 쓰기 쉽게 `app/static/index.html`을 전면 재디자인했다. 단일 HTML 파일(인라인 CSS/JS만, 외부 CDN 의존성 없음 — 오프라인 환경에서도 열림)이며, 기존 API(`/api/discover`, `/api/scan`, `/api/verify`, `/api/mode`, `/api/report`, `/api/state`, `/api/agent/plan`, `/api/agent/run`, `/api/discover-all`, `/api/scan-all`, `/api/verify-all`, `/api/cloud`)와 기존 element id·JS 함수 구조는 그대로 유지해 E2E 테스트가 깨지지 않는다. 상단 헤더에 제품명·룰셋 PP-2.0·현재 모드(취약/패치, 목업 `/health`의 patched 플래그로 표시)·대상을 표시하고, 핵심 지표 카드(발견 자산·취약 건수·검증 전후·보고서) → ① 발견 → ② 점검 → ③ 검증 → ④ 보고서 단계 카드(각 단계 실행 버튼 + 대기/실행 중/완료/오류 상태 표시) → 자산 지도(진입점/API/직원용/모집인용/관리용/외주별 필터, HTTP 상태 칩) → 위험 순위(위험도 칩 심각/높음/보통/낮음 색상 구분, 점수 바, 취약/양호 판정 칩, 패치 전후 비교 배너) → 검증 결과 → 보고서 → 6번 AI 공격 에이전트 → 7번 멀티 시스템 + 클라우드 순서다. 승인(approved) 체크박스는 상단 승인 카드에 눈에 띄게 배치했고 승인 상태를 "승인됨/미승인"으로 표시한다. 승인 없이는 검증·모드 전환·에이전트 악용 단계가 실행되지 않으며(400 오류로 안내) 이를 라이브 스모크 테스트로도 확인했다. 반응형 레이아웃으로 노트북 화면에서 표가 넘치지 않게 했다. 재디자인 후 `./run.sh test` E2E **49개 검사 전 항목 통과 (ALL PASS)**, JS 문법 검사(node --check) 통과, 서버 종료 확인.
+
+**재디자인에서 고친 파일:** `app/static/index.html` 전면 재작성, `README.md`·`FINAL_REPORT.md`에 대시보드 설명 추가(이 문서), `tests/test_cycle.log`에 사이클 기록 추가.

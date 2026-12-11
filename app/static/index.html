@@ -3,84 +3,403 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PerimeterProof MVP — 금융 외곽 공격면 점검기</title>
+<title>PerimeterProof — 금융 외곽 공격면 점검기</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
-  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 28px; }
-  button { padding: 8px 14px; margin: 4px 4px 4px 0; cursor: pointer; }
-  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
-  th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; font-size: 0.9rem; }
-  th { background: #f0f0f0; }
-  .vuln { color: #b00020; font-weight: bold; } .ok { color: #0a7a2f; font-weight: bold; }
-  pre { background: #f6f6f6; padding: 12px; overflow: auto; font-size: 0.85rem; }
-  .note { background: #fff8e1; border: 1px solid #e6c200; padding: 10px; font-size: 0.9rem; }
+  :root {
+    --navy: #0d1b2e; --navy-2: #16283f; --ink: #1c2733; --muted: #5b6b7c;
+    --line: #dde4ec; --bg: #eef1f5; --card: #ffffff; --accent: #2563eb;
+    --accent-dark: #1d4ed8; --green: #0a7a2f; --green-bg: #e6f4ea;
+    --red: #b00020; --red-bg: #fdecea; --orange: #c2410c; --orange-bg: #ffedd5;
+    --amber: #92400e; --amber-bg: #fef3c7; --gray: #475569; --gray-bg: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+    margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.5; }
+  a { color: var(--accent); }
+
+  /* ===== 상단 헤더 ===== */
+  .topbar { background: var(--navy); color: #fff; padding: 16px 24px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 44px; height: 44px; border-radius: 10px; background: var(--accent);
+    color: #fff; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .brand h1 { font-size: 1.35rem; margin: 0; line-height: 1.2; }
+  .brand p { margin: 0; font-size: 0.85rem; color: #b8c4d4; }
+  .top-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-block; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+  .pill-ruleset { background: #1e3a5f; color: #cfe3ff; border: 1px solid #33507a; }
+  .pill-mode { background: #3f2d12; color: #fde68a; border: 1px solid #6b4d1c; }
+  .pill-mode.patched { background: #12351f; color: #bbf7d0; border-color: #166534; }
+  .pill-target { background: #1e3a5f; color: #cfe3ff; border: 1px solid #33507a; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 18px 20px 40px; }
+  .scope-note { background: #fff8e1; border: 1px solid #e6c200; border-radius: 10px;
+    padding: 10px 14px; font-size: 0.88rem; margin: 0 0 16px; }
+  .statusline { font-size: 0.88rem; color: var(--muted); background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-bottom: 16px; }
+  .statusline b { color: var(--ink); }
+
+  /* ===== KPI 카드 ===== */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { font-size: 0.82rem; color: var(--muted); }
+  .kpi .value { font-size: 1.7rem; font-weight: 800; line-height: 1.25; }
+  .kpi .sub { font-size: 0.8rem; color: var(--muted); }
+
+  /* ===== 카드 공통 ===== */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .card h3 { font-size: 0.98rem; margin: 18px 0 6px; }
+  .card .desc { font-size: 0.88rem; color: var(--muted); margin: 0 0 12px; }
+  .card code { background: var(--gray-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
+
+  /* ===== 워크플로우 단계 카드 ===== */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+  .step { border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+    display: flex; flex-direction: column; gap: 6px; background: #fbfcfe; }
+  .step .num { width: 26px; height: 26px; border-radius: 50%; background: var(--navy-2);
+    color: #fff; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .step h3 { margin: 0; font-size: 0.98rem; }
+  .step p { margin: 0; font-size: 0.85rem; color: var(--muted); flex: 1; }
+  .step-status { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+  .step-status.done { color: var(--green); }
+  .step-status.running { color: var(--accent); }
+  .step-status.error { color: var(--red); }
+
+  button { padding: 9px 15px; border-radius: 8px; border: 1px solid transparent;
+    cursor: pointer; font-size: 0.9rem; font-weight: 600; font-family: inherit; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-ghost { background: #fff; border-color: #c4cedb; color: var(--ink); }
+  .btn-ghost:hover { background: var(--gray-bg); }
+  .btn-warn { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* ===== 승인 카드 ===== */
+  .approve-card { border: 2px solid #f59e0b; background: #fffbeb; border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .approve-card label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; flex: 1; min-width: 260px; }
+  .approve-card input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: #d97706; cursor: pointer; }
+  .approve-card .approve-title { font-weight: 700; }
+  .approve-card .approve-desc { font-size: 0.88rem; color: var(--muted); }
+  .approve-state { font-weight: 800; font-size: 0.9rem; padding: 6px 12px; border-radius: 999px;
+    background: var(--gray-bg); color: var(--gray); }
+  .approve-state.on { background: var(--green-bg); color: var(--green); }
+
+  /* ===== 모드 전환 ===== */
+  .mode-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px;
+    border-top: 1px solid var(--line); padding-top: 14px; }
+  .mode-row .mode-label { font-size: 0.9rem; font-weight: 700; margin-right: 4px; }
+
+  /* ===== 필터 칩 ===== */
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .filter-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid #c4cedb;
+    background: #fff; font-size: 0.83rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .filter-chip.active { background: var(--navy-2); color: #fff; border-color: var(--navy-2); }
+
+  /* ===== 표 ===== */
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 0.88rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+  tbody tr:hover { background: #f8fafc; }
+  td.mono, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85em; }
+  .vuln { color: var(--red); font-weight: 700; }
+  .ok { color: var(--green); font-weight: 700; }
+
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+  .sev-critical { background: var(--red-bg); color: var(--red); }
+  .sev-high { background: var(--orange-bg); color: var(--orange); }
+  .sev-medium { background: var(--amber-bg); color: var(--amber); }
+  .sev-low { background: var(--gray-bg); color: var(--gray); }
+  .chip-vuln { background: var(--red-bg); color: var(--red); }
+  .chip-ok { background: var(--green-bg); color: var(--green); }
+  .http { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; }
+  .http-2xx { background: var(--green-bg); color: var(--green); }
+  .http-4xx { background: var(--amber-bg); color: var(--amber); }
+  .http-other { background: var(--gray-bg); color: var(--gray); }
+
+  .scorebar { display: inline-flex; align-items: center; gap: 8px; min-width: 110px; }
+  .scorebar .bar { width: 64px; height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+  .scorebar .bar i { display: block; height: 100%; border-radius: 4px; }
+  .scorebar .num { font-weight: 700; }
+
+  /* ===== 검증 요약 배너 ===== */
+  .verify-banner { display: flex; gap: 24px; flex-wrap: wrap; background: #f8fafc;
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .verify-banner .vb { min-width: 150px; }
+  .verify-banner .vb .label { font-size: 0.8rem; color: var(--muted); }
+  .verify-banner .vb .value { font-size: 1.25rem; font-weight: 800; }
+  .verify-banner .vb .value.good { color: var(--green); }
+  .verify-banner .vb .value.bad { color: var(--red); }
+
+  pre { background: #f6f8fa; border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px; overflow: auto; font-size: 0.84rem; white-space: pre-wrap; word-break: break-word;
+    max-height: 340px; margin: 8px 0 0; }
+  .note { background: #fff8e1; border: 1px solid #e6c200; padding: 10px; font-size: 0.9rem; border-radius: 8px; }
+  footer { color: var(--muted); font-size: 0.82rem; text-align: center; padding: 8px 0 0; }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .steps { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    main { padding: 12px 12px 28px; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .topbar { padding: 14px 16px; }
+    .card { padding: 14px; }
+  }
 </style>
 </head>
 <body>
-<h1>PerimeterProof MVP — 금융 외곽 공격면 점검기</h1>
-<p>대상은 로컬 목업(<code>http://127.0.0.1:8001</code>, 합성 데이터 100명)뿐입니다. 실금융망·제3자 시스템은 점검하지 않습니다.</p>
-<div class="note">검증·모드 전환은 사람 승인이 필요합니다. 아래 체크박스를 켜야 실행됩니다.
-<label><input type="checkbox" id="approve"> 승인합니다 (로컬 목업 대상임을 확인)</label></div>
 
-<h2>1. 실행</h2>
-<button onclick="call('/api/discover', {base_url: BASE})">① 발견 실행</button>
-<button onclick="call('/api/scan', {base_url: BASE})">② 점검 실행</button>
-<button onclick="call('/api/verify', {approved: approved()})">③ 패치 전후 검증</button>
-<button onclick="call('/api/mode', {patched: true, approved: approved()})">패치 모드로 전환</button>
-<button onclick="call('/api/mode', {patched: false, approved: approved()})">취약 모드로 복원</button>
-<button onclick="report()">④ 보고서 생성</button>
-<p id="status">대기 중…</p>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">PP</div>
+    <div>
+      <h1>PerimeterProof</h1>
+      <p>금융 외곽 공격면 점검기</p>
+    </div>
+  </div>
+  <div class="top-meta">
+    <span class="pill pill-ruleset">룰셋 PP-2.0</span>
+    <span class="pill pill-mode" id="mode-pill">모드: 확인 중…</span>
+    <span class="pill pill-target">대상 127.0.0.1:8001 · 합성 데이터 100명</span>
+  </div>
+</header>
 
-<h2>2. 자산 지도</h2>
-<table id="assets"><tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr></table>
+<main>
+  <p class="scope-note">대상은 로컬 목업(<code>http://127.0.0.1:8001</code>, 합성 데이터 100명)뿐입니다.
+  실금융망·제3자 시스템은 점검하지 않습니다. 스캐너는 코드 차원에서 외부 호스트를 거부합니다.</p>
+  <div class="statusline" id="status">대기 중…</div>
 
-<h2>3. 위험 순위</h2>
-<table id="findings"><tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th></tr></table>
+  <!-- 핵심 지표 -->
+  <section class="kpis" aria-label="핵심 지표">
+    <div class="kpi"><div class="label">발견 자산</div><div class="value" id="kpi-assets">-</div><div class="sub">경로·호스트 열거</div></div>
+    <div class="kpi"><div class="label">취약 건수</div><div class="value" id="kpi-vuln">-</div><div class="sub">PP-01~PP-10 중 취약 판정</div></div>
+    <div class="kpi"><div class="label">검증 (패치 전 → 후)</div><div class="value" id="kpi-verify">-</div><div class="sub">패치 전후 비교</div></div>
+    <div class="kpi"><div class="label">보고서</div><div class="value" id="kpi-report">미생성</div><div class="sub">outputs/reports/latest.md</div></div>
+  </section>
 
-<h2>4. 검증 결과</h2>
-<pre id="verify">아직 검증하지 않았습니다.</pre>
+  <!-- 승인 카드: 검증·모드 전환·에이전트 실행의 공통 전제 -->
+  <section class="approve-card" aria-label="실행 승인">
+    <label for="approve">
+      <input type="checkbox" id="approve">
+      <span>
+        <span class="approve-title">실행 승인</span><br>
+        <span class="approve-desc">검증, 모드 전환, 에이전트 악용 단계는 이 승인을 켜야 실행됩니다.
+        승인 없이는 실행되지 않고, 승인 없이 검증 버튼을 누르면 오류로 안내합니다.</span>
+      </span>
+    </label>
+    <span class="approve-state" id="approve-state">미승인</span>
+  </section>
 
-<h2>5. 보고서</h2>
-<pre id="report">아직 생성하지 않았습니다.</pre>
+  <!-- 1. 점검 워크플로우 -->
+  <section class="card">
+    <h2>1. 점검 워크플로우</h2>
+    <p class="desc">발견 → 점검 → 검증 → 보고서 순서로 진행합니다. 각 단계가 끝나면 아래 자산 지도와 위험 순위가 갱신됩니다.</p>
+    <div class="steps">
+      <div class="step">
+        <span class="num">1</span><h3>발견</h3>
+        <p>숨은 경로와 서브도메인을 열거해 자산 지도를 만듭니다.</p>
+        <button class="btn-primary" onclick="call('/api/discover', {base_url: BASE})">발견 실행</button>
+        <span class="step-status" id="step1-status">대기 중</span>
+      </div>
+      <div class="step">
+        <span class="num">2</span><h3>점검</h3>
+        <p>PP-01~PP-10 룰셋으로 취약점을 점검하고 위험도를 매깁니다.</p>
+        <button class="btn-primary" onclick="call('/api/scan', {base_url: BASE})">점검 실행</button>
+        <span class="step-status" id="step2-status">대기 중</span>
+      </div>
+      <div class="step">
+        <span class="num">3</span><h3>검증</h3>
+        <p>패치 전후를 다시 공격해 패치가 실제로 막는지 확인합니다. <b>승인 필요</b></p>
+        <button class="btn-primary" onclick="call('/api/verify', {approved: approved()})">패치 전후 검증</button>
+        <span class="step-status" id="step3-status">대기 중</span>
+      </div>
+      <div class="step">
+        <span class="num">4</span><h3>보고서</h3>
+        <p>점검 형식 보고서를 Markdown으로 생성합니다.</p>
+        <button class="btn-primary" onclick="report()">보고서 생성</button>
+        <span class="step-status" id="step4-status">대기 중</span>
+      </div>
+    </div>
+    <div class="mode-row">
+      <span class="mode-label">모드 전환</span>
+      <button class="btn-warn" onclick="call('/api/mode', {patched: true, approved: approved()})">패치 모드로 전환</button>
+      <button class="btn-ghost" onclick="call('/api/mode', {patched: false, approved: approved()})">취약 모드로 복원</button>
+      <span class="step-status" id="mode-status">승인이 필요하고, 현재 모드는 상단에서 확인합니다.</span>
+    </div>
+  </section>
 
-<h2>6. AI 공격 에이전트</h2>
-<p>발견+점검 결과를 보고 다단계 공격 체인(정찰 → PP-01 타인 조회 → PP-07 경유 내부 피벗 → 유출 경로 확인)을 계획합니다.
-악용 단계는 승인 체크를 켜야 실행되고, 승인 없으면 blocked로 기록됩니다. 대상은 127.0.0.1 목업뿐입니다.
-LLM이 설정되지 않으면 결정적 휴리스틱 플래너(폴백)로 동작합니다.
-LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
-<button onclick="agentPlan()">⑤ 에이전트 계획 생성</button>
-<button onclick="agentRun()">⑥ 계획 실행 (승인 필요)</button>
-<p id="agent-status">계획이 없습니다. 백엔드: -</p>
-<table id="agent"><tr><th>단계</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr></table>
+  <!-- 2. 자산 지도 -->
+  <section class="card">
+    <h2>2. 자산 지도</h2>
+    <p class="desc">발견된 자산 목록입니다. 종류별로 필터링할 수 있습니다.</p>
+    <div class="filters" id="asset-filters"></div>
+    <div class="table-wrap">
+      <table id="assets"><tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr></table>
+    </div>
+  </section>
 
-<h2>7. 멀티 시스템 + 클라우드</h2>
-<p>대출모집인(8001), ODS(8003), 외주 파트너(8004) 3개 시스템을 한 번에 점검합니다.
-클라우드 상관은 합성 CloudTrail/GuardDuty 로그 기준입니다. 실제 AWS 계정은 쓰지 않습니다.</p>
-<button onclick="multiCall('/api/discover-all')">⑦ 전체 발견</button>
-<button onclick="multiCall('/api/scan-all')">⑧ 전체 점검</button>
-<button onclick="multiCall('/api/verify-all', {approved: approved()})">⑨ 전체 검증 (승인 필요)</button>
-<button onclick="multiCall('/api/cloud')">⑩ 클라우드 상관</button>
-<p id="multi-status">아직 실행하지 않았습니다.</p>
-<table id="multi"><tr><th>시스템</th><th>발견 자산</th><th>점검 룰</th><th>취약 건수</th><th>검증 전 → 후</th></tr></table>
-<h3>클라우드 상관</h3>
-<pre id="cloud">아직 생성하지 않았습니다.</pre>
+  <!-- 3. 위험 순위 -->
+  <section class="card">
+    <h2>3. 위험 순위</h2>
+    <p class="desc">점검 결과를 위험도 순으로 보여줍니다. 패치 전 취약 건수와 패치 후 결과를 위 배너에서 한눈에 비교합니다.</p>
+    <div class="verify-banner" id="verify-banner">
+      <div class="vb"><div class="label">패치 전 취약</div><div class="value bad" id="vb-before">-</div></div>
+      <div class="vb"><div class="label">패치 후 취약</div><div class="value good" id="vb-after">-</div></div>
+      <div class="vb"><div class="label">PP-01 타인 조회</div><div class="value" id="vb-pp01">-</div></div>
+      <div class="vb"><div class="label">검증 결론</div><div class="value" style="font-size:0.95rem" id="vb-conclusion">아직 검증하지 않았습니다.</div></div>
+    </div>
+    <div class="table-wrap">
+      <table id="findings"><tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th></tr></table>
+    </div>
+  </section>
+
+  <!-- 4. 검증 결과 -->
+  <section class="card">
+    <h2>4. 검증 결과</h2>
+    <pre id="verify">아직 검증하지 않았습니다.</pre>
+  </section>
+
+  <!-- 5. 보고서 -->
+  <section class="card">
+    <h2>5. 보고서</h2>
+    <pre id="report">아직 생성하지 않았습니다.</pre>
+  </section>
+
+  <!-- 6. AI 공격 에이전트 -->
+  <section class="card">
+    <h2>6. AI 공격 에이전트</h2>
+    <p class="desc">발견+점검 결과를 보고 다단계 공격 체인(정찰 → PP-01 타인 조회 → PP-07 경유 내부 피벗 → 유출 경로 확인)을 계획합니다.
+    악용 단계는 승인 체크를 켜야 실행되고, 승인 없으면 blocked로 기록됩니다. 대상은 127.0.0.1 목업뿐입니다.
+    LLM이 설정되지 않으면 결정적 휴리스틱 플래너(폴백)로 동작합니다.
+    LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
+    <button class="btn-primary" onclick="agentPlan()">⑤ 에이전트 계획 생성</button>
+    <button class="btn-warn" onclick="agentRun()">⑥ 계획 실행 (승인 필요)</button>
+    <p id="agent-status">계획이 없습니다. 백엔드: -</p>
+    <div class="table-wrap">
+      <table id="agent"><tr><th>단계</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr></table>
+    </div>
+  </section>
+
+  <!-- 7. 멀티 시스템 + 클라우드 -->
+  <section class="card">
+    <h2>7. 멀티 시스템 + 클라우드</h2>
+    <p class="desc">대출모집인(8001), ODS(8003), 외주 파트너(8004) 3개 시스템을 한 번에 점검합니다.
+    클라우드 상관은 합성 CloudTrail/GuardDuty 로그 기준입니다. 실제 AWS 계정은 쓰지 않습니다.</p>
+    <button class="btn-primary" onclick="multiCall('/api/discover-all')">⑦ 전체 발견</button>
+    <button class="btn-primary" onclick="multiCall('/api/scan-all')">⑧ 전체 점검</button>
+    <button class="btn-warn" onclick="multiCall('/api/verify-all', {approved: approved()})">⑨ 전체 검증 (승인 필요)</button>
+    <button class="btn-ghost" onclick="multiCall('/api/cloud')">⑩ 클라우드 상관</button>
+    <p id="multi-status">아직 실행하지 않았습니다.</p>
+    <div class="table-wrap">
+      <table id="multi"><tr><th>시스템</th><th>발견 자산</th><th>점검 룰</th><th>취약 건수</th><th>검증 전 → 후</th></tr></table>
+    </div>
+    <h3>클라우드 상관</h3>
+    <pre id="cloud">아직 생성하지 않았습니다.</pre>
+  </section>
+
+  <footer>PerimeterProof PP-2.0 · 대상은 로컬 목업뿐입니다 · 실금융망·제3자 시스템에는 절대 적용하지 마세요</footer>
+</main>
 
 <script>
 const BASE = "http://127.0.0.1:8001";
 const approved = () => document.getElementById("approve").checked;
+let assetFilter = "전체";
+let allAssets = [];
+let reportDone = false;
+
+const STEP_FOR_PATH = {
+  "/api/discover": "step1-status",
+  "/api/scan": "step2-status",
+  "/api/verify": "step3-status",
+  "/api/mode": "mode-status",
+};
+function setStep(id, text, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = "step-status" + (cls ? " " + cls : "");
+}
+
+document.getElementById("approve").addEventListener("change", (e) => {
+  const st = document.getElementById("approve-state");
+  st.textContent = e.target.checked ? "승인됨" : "미승인";
+  st.classList.toggle("on", e.target.checked);
+});
+
+function sevClass(sev) {
+  return {"심각": "sev-critical", "높음": "sev-high", "보통": "sev-medium", "낮음": "sev-low"}[sev] || "sev-low";
+}
+function sevColor(sev) {
+  return {"심각": "#b00020", "높음": "#c2410c", "보통": "#92400e", "낮음": "#475569"}[sev] || "#475569";
+}
+function httpClass(status) {
+  if (status >= 200 && status < 300) return "http-2xx";
+  if (status >= 400 && status < 500) return "http-4xx";
+  return "http-other";
+}
+
+function renderAssetFilters() {
+  const kinds = ["전체", "진입점", "API", "직원용", "모집인용", "관리용", "외주/제휴"];
+  const counts = {};
+  allAssets.forEach(a => { counts[a.kind] = (counts[a.kind] || 0) + 1; });
+  document.getElementById("asset-filters").innerHTML = kinds.map(k => {
+    const n = k === "전체" ? allAssets.length : (counts[k] || 0);
+    return `<button class="filter-chip${assetFilter === k ? " active" : ""}" onclick="setAssetFilter('${k}')">${k} (${n})</button>`;
+  }).join("");
+}
+function setAssetFilter(kind) {
+  assetFilter = kind;
+  renderAssets();
+}
+function renderAssets() {
+  renderAssetFilters();
+  const list = assetFilter === "전체" ? allAssets : allAssets.filter(a => a.kind === assetFilter);
+  document.getElementById("assets").innerHTML = "<tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr>" +
+    list.map(a => `<tr><td class="mono">${a.asset}</td><td>${a.kind}</td><td>${a.method}</td><td><span class="http ${httpClass(a.status)}">${a.status}</span></td></tr>`).join("");
+}
+function renderFindings(findings) {
+  document.getElementById("findings").innerHTML = "<tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th></tr>" +
+    findings.map(f => `<tr><td class="mono">${f.rule}</td><td>${f.title}</td><td><span class="chip ${sevClass(f.severity)}">${f.severity}</span></td><td><span class="scorebar"><span class="bar"><i style="width:${f.score}%;background:${sevColor(f.severity)}"></i></span><span class="num">${f.score}</span></span></td><td class="${f.vulnerable ? "vuln" : "ok"}"><span class="chip ${f.vulnerable ? "chip-vuln" : "chip-ok"}">${f.status}</span></td><td>${f.evidence}</td></tr>`).join("");
+}
+
 async function call(path, body) {
+  const stepId = STEP_FOR_PATH[path];
+  if (stepId) setStep(stepId, "실행 중…", "running");
   const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
   const data = await r.json();
   document.getElementById("status").textContent = r.ok ? path + " 완료" : "오류: " + (data.detail || r.status);
+  if (stepId) setStep(stepId, r.ok ? "완료" : "오류: " + (data.detail || r.status), r.ok ? "done" : "error");
   refresh();
 }
 async function refresh() {
   const s = await (await fetch("/api/state")).json();
-  document.getElementById("assets").innerHTML = "<tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr>" +
-    s.assets.map(a => `<tr><td>${a.asset}</td><td>${a.kind}</td><td>${a.method}</td><td>${a.status}</td></tr>`).join("");
-  document.getElementById("findings").innerHTML = "<tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th></tr>" +
-    s.findings.map(f => `<tr><td>${f.rule}</td><td>${f.title}</td><td>${f.severity}</td><td>${f.score}</td><td class="${f.vulnerable ? "vuln" : "ok"}">${f.status}</td><td>${f.evidence}</td></tr>`).join("");
-  if (s.verify) document.getElementById("verify").textContent = JSON.stringify(s.verify, null, 2);
+  allAssets = s.assets || [];
+  renderAssets();
+  renderFindings(s.findings || []);
+  document.getElementById("kpi-assets").textContent = (s.assets || []).length;
+  const vulnCount = (s.findings || []).filter(f => f.vulnerable).length;
+  document.getElementById("kpi-vuln").textContent = vulnCount;
+  if (s.verify) {
+    document.getElementById("kpi-verify").textContent = s.verify.before_vuln + " → " + s.verify.after_vuln;
+    document.getElementById("vb-before").textContent = s.verify.before_vuln + "건";
+    document.getElementById("vb-after").textContent = s.verify.after_vuln + "건";
+    document.getElementById("vb-pp01").textContent = s.verify.before_pp01_status + " → " + s.verify.patched_pp01_status;
+    document.getElementById("vb-conclusion").textContent = s.verify.conclusion || "";
+    document.getElementById("verify").textContent = JSON.stringify(s.verify, null, 2);
+  } else {
+    document.getElementById("kpi-verify").textContent = "-";
+    document.getElementById("vb-before").textContent = "-";
+    document.getElementById("vb-after").textContent = "-";
+    document.getElementById("vb-pp01").textContent = "-";
+    document.getElementById("vb-conclusion").textContent = "아직 검증하지 않았습니다.";
+  }
+  document.getElementById("kpi-report").textContent = reportDone ? "생성 완료" : "미생성";
   const ma = s.multi_assets, mf = s.multi_findings, mv = s.multi_verify;
   if (ma || mf || mv) {
     const names = ["recruiter", "ods", "partner"];
@@ -113,11 +432,23 @@ async function refresh() {
         return `<tr><td>${st.name}</td><td>${st.reasoning}</td><td>${st.requires_approval ? "필요" : "불필요"}</td><td>${rr ? rr.status : "대기"}</td><td>${rr ? rr.evidence : "-"}</td></tr>`;
       }).join("");
   }
+  // 현재 모드 표시 (목업 /health의 patched 플래그)
+  fetch(BASE + "/health").then(r => r.json()).then(h => {
+    const pill = document.getElementById("mode-pill");
+    if (h.patched) { pill.textContent = "모드: 패치 모드"; pill.classList.add("patched"); }
+    else { pill.textContent = "모드: 취약 모드"; pill.classList.remove("patched"); }
+  }).catch(() => {
+    document.getElementById("mode-pill").textContent = "모드: 알 수 없음";
+  });
 }
 async function report() {
+  setStep("step4-status", "실행 중…", "running");
   const r = await fetch("/api/report");
   document.getElementById("report").textContent = await r.text();
   document.getElementById("status").textContent = "보고서 생성 완료 (outputs/reports/latest.md)";
+  if (r.ok) { reportDone = true; setStep("step4-status", "완료", "done"); }
+  else { setStep("step4-status", "오류: HTTP " + r.status, "error"); }
+  refresh();
 }
 async function agentPlan() {
   const r = await fetch("/api/agent/plan", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({base_url: BASE})});
