@@ -1,0 +1,137 @@
+[03:02:46] PASS  mock /health  8001 기동
+[03:02:46] PASS  app /health  8000 기동
+[03:02:46] PASS  발견: 자산 5개 이상  발견 19개: ['/', '/admin', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter', '/recruiter/loans', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:02:46] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter', '/recruiter/loans', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:02:46] PASS  점검: PP-01/02/03/09 취약 검출  취약 7건: ['PP-01', 'PP-02', 'PP-03', 'PP-05', 'PP-08', 'PP-09', 'PP-10']
+[03:02:46] PASS  점검: 총 취약 5건 이상  7건
+[03:02:46] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[03:02:46] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[03:02:46] PASS  검증: 취약 건수 감소  7 -> 1
+[03:02:46] PASS  검증: 패치 후 취약 1건 이하 (PP-08 헤더 제외 수준)  after=1
+[03:02:46] PASS  보고서: latest.md 생성  HTTP 200, 4393 bytes
+[03:02:46] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[03:02:46] ============================================================
+[03:02:46] RESULT: ALL PASS
+
+### test cycle 2026-12-11 03:03 UTC
+[03:03:15] PASS  mock /health  8001 기동
+[03:03:15] PASS  app /health  8000 기동
+[03:03:15] PASS  발견: 자산 5개 이상  발견 18개: ['/', '/admin', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:03:15] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:03:15] PASS  점검: PP-01/02/03/09 취약 검출  취약 7건: ['PP-01', 'PP-02', 'PP-03', 'PP-05', 'PP-08', 'PP-09', 'PP-10']
+[03:03:15] PASS  점검: 총 취약 5건 이상  7건
+[03:03:15] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[03:03:15] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[03:03:15] PASS  검증: 취약 건수 감소  7 -> 0
+[03:03:15] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[03:03:15] PASS  보고서: latest.md 생성  HTTP 200, 4828 bytes
+[03:03:15] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[03:03:15] PASS  보고서: PP-01 항목 포함  
+[03:03:15] PASS  대시보드: HTML 로드  HTTP 200
+[03:03:15] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[03:03:15] ============================================================
+[03:03:15] RESULT: ALL PASS
+
+### test cycle 2026-12-11 03:03 UTC
+[03:03:45] PASS  mock /health  8001 기동
+[03:03:45] PASS  app /health  8000 기동
+[03:03:45] PASS  발견: 자산 5개 이상  발견 18개: ['/', '/admin', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:03:45] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:03:45] PASS  점검: PP-01/02/03/09 취약 검출  취약 7건: ['PP-01', 'PP-02', 'PP-03', 'PP-05', 'PP-08', 'PP-09', 'PP-10']
+[03:03:45] PASS  점검: 총 취약 5건 이상  7건
+[03:03:45] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[03:03:45] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[03:03:45] PASS  검증: 취약 건수 감소  7 -> 0
+[03:03:45] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[03:03:45] PASS  보고서: latest.md 생성  HTTP 200, 4828 bytes
+[03:03:45] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[03:03:45] PASS  보고서: PP-01 항목 포함  
+[03:03:45] PASS  대시보드: HTML 로드  HTTP 200
+[03:03:45] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[03:03:45] ============================================================
+[03:03:45] RESULT: ALL PASS
+
+### FINAL cycle 4 — PP-04/06/07 추가 후 첫 실행 (10종)
+
+### test cycle 2026-12-11 03:20 UTC
+[03:20:20] PASS  mock /health  8001 기동
+[03:20:20] PASS  app /health  8000 기동
+[03:20:20] PASS  발견: 자산 5개 이상  발견 21개: ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:20:20] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:20:20] PASS  점검: PP-01/02/03/09 취약 검출  취약 10건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10']
+[03:20:20] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[03:20:20] PASS  점검: 총 취약 10건 (PP-01~PP-10 전종)  10건 / 룰 10종
+[03:20:20] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[03:20:20] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[03:20:20] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[03:20:20] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[03:20:20] PASS  검증: 취약 건수 감소  10 -> 0
+[03:20:20] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[03:20:20] PASS  보고서: latest.md 생성  HTTP 200, 6140 bytes
+[03:20:20] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[03:20:20] PASS  보고서: PP-01 항목 포함  
+[03:20:20] PASS  보고서: PP-04/06/07 항목 포함  
+[03:20:20] PASS  대시보드: HTML 로드  HTTP 200
+[03:20:20] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[03:20:20] ============================================================
+[03:20:20] RESULT: ALL PASS
+
+
+### FINAL cycle 5 — 사용자 흐름 검증 (run.sh + curl, 2026-12-11 03:20 UTC)
+[03:20] PASS  발견: 자산 21개 (신규 /recruiter/search, /recruiter/upload, /api/fetch 포함)
+[03:20] PASS  점검: 취약 10건 (PP-01~PP-10 전종)
+[03:20] PASS  패치 모드 직접 확인: PP-06 주입 검색 count=0, PP-07 내부 fetch 400 차단, PP-04 .pdf 200 허용
+[03:20] NOTE  PP-04 .html 직접 curl 1회 실패 — 원인: 테스트 스크립트에서 /tmp/pp_test.html을 만들지 않은 스크립트 오류(앱 버그 아님). verify 로그에서 패치 모드 업로드 415 확인 후, 파일 생성해 재검증함.
+[03:20] PASS  PP-04 재검증: 취약 모드 .html 200 수락 / 패치 모드 .html 415 거부 / 패치 모드 .exe 415 거부
+[03:20] PASS  검증(API): before_vuln 10 -> after_vuln 0, PP-01 200 -> 403
+[03:20] PASS  보고서 생성 (6140 bytes, PP-04/06/07 포함)
+[03:20] PASS  서버 종료 확인 (mock 8001, app 8000 모두 종료)
+[03:20] RESULT: ALL PASS
+
+### FINAL closing check — README 업데이트 후 최종 E2E 재확인
+
+### test cycle 2026-12-11 03:21 UTC
+[03:21:05] PASS  mock /health  8001 기동
+[03:21:05] PASS  app /health  8000 기동
+[03:21:05] PASS  발견: 자산 5개 이상  발견 21개: ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:21:05] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[03:21:05] PASS  점검: PP-01/02/03/09 취약 검출  취약 10건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10']
+[03:21:05] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[03:21:05] PASS  점검: 총 취약 10건 (PP-01~PP-10 전종)  10건 / 룰 10종
+[03:21:05] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[03:21:05] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[03:21:05] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[03:21:05] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[03:21:05] PASS  검증: 취약 건수 감소  10 -> 0
+[03:21:05] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[03:21:05] PASS  보고서: latest.md 생성  HTTP 200, 6140 bytes
+[03:21:05] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[03:21:05] PASS  보고서: PP-01 항목 포함  
+[03:21:05] PASS  보고서: PP-04/06/07 항목 포함  
+[03:21:05] PASS  대시보드: HTML 로드  HTTP 200
+[03:21:05] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[03:21:05] ============================================================
+[03:21:05] RESULT: ALL PASS
+
+### test cycle 2026-12-11 04:46 UTC
+[04:46:27] PASS  mock /health  8001 기동
+[04:46:27] PASS  app /health  8000 기동
+[04:46:27] PASS  발견: 자산 5개 이상  발견 21개: ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[04:46:27] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/staff', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[04:46:27] PASS  점검: PP-01/02/03/09 취약 검출  취약 10건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10']
+[04:46:27] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[04:46:27] PASS  점검: 총 취약 10건 (PP-01~PP-10 전종)  10건 / 룰 10종
+[04:46:27] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[04:46:27] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[04:46:27] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[04:46:28] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[04:46:28] PASS  검증: 취약 건수 감소  10 -> 0
+[04:46:28] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[04:46:28] PASS  보고서: latest.md 생성  HTTP 200, 6140 bytes
+[04:46:28] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[04:46:28] PASS  보고서: PP-01 항목 포함  
+[04:46:28] PASS  보고서: PP-04/06/07 항목 포함  
+[04:46:28] PASS  대시보드: HTML 로드  HTTP 200
+[04:46:28] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[04:46:28] ============================================================
+[04:46:28] RESULT: ALL PASS
