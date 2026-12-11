@@ -1,5 +1,7 @@
 .venv/
 __pycache__/
 *.pyc
+mock_app/customers*.db
+cloud/logs/*.json
 outputs/reports/*.md
 !outputs/reports/.gitkeep

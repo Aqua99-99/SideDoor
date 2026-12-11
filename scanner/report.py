@@ -19,7 +19,7 @@ def hash_chain(entries: list[str]) -> str:
 
 
 def build_report(base_url: str, assets: list[dict], findings: list[dict],
-                 verify: dict | None = None) -> str:
+                 verify: dict | None = None, cloud: dict | None = None) -> str:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     vulns = [f for f in findings if f["vulnerable"]]
     evidence = [f"{f['rule']}:{f['status']}:{f['evidence']}" for f in findings]
@@ -81,4 +81,18 @@ def build_report(base_url: str, assets: list[dict], findings: list[dict],
             f"- PP-01 패치 후 재공격 결과: HTTP {verify.get('patched_pp01_status')}",
             f"- 결론: {verify.get('conclusion', '')}",
         ]
+    if cloud:
+        lines += [
+            "",
+            "## 7. 클라우드 상관 (합성 로그 기준)",
+            f"- CloudTrail 이벤트: {cloud.get('events')}건, "
+            f"GuardDuty finding: {cloud.get('guardduty_findings')}건, "
+            f"상관: {cloud.get('count')}건",
+            f"- {cloud.get('note', '')}",
+            "",
+            "| PP 룰 | 시스템 | 근거 | 이유 |",
+            "|---|---|---|---|",
+        ]
+        for c in cloud.get("correlations", []):
+            lines.append(f"| {c['rule']} | {c['system']} | {c['source']} | {c['reason']} |")
     return "\n".join(lines) + "\n"

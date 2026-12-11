@@ -12,25 +12,43 @@
   PP-04 업로드 무검증, PP-06 SQLi 입력 검증 누락, PP-07 SSRF 허용.
 - patched: 인가 검증(타인 조회 403), 최소 필드만 반환, 무인증 401,
   대량 조회 20건 상한, /debug 404, /admin 401, 업로드 허용 확장자만
-  허용, 검색은 이름 리터럴 매칭만, 내부 주소 fetch 400 차단.
+  허용, 검색은 파라미터 바인딩 SQL, 내부 주소 fetch 400 차단.
 
-PP-04/06/07 안전 설계:
-- PP-04 업로드는 디스크에 저장하지 않고 메모리 기록만 남긴다. 파일
-  내용을 실행하지 않는다. 판정은 확장자·크기 검증 여부만 본다.
-- PP-06 검색은 실제 SQL이 없다. 메모리 목록에서 이름 부분일치만
-  한다. vulnerable 모드는 "' OR" 패턴이 들어오면 전체 100건을
-  반환하는 시뮬레이션이다(주입이 통하면 전체가 나온다는 것을 재현).
-- PP-07 fetch는 실제로 외부/내부 요청을 보내지 않는다. URL 호스트를
-  보고 "가져올지 말지" 결정만 시뮬레이션한다.
+1단계 진짜 재현 (룰셋 PP-1.2):
+- PP-06: 합성 고객 100명을 담은 실제 SQLite DB(mock_app/db.py)에
+  진짜 SQL을 실행한다. 취약 모드는 문자열 연결 쿼리라 주입이 실제로
+  전체 행을 반환하고, 패치 모드는 파라미터 바인딩이라 0건을 반환한다.
+- PP-04: 업로드 파일을 샌드박스 임시 디렉토리에 실제로 저장한다.
+  확장자·크기(1MB)를 검증하고, 파일 내용을 실행하지 않으며,
+  점검 후 /admin/uploads/cleanup으로 삭제할 수 있다.
+- PP-07: 내부 서비스(127.0.0.1:8002, mock_app/internal_service.py)로
+  실제 HTTP 요청을 보낸다. 가져올 수 있는 대상은 루프백으로만 제한하고,
+  169.254.169.254(클라우드 메타데이터 IP)와 사설 대역은 절대 요청하지
+  않는다. 외부 인터넷 요청은 하지 않는다.
+
+멀티 시스템 (3단계): MOCK_SERVICE 환경변수로 서비스 라벨을 바꾼다
+(recruiter/ods/partner). 같은 목업 이미지를 포트만 바꿔 3개 시스템으로
+띄울 때 쓴다.
 """
 from __future__ import annotations
 
+import os
+import shutil
+import tempfile
+import time
+from pathlib import Path
+from urllib.parse import urlparse
+
+import httpx
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from .data import CUSTOMERS, DISPLAY_FIELDS, TOKENS, get_customer, owner_of
+from .db import search as db_search
+from scanner.config import COMPOSE_MODE
 
-app = FastAPI(title="Mock 대출모집인 조회 앱 (합성 데이터)")
+SERVICE_NAME = os.environ.get("MOCK_SERVICE", "recruiter")
+app = FastAPI(title=f"Mock {SERVICE_NAME} 조회 앱 (합성 데이터)")
 MODE = {"patched": False}
 ADMIN_TOKEN = "perimeterproof-local"  # 로컬 실습 전용, 실제 서비스 토큰이 아님
 MAX_PAGE = 20
@@ -68,7 +86,8 @@ def _loan_view(customer: dict, minimal: bool) -> dict:
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "patched": MODE["patched"], "synthetic": True}
+    return {"status": "ok", "patched": MODE["patched"], "synthetic": True,
+            "service": SERVICE_NAME}
 
 
 @app.get("/")
@@ -77,7 +96,7 @@ def index(request: Request):
     sub = host.split(".")[0] if host.endswith(".mock.local") else ""
     asset = HOST_ASSETS.get(sub)
     return {
-        "service": "mock-loan-recruiter",
+        "service": f"mock-{SERVICE_NAME}",
         "synthetic": True,
         "patched": MODE["patched"],
         "host_asset": asset,
@@ -180,11 +199,30 @@ def login():
     return {"login": "mock login page"}
 
 
-# --- PP-04: 파일 업로드 (디스크 저장 없음, 메모리 기록만) ---
+# --- PP-04: 파일 업로드 (실제 저장: 샌드박스 임시 디렉토리) ---
 ALLOWED_EXTS = {".pdf", ".jpg", ".jpeg", ".png"}
 MAX_UPLOAD_BYTES = 1_000_000
-# 업로드 기록은 메모리에만 남긴다. 파일 내용을 실행하지 않는다.
+# 업로드 파일은 프로세스별 샌드박스 임시 디렉토리에만 저장한다.
+# 파일 내용을 실행하지 않고, 점검 후 /admin/uploads/cleanup으로 삭제한다.
+UPLOAD_DIR = Path(tempfile.mkdtemp(prefix="pp-upload-"))
 UPLOAD_LOG: list[dict] = []
+
+
+def _cleanup_old_uploads(max_age_sec: int = 600) -> int:
+    """10분 지난 업로드 파일을 지운다. 반환값은 삭제한 파일 수."""
+    removed = 0
+    now = time.time()
+    for entry in list(UPLOAD_LOG):
+        p = Path(entry["stored_path"])
+        try:
+            if now - p.stat().st_mtime > max_age_sec:
+                p.unlink(missing_ok=True)
+                UPLOAD_LOG.remove(entry)
+                removed += 1
+        except FileNotFoundError:
+            UPLOAD_LOG.remove(entry)
+            removed += 1
+    return removed
 
 
 @app.post("/recruiter/upload")
@@ -194,6 +232,7 @@ async def recruiter_upload(
 ):
     if _recruiter(x_recruiter_token) is None:
         raise HTTPException(status_code=401, detail="login required")
+    _cleanup_old_uploads()
     content = await file.read()
     name = file.filename or "unnamed"
     ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
@@ -203,27 +242,57 @@ async def recruiter_upload(
             raise HTTPException(status_code=415, detail=f"허용되지 않은 확장자: {ext or '(없음)'}")
         if len(content) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail="파일이 너무 큽니다 (1MB 상한)")
-    UPLOAD_LOG.append({"filename": name, "size": len(content), "synthetic": True})
-    return {"stored": f"uploads/{name}", "accepted": True, "simulated": True,
-            "note": "실제 디스크 저장 없음 — 메모리 기록만 남김"}
+    # 실제 저장: 파일명을 그대로 쓰지 않고 안전한 이름으로 샌드박스에 저장한다.
+    safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in name)
+    stored = UPLOAD_DIR / f"{int(time.time() * 1000)}-{safe_name}"
+    stored.write_bytes(content)  # 저장만 한다. 실행하지 않는다.
+    UPLOAD_LOG.append({"filename": name, "size": len(content),
+                       "stored_path": str(stored), "synthetic": True})
+    return {"stored": str(stored), "accepted": True, "real_storage": True,
+            "sandbox": str(UPLOAD_DIR),
+            "note": "샌드박스 임시 디렉토리에 실제 저장됨. 실행하지 않음."}
 
 
-# --- PP-06: 검색 (실제 SQL 없음, 메모리 목록 이름 부분일치만) ---
+@app.get("/recruiter/uploads")
+def list_uploads(x_recruiter_token: str | None = Header(default=None)):
+    if _recruiter(x_recruiter_token) is None:
+        raise HTTPException(status_code=401, detail="login required")
+    return {"uploads": [
+        {**e, "exists_on_disk": Path(e["stored_path"]).exists()} for e in UPLOAD_LOG
+    ]}
+
+
+@app.post("/admin/uploads/cleanup")
+def cleanup_uploads(x_admin_token: str | None = Header(default=None)):
+    if x_admin_token != ADMIN_TOKEN:
+        raise HTTPException(status_code=401, detail="admin token required")
+    removed = 0
+    for entry in list(UPLOAD_LOG):
+        Path(entry["stored_path"]).unlink(missing_ok=True)
+        UPLOAD_LOG.remove(entry)
+        removed += 1
+    return {"removed": removed, "sandbox": str(UPLOAD_DIR)}
+
+
+# --- PP-06: 검색 (실제 SQLite DB + 진짜 SQL) ---
 @app.get("/recruiter/search")
 def recruiter_search(q: str = "", x_recruiter_token: str | None = Header(default=None)):
     if _recruiter(x_recruiter_token) is None:
         raise HTTPException(status_code=401, detail="login required")
-    if not MODE["patched"] and "' or" in q.lower():
-        # vulnerable 시뮬레이션: 주입 문자열이 들어오면 전체 100건을 반환한다.
-        return {"count": len(CUSTOMERS), "items": [_loan_view(c, minimal=False) for c in CUSTOMERS]}
-    # patched: q를 리터럴 문자열로만 취급해 이름 부분일치로 검색한다.
-    matched = [c for c in CUSTOMERS if q and q in c["name"]]
-    return {"count": len(matched),
-            "items": [_loan_view(c, minimal=MODE["patched"]) for c in matched]}
+    # mock_app/db.py가 실제 SQLite 쿼리를 실행한다.
+    rows, query_kind = db_search(q, patched=MODE["patched"])
+    return {"count": len(rows),
+            "items": [_loan_view(c, minimal=MODE["patched"]) for c in rows],
+            "real_sql": True, "query_kind": query_kind}
 
 
-# --- PP-07: 외부 URL 가져오기 (실제 요청을 보내지 않음, 결정만 시뮬레이션) ---
-INTERNAL_HOSTS = ("127.0.0.1", "localhost", "169.254.169.254", "10.", "192.168.", "::1")
+# --- PP-07: 외부 URL 가져오기 (실제 HTTP 요청 — 루프백으로만 제한) ---
+# fetch가 실제로 요청을 보낼 수 있는 호스트는 루프백뿐이다.
+# 169.254.169.254(클라우드 메타데이터 IP)와 사설 대역은 취약 모드에서도
+# 절대 요청하지 않는다. 외부 인터넷 요청도 하지 않는다.
+FETCHABLE_HOSTS = {"127.0.0.1", "localhost", "::1"}
+BLOCKED_PREFIXES = ("10.", "172.16.", "172.17.", "172.18.", "172.19.",
+                    "172.2", "172.30.", "172.31.", "192.168.", "169.254.")
 
 
 def _is_internal_url(url: str) -> bool:
@@ -234,6 +303,23 @@ def _is_internal_url(url: str) -> bool:
             or low.startswith("http://172."):
         return True
     return False
+
+
+def _fetchable(url: str) -> bool:
+    """실습 가드레일: 루프백 리터럴 호스트만 실제로 요청할 수 있다.
+    Compose 모드에서는 내부 서비스 이름(internal)도 허용한다."""
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return False
+    if parsed.scheme not in {"http", "https"}:
+        return False
+    host = (parsed.hostname or "").lower()
+    if host in BLOCKED_PREFIXES or any(host.startswith(p) for p in BLOCKED_PREFIXES):
+        return False
+    if COMPOSE_MODE and host == "internal":
+        return True
+    return host in FETCHABLE_HOSTS
 
 
 @app.get("/api/fetch")
@@ -248,7 +334,16 @@ def api_fetch(url: str = "", x_recruiter_token: str | None = Header(default=None
             raise HTTPException(status_code=400, detail="내부 주소 요청 차단")
         if not url.startswith("https://mock.local/"):
             raise HTTPException(status_code=400, detail="허용되지 않은 외부 URL")
-    # vulnerable: 내부 주소도 200으로 "가져온 것처럼" 응답한다.
-    # 실제로는 어떤 요청도 보내지 않는다 — 결정 시뮬레이션이다.
-    return {"fetched": url, "simulated": True,
-            "note": "실제 외부 요청 없음 — 가져올지 말지의 결정만 시뮬레이션"}
+    # vulnerable: 루프백 대상으로 실제 HTTP 요청을 보낸다.
+    if not _fetchable(url):
+        raise HTTPException(status_code=400, detail="요청 가능한 대상이 아닙니다 (루프백만 허용)")
+    try:
+        with httpx.Client(timeout=3, trust_env=False, follow_redirects=False) as client:
+            r = client.get(url)
+            body = r.read()
+            if len(body) > 100_000:
+                body = body[:100_000]
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=502, detail=f"내부 서비스 요청 실패: {e}")
+    return {"fetched": url, "status": r.status_code, "real_fetch": True,
+            "body_preview": body.decode("utf-8", errors="replace")[:200]}

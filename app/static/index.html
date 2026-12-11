@@ -43,6 +43,28 @@
 <h2>5. 보고서</h2>
 <pre id="report">아직 생성하지 않았습니다.</pre>
 
+<h2>6. AI 공격 에이전트</h2>
+<p>발견+점검 결과를 보고 다단계 공격 체인(정찰 → PP-01 타인 조회 → PP-07 경유 내부 피벗 → 유출 경로 확인)을 계획합니다.
+악용 단계는 승인 체크를 켜야 실행되고, 승인 없으면 blocked로 기록됩니다. 대상은 127.0.0.1 목업뿐입니다.
+LLM이 설정되지 않으면 결정적 휴리스틱 플래너(폴백)로 동작합니다.
+LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
+<button onclick="agentPlan()">⑤ 에이전트 계획 생성</button>
+<button onclick="agentRun()">⑥ 계획 실행 (승인 필요)</button>
+<p id="agent-status">계획이 없습니다. 백엔드: -</p>
+<table id="agent"><tr><th>단계</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr></table>
+
+<h2>7. 멀티 시스템 + 클라우드</h2>
+<p>대출모집인(8001), ODS(8003), 외주 파트너(8004) 3개 시스템을 한 번에 점검합니다.
+클라우드 상관은 합성 CloudTrail/GuardDuty 로그 기준입니다. 실제 AWS 계정은 쓰지 않습니다.</p>
+<button onclick="multiCall('/api/discover-all')">⑦ 전체 발견</button>
+<button onclick="multiCall('/api/scan-all')">⑧ 전체 점검</button>
+<button onclick="multiCall('/api/verify-all', {approved: approved()})">⑨ 전체 검증 (승인 필요)</button>
+<button onclick="multiCall('/api/cloud')">⑩ 클라우드 상관</button>
+<p id="multi-status">아직 실행하지 않았습니다.</p>
+<table id="multi"><tr><th>시스템</th><th>발견 자산</th><th>점검 룰</th><th>취약 건수</th><th>검증 전 → 후</th></tr></table>
+<h3>클라우드 상관</h3>
+<pre id="cloud">아직 생성하지 않았습니다.</pre>
+
 <script>
 const BASE = "http://127.0.0.1:8001";
 const approved = () => document.getElementById("approve").checked;
@@ -59,11 +81,61 @@ async function refresh() {
   document.getElementById("findings").innerHTML = "<tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th></tr>" +
     s.findings.map(f => `<tr><td>${f.rule}</td><td>${f.title}</td><td>${f.severity}</td><td>${f.score}</td><td class="${f.vulnerable ? "vuln" : "ok"}">${f.status}</td><td>${f.evidence}</td></tr>`).join("");
   if (s.verify) document.getElementById("verify").textContent = JSON.stringify(s.verify, null, 2);
+  const ma = s.multi_assets, mf = s.multi_findings, mv = s.multi_verify;
+  if (ma || mf || mv) {
+    const names = ["recruiter", "ods", "partner"];
+    document.getElementById("multi").innerHTML = "<tr><th>시스템</th><th>발견 자산</th><th>점검 룰</th><th>취약 건수</th><th>검증 전 → 후</th></tr>" +
+      names.map(n => {
+        const a = ma && ma.systems[n], f = mf && mf.systems[n], v = mv && mv.systems[n];
+        return `<tr><td>${n}</td><td>${a ? a.count : "-"}</td><td>${f ? f.count : "-"}</td><td>${f ? f.vuln_count : "-"}</td><td>${v ? v.before_vuln + " → " + v.after_vuln : "-"}</td></tr>`;
+      }).join("");
+    document.getElementById("multi-status").textContent =
+      "전체 발견 " + (ma ? ma.total : "-") + "개 · 전체 취약 " + (mf ? mf.total_vuln : "-") + "건" +
+      (mv ? " · 전체 검증 " + mv.total_before + " → " + mv.total_after + "건" : "");
+  }
+  if (s.cloud) {
+    document.getElementById("cloud").textContent =
+      "CloudTrail " + s.cloud.events + "건 · GuardDuty " + s.cloud.guardduty_findings + "건 · 상관 " + s.cloud.count + "건\n" +
+      s.cloud.correlations.map(c => "- " + c.rule + " (" + c.system + ") " + c.source + ": " + c.reason).join("\n") +
+      "\n" + s.cloud.note;
+  }
+  const plan = s.agent_plan;
+  const run = s.agent_run;
+  if (plan) {
+    document.getElementById("agent-status").textContent =
+      "계획 백엔드: " + plan.backend + (plan.backend === "heuristic-fallback" ? " (LLM 미설정 — 결정적 휴리스틱 플래너)" : "") +
+      (run ? " · 실행: " + run.executed + "개 실행, " + run.blocked + "개 승인 대기, " + run.refused + "개 거부" : "");
+    const runById = {};
+    if (run) run.results.forEach(x => runById[x.id] = x);
+    document.getElementById("agent").innerHTML = "<tr><th>단계</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr>" +
+      plan.steps.map(st => {
+        const rr = runById[st.id];
+        return `<tr><td>${st.name}</td><td>${st.reasoning}</td><td>${st.requires_approval ? "필요" : "불필요"}</td><td>${rr ? rr.status : "대기"}</td><td>${rr ? rr.evidence : "-"}</td></tr>`;
+      }).join("");
+  }
 }
 async function report() {
   const r = await fetch("/api/report");
   document.getElementById("report").textContent = await r.text();
   document.getElementById("status").textContent = "보고서 생성 완료 (outputs/reports/latest.md)";
+}
+async function agentPlan() {
+  const r = await fetch("/api/agent/plan", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({base_url: BASE})});
+  const data = await r.json();
+  document.getElementById("status").textContent = r.ok ? "에이전트 계획 생성 완료" : "오류: " + (data.detail || r.status);
+  refresh();
+}
+async function agentRun() {
+  const r = await fetch("/api/agent/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({approved: approved()})});
+  const data = await r.json();
+  document.getElementById("status").textContent = r.ok ? "에이전트 계획 실행 완료" : "오류: " + (data.detail || r.status);
+  refresh();
+}
+async function multiCall(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+  const data = await r.json();
+  document.getElementById("multi-status").textContent = r.ok ? path + " 완료" : "오류: " + (data.detail || r.status);
+  refresh();
 }
 refresh();
 </script>

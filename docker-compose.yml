@@ -1,0 +1,95 @@
+# PerimeterProof — 멀티 시스템 구성 (3단계)
+#
+# 서비스 5개:
+# - dashboard (8000): 대시보드. edge 네트워크에만 연결된다.
+# - recruiter (8001): 대출모집인 조회 앱 목업
+# - ods (8003): ODS 직원 포털 목업
+# - partner (8004): 외주 파트너 포털 목업
+# - internal (8002): 내부 메타데이터 서비스 목업 (합성 더미)
+#
+# 네트워크 분리 설계 (docs/NETWORK.md 참고):
+# - edge 네트워크: dashboard, recruiter, ods, partner. 외부(호스트)는
+#   127.0.0.1로 게시된 포트로만 닿는다.
+# - internal 네트워크: internal, recruiter, ods, partner. 대시보드는
+#   이 네트워크에 없어 내부 서비스에 직접 닿을 수 없다. 내부 서비스에는
+#   목업의 /api/fetch(SSRF 취약 경로)로만 닿을 수 있게 설계했다.
+#   이것이 PP-07 피벗 시나리오의 전제다.
+# - 컨테이너 안에서는 0.0.0.0에 바인딩하지만, 호스트 게시 포트는
+#   127.0.0.1로만 제한한다. 외부 네트워크 노출은 없다.
+# - PERIMETERPROOF_COMPOSE=1일 때만 스캐너가 서비스 이름을 대상으로
+#   허용한다 (scanner/config.py). 로컬 모드에서는 서비스 이름도 거부된다.
+#
+# 실행: docker compose up --build
+# 이 VM에는 Docker가 없어 로컬 모드(./run.sh)로 같은 구성을 띄운다.
+services:
+  dashboard:
+    build: .
+    environment:
+      - PERIMETERPROOF_COMPOSE=1
+      - PERIMETERPROOF_BASE_URL=http://recruiter:8001
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - edge
+    depends_on:
+      - recruiter
+      - ods
+      - partner
+      - internal
+
+  recruiter:
+    build: .
+    environment:
+      - PERIMETERPROOF_COMPOSE=1
+      - MOCK_SERVICE=recruiter
+      - MOCK_DB_PATH=/app/mock_app/customers-recruiter.db
+    command: python -m uvicorn mock_app.main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "127.0.0.1:8001:8001"
+    networks:
+      - edge
+      - internal
+
+  ods:
+    build: .
+    environment:
+      - PERIMETERPROOF_COMPOSE=1
+      - MOCK_SERVICE=ods
+      - MOCK_DB_PATH=/app/mock_app/customers-ods.db
+    command: python -m uvicorn mock_app.main:app --host 0.0.0.0 --port 8003
+    ports:
+      - "127.0.0.1:8003:8003"
+    networks:
+      - edge
+      - internal
+
+  partner:
+    build: .
+    environment:
+      - PERIMETERPROOF_COMPOSE=1
+      - MOCK_SERVICE=partner
+      - MOCK_DB_PATH=/app/mock_app/customers-partner.db
+    command: python -m uvicorn mock_app.main:app --host 0.0.0.0 --port 8004
+    ports:
+      - "127.0.0.1:8004:8004"
+    networks:
+      - edge
+      - internal
+
+  internal:
+    build: .
+    environment:
+      - PERIMETERPROOF_COMPOSE=1
+    command: python -m uvicorn mock_app.internal_service:app --host 0.0.0.0 --port 8002
+    ports:
+      - "127.0.0.1:8002:8002"
+    networks:
+      - internal
+
+networks:
+  edge:
+    driver: bridge
+  internal:
+    driver: bridge
+    internal: true
