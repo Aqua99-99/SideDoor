@@ -27,11 +27,26 @@ services:
     environment:
       - PERIMETERPROOF_COMPOSE=1
       - PERIMETERPROOF_BASE_URL=http://recruiter:8001
+      # v3.0 A단계: 비밀키·초기 관리자 계정은 .env 또는 셸 환경변수로만 주입한다.
+      # 미지정 시 임시 비밀키 + 계정 미생성 상태로 뜨고, 시작 로그에 안내가 나온다.
+      - PERIMETERPROOF_SECRET_KEY=${PERIMETERPROOF_SECRET_KEY:-}
+      - PERIMETERPROOF_ADMIN_USER=${PERIMETERPROOF_ADMIN_USER:-}
+      - PERIMETERPROOF_ADMIN_PASSWORD=${PERIMETERPROOF_ADMIN_PASSWORD:-}
+      - PERIMETERPROOF_DB_PATH=/app/data/perimeterproof.db
     command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports:
       - "127.0.0.1:8000:8000"
     networks:
       - edge
+    volumes:
+      - pp-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     depends_on:
       - recruiter
       - ods
@@ -93,3 +108,6 @@ networks:
   internal:
     driver: bridge
     internal: true
+
+volumes:
+  pp-data:  # 대시보드 SQLite DB(data/perimeterproof.db) 영속 볼륨 (v3.0 A단계)

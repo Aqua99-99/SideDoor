@@ -12,13 +12,13 @@ from __future__ import annotations
 import os
 from urllib.parse import urlparse
 
-COMPOSE_MODE = os.environ.get("PERIMETERPROOF_COMPOSE") == "1"
+# 설정은 app/settings.py가 한 곳에서 읽는다(.env + 환경변수).
+from app.settings import ADMIN_TOKEN, COMPOSE_MODE, RULESET_VERSION  # noqa: E402
+
 COMPOSE_SERVICES = {"recruiter", "ods", "partner", "internal"}
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 if COMPOSE_MODE:
     ALLOWED_HOSTS = ALLOWED_HOSTS | COMPOSE_SERVICES
-ADMIN_TOKEN = "perimeterproof-local"  # 로컬 실습 전용
-RULESET_VERSION = "PP-2.0"  # PP-01~PP-10 전종 (10종) + 진짜 재현 + AI 에이전트 + 멀티 시스템/클라우드
 # 참고: 모든 httpx.Client는 trust_env=False로 생성한다. 셸에 프록시 환경변수
 # (HTTP_PROXY 등)가 있어도 스캐너 트래픽이 프록시를 타지 않게 하기 위해서다.
 

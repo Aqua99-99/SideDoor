@@ -5,6 +5,10 @@
 #        ./run.sh compose    (Docker Compose 모드 — Docker가 없으면 로컬 멀티 모드로 대체)
 set -e
 cd "$(dirname "$0")"
+# .env가 있으면 환경변수로 읽는다 (SECRET_KEY·관리자 계정 등. 없으면 기본값으로 동작).
+if [ -f .env ]; then
+  set -a; . ./.env; set +a
+fi
 if [ ! -d .venv ]; then
   python3 -m venv .venv
   .venv/bin/pip install -q -r requirements.txt

@@ -1,11 +1,15 @@
 # PerimeterProof 최종완료 결과보고서
 
 2027년 영남이공대학교 사이버보안과 졸업작품 — 금융 외곽 공격면 점검기
-작성일: 2026-12-11 · 룰셋 버전: PP-2.0 (PP-01~PP-10 전종 10종 + 진짜 재현 + AI 에이전트 + 멀티 시스템/클라우드)
+작성일: 2026-12-11 · 룰셋 버전: PP-3.1 (PP-2.0 + v3.0 A단계 영속 저장소·인증 + B단계 운영 기능)
 기준 기획서: `~/workspace/goals/graduation-project-topic-for-2027/files/geumyung-oegwak-gonggyeongmyeon-gihoekseo/geumyung-oegwak-gonggyeongmyeon-gihoekseo.pdf`
 
 > **확장 완료:** 1단계 진짜 재현, 2단계 AI 공격 에이전트, 3단계 멀티 시스템 +
 > 클라우드 전부 완료 (PP-2.0). 단계별 기록은 9~11장 참고.
+> **제품화 진행 중:** v3.0 A단계(영속 저장소·인증·설정 정리, 13장),
+> B단계(대상 관리·예약 스캔·알림·내보내기·해시 체인·lifecycle·커스텀 룰, 14장),
+> C단계(GUI 운영 콘솔, 15장) 완료.
+> 현재 기준: E2E 129개 검사 ALL PASS, 발견 63개, 취약 30건 → 패치 후 0건.
 
 > **한 문장 요약 (발표·면접용):** 핵심 뱅킹이 아니라, 2026년에 실제로 뚫린
 > 직원용 보조 시스템을 자동으로 찾아서 AI 공격으로 검증하고 패치까지
@@ -29,30 +33,45 @@ perimeterproof/
 │   ├── data.py               합성 고객 100명 (실제 식별번호 형식 사용 안 함)
 │   ├── db.py                 실제 SQLite DB — PP-06 진짜 SQL 실행 (1단계)
 │   └── internal_service.py   내부 메타데이터 서비스 목업 (8002) — PP-07 진짜 fetch 대상 (1단계)
-├── scanner/                  점검 엔진 (룰셋 PP-2.0)
+├── scanner/                  점검 엔진 (룰셋 PP-3.1)
 │   ├── config.py             허용 대상 127.0.0.1/localhost 강제 (Compose 모드에서만 서비스 이름 허용)
 │   ├── discovery.py          경로 열거 + Host 헤더 서브도메인 탐색 (자산 21개/시스템)
-│   ├── multisystem.py        3개 시스템 전체 발견·점검·검증 (3단계)
+│   ├── multisystem.py        3개 시스템 전체 발견·점검·검증 (3단계, B단계: 대상 필터)
 │   ├── checks.py             PP-01~PP-10 전종, 교차 계정(token-a/token-b), 비파괴 중심
 │   ├── risk.py               위험도 = 노출도 x 민감도 x 심각도 (기획서 6장 산정식)
 │   ├── report.py             점검 형식 보고서(Markdown) 자동 생성, 해시 체인 감사 로그
+│   ├── pdf_report.py         보고서 PDF 내보내기 (B단계, 내장 한글 폰트, 오프라인)
+│   ├── lifecycle.py          발견 lifecycle 동기화·전이표·SLA·MTTR (B단계)
+│   ├── custom_rules.py       YAML 커스텀 룰 로드·검증·실행, GET 탐지만 (B단계)
 │   └── verify.py             패치 전후 비교 샌드박스 검증 (승인 필요)
 ├── cloud/                      클라우드 상관 (3단계, 합성 로그만)
 │   ├── synth.py              합성 CloudTrail/GuardDuty 로그 생성
 │   └── correlate.py          로그를 PP 점검 결과와 연관
 ├── docker-compose.yml        멀티 시스템 구성 (5개 서비스, edge/internal 분리)
-├── docs/NETWORK.md           네트워크 분리 설계 문서
 ├── agent/                      AI 공격 에이전트 (2단계)
 │   ├── planner.py            발견+점검 결과로 4단계 공격 체인 계획 (LLM or 휴리스틱 폴백)
 │   ├── executor.py           가드레일 안에서만 실행 — 승인 필요, 파괴적 행동 금지
 │   └── llm.py                플러그형 LLM 백엔드 (OpenAI 호환, 환경변수로 설정)
 ├── app/                      대시보드 백엔드 + 프론트 (8000)
 │   ├── main.py               발견/점검/검증/보고서/에이전트 API (검증·모드 전환은 사람 승인 필요)
+│   ├── settings.py           설정 로딩 한 곳 (.env + 환경변수, B단계: 웹훅·스케줄러)
+│   ├── store.py              SQLite 영속 저장소 (B단계: 대상 필드·예약·설정·웹훅 기록·케이스·해시 체인)
+│   ├── auth.py               로그인·bcrypt 해시·세션·역할 3종 (v3.0 A단계)
+│   ├── notify.py             심각 finding 웹훅 알림, 재시도 1회 (B단계)
+│   ├── scheduler.py          예약 스캔 백그라운드 스레드 스케줄러 (B단계)
+│   ├── fonts/                PDF용 한글 서브셋 폰트 Noto Sans KR Regular/Bold (B단계, OFL)
 │   └── static/index.html     자산 지도, 위험 순위, 승인 화면, 에이전트 계획 뷰
+├── rules/custom/             YAML 커스텀 룰 (B단계, 샘플 CU-01)
+├── scripts/subset_font.py    PDF 폰트 서브셋 빌드 스크립트 (B단계)
+├── docs/
+│   ├── NETWORK.md            네트워크 분리 설계 문서
+│   ├── DOCKER.md             Docker 실제 실행 검증 기록 (v3.0 A단계)
+│   ├── TRENDS.md             트렌드·디자인 조사 (P1 커스텀 룰, P2 lifecycle 근거)
+│   └── PDF_FONT.md           PDF 한글 폰트 선정·준비 방법 (B단계)
 ├── tests/
-│   ├── test_e2e.py           발견→점검→검증→보고서 E2E 테스트 (19개 검사)
-│   └── test_cycle.log        테스트 사이클 전 기록 (MVP 3회 + FINAL 3회)
-└── outputs/reports/          생성된 보고서 (latest.md = 최종 6140 bytes)
+│   ├── test_e2e.py           발견→점검→검증→보고서 E2E 테스트 (125개 검사, B단계 기준)
+│   └── test_cycle.log        테스트 사이클 전 기록
+└── outputs/reports/          생성된 보고서 (latest.md)
 ```
 
 ## 2. 실행 방법
@@ -308,3 +327,374 @@ E2E **35개 검사 전 항목 통과 (ALL PASS)**, 서버 종료 확인.
 한국 보안엔지니어가 실무에서 쓰기 쉽게 `app/static/index.html`을 전면 재디자인했다. 단일 HTML 파일(인라인 CSS/JS만, 외부 CDN 의존성 없음 — 오프라인 환경에서도 열림)이며, 기존 API(`/api/discover`, `/api/scan`, `/api/verify`, `/api/mode`, `/api/report`, `/api/state`, `/api/agent/plan`, `/api/agent/run`, `/api/discover-all`, `/api/scan-all`, `/api/verify-all`, `/api/cloud`)와 기존 element id·JS 함수 구조는 그대로 유지해 E2E 테스트가 깨지지 않는다. 상단 헤더에 제품명·룰셋 PP-2.0·현재 모드(취약/패치, 목업 `/health`의 patched 플래그로 표시)·대상을 표시하고, 핵심 지표 카드(발견 자산·취약 건수·검증 전후·보고서) → ① 발견 → ② 점검 → ③ 검증 → ④ 보고서 단계 카드(각 단계 실행 버튼 + 대기/실행 중/완료/오류 상태 표시) → 자산 지도(진입점/API/직원용/모집인용/관리용/외주별 필터, HTTP 상태 칩) → 위험 순위(위험도 칩 심각/높음/보통/낮음 색상 구분, 점수 바, 취약/양호 판정 칩, 패치 전후 비교 배너) → 검증 결과 → 보고서 → 6번 AI 공격 에이전트 → 7번 멀티 시스템 + 클라우드 순서다. 승인(approved) 체크박스는 상단 승인 카드에 눈에 띄게 배치했고 승인 상태를 "승인됨/미승인"으로 표시한다. 승인 없이는 검증·모드 전환·에이전트 악용 단계가 실행되지 않으며(400 오류로 안내) 이를 라이브 스모크 테스트로도 확인했다. 반응형 레이아웃으로 노트북 화면에서 표가 넘치지 않게 했다. 재디자인 후 `./run.sh test` E2E **49개 검사 전 항목 통과 (ALL PASS)**, JS 문법 검사(node --check) 통과, 서버 종료 확인.
 
 **재디자인에서 고친 파일:** `app/static/index.html` 전면 재작성, `README.md`·`FINAL_REPORT.md`에 대시보드 설명 추가(이 문서), `tests/test_cycle.log`에 사이클 기록 추가.
+
+## 13. v3.0 A단계 — 제품화 기반 (영속 저장소·인증·설정 정리, 2026-12-12)
+
+PP-2.0을 "실제로 팔고 운영할 수 있는 제품"으로 바꾸는 첫 단계다.
+PP-01~PP-10, AI 에이전트, 멀티 시스템, 클라우드 상관은 그대로 두고
+기반만 바꿨다. 룰셋 버전 PP-2.1 → **PP-3.0**.
+
+**영속 저장소 (`app/store.py`, SQLite `data/perimeterproof.db`):**
+- 테이블 7개: users, sessions, targets, scans, scan_assets, scan_findings, audit_log.
+- 스캔 1회 = scans 행 1개 + 자산·발견 행들. `/api/scans`, `/api/scans/{id}`로 조회.
+- 기본 대상 3개(recruiter/ods/partner)가 DB에 시드된다. DB 파일은 `.gitignore` 제외.
+- `scanner/history.py`의 JSON 스냅샷은 가벼운 추세 요약(신규/해결/지속) 전용으로 남기고,
+  이 DB를 정식 저장소로 했다. `scanner/remediation.py`는 정적 조치 가이드로 그대로 유지.
+
+**인증 (`app/auth.py`, `app/main.py`):**
+- bcrypt 비밀번호 해시, 서버 DB 저장 세션 토큰(HttpOnly 쿠키, 12시간),
+  역할 3종 — viewer(읽기만), operator(스캔·검증·승인·에이전트 실행), admin(전부 + 계정 관리).
+- 초기 관리자 계정은 환경변수 `PERIMETERPROOF_ADMIN_USER`/`PERIMETERPROOF_ADMIN_PASSWORD`로
+  최초 1회만 생성하고, 초기 비밀번호 로그인 시 변경이 강제된다
+  (변경 전에는 변경·조회·로그아웃 외 API가 403).
+- `SECRET_KEY`는 환경변수·`.env`로만 읽고, 없으면 프로세스별 임시 키(재시작 시 세션 무효화).
+  코드에 비밀은 없다. `ADMIN_TOKEN`(목업 내부용)은 설정으로 분리했다.
+
+**설정 (`app/settings.py`, `.env.example`):**
+- 모든 `PERIMETERPROOF_*` 변수를 한 곳에서 읽는다 (`.env` → 환경변수 순).
+  `scanner/config.py`는 이제 settings에서 COMPOSE 모드·ADMIN_TOKEN·룰셋 버전을 가져온다.
+  `agent/llm.py`는 호출 시점에 환경변수를 읽어 `.env` 로딩이 그대로 적용된다.
+- `run.sh`는 `.env`가 있으면 자동 로드한다.
+
+**Docker 실제 실행 검증 (`docs/DOCKER.md`):**
+- 이 VM에 `docker.io 29.1.3`을 직접 설치하고, `--iptables=false --bridge=none --storage-driver=vfs`
+  옵션으로 데몬을 띄웠다. standalone Compose v2.39.1 설치, `docker-compose config` 검증 통과.
+- **컨테이너 실행은 이 VM에서 불가능하다.** 컨테이너 시작 시 네임스페이스 진입(`setns`)과
+  브리지 네트워크 생성이 샌드박스 권한 제한으로 거부된다. 데몬의 레지스트리 직접 접근도
+  egress 프록시 문제로 TLS 타임아웃이 난다 (curl로 레지스트리 API를 직접 호출해
+  `python:3.12-slim`을 받아 `docker load`로 확보).
+- 대신 이미지 내용을 chroot로 끝까지 검증했다: Debian slim 루트파일시스템에 의존성 전종 설치 후
+  목업·대시보드를 띄워 로그인 → 비밀번호 변경 강제 → 스캔(취약 10건) → DB 이력·감사 로그까지 확인.
+- Compose 파일에는 dashboard 환경변수(SECRET_KEY·관리자 계정), DB 영속 볼륨 `pp-data`,
+  healthcheck를 추가했고, `.dockerignore`를 새로 만들었다.
+- **발표 환경에서 `docker compose up --build`로 5개 서비스 기동과 edge/internal 분리를
+  직접 확인해야 한다** (체크리스트는 `docs/DOCKER.md` 4장).
+
+**테스트:** E2E **71개 검사 전 항목 통과 (ALL PASS)** — 기존 49개 + 이력·조치·내보내기
+10개 + 인증 11개(미로그인 401, 틀린 비밀번호 401, 초기 비밀번호 변경 강제,
+조회자 스캔 403 등) + 영속 저장소 1개(DB 스캔 이력 조회). 테스트는 격리 DB
+(`data/test-e2e.db`, 실행 후 삭제)와 테스트 전용 비밀키·계정을 쓴다.
+
+**A단계에서 만든/고친 파일:**
+| 파일 | 변경 |
+|---|---|
+| `app/settings.py` | 신규. 설정 로딩 한 곳 (`.env` + 환경변수) |
+| `app/store.py` | 신규. SQLite 영속 저장소 (7개 테이블) |
+| `app/auth.py` | 신규. bcrypt 해시·DB 세션·역할 3종·비밀번호 변경 강제 |
+| `app/main.py` | 인증·DB 통합, `/api/auth/*`·`/api/targets`·`/api/scans`·`/api/audit` 추가, 기존 API 응답 형태 유지 |
+| `app/static/index.html` | 로그인 카드·비밀번호 변경 카드·사용자 표시 추가, 룰셋 PP-3.0 표기 |
+| `scanner/config.py` | 설정 소스를 app/settings.py로 일원화 |
+| `.env.example` | 신규. 모든 환경변수 항목·설명 |
+| `.gitignore` / `.dockerignore` | `.env`·`data/*.db` 제외, `.dockerignore` 신규 |
+| `requirements.txt` | `bcrypt==4.3.0` 추가 |
+| `Dockerfile` | EXPOSE 5개 포트, `/app/data` 생성, 주석 정리 |
+| `docker-compose.yml` | dashboard 비밀키·관리자 env, `pp-data` 볼륨, healthcheck |
+| `docs/DOCKER.md` | 신규. Docker 검증 기록 + 발표 환경 체크리스트 |
+| `run.sh` | `.env` 자동 로드 |
+| `tests/test_e2e.py` | 로그인 헬퍼 + 인증 검사 11개 + 영속 저장소 검사, 격리 DB, 시작 시 잔존 서버 정리, 룰셋 PP-3.0 |
+| `README.md` / `FINAL_REPORT.md` | A단계 기준 업데이트 (이 문서) |
+
+**A단계에서 발견해 고친 버그 2건 (둘 다 A단계 이전 코드의 잠재 문제):**
+- `app/store.py create_user`: 커밋 전 같은 트랜잭션 안에서 새 연결로 조회해
+  `None`을 반환하고 409를 내는 버그 — 같은 연결로 조회하게 수정.
+- `app/main.py api_scan_all`의 스냅샷 코드(직전 트렌드 리뷰 에이전트 추가):
+  `scan_all()`의 systems 값에는 `name` 키가 없어 `KeyError: 'name'`으로
+  500이 났다 — 이름은 dict 키에서 가져오게 수정. (`tests/test_e2e.py` 시작 시
+  잔존 서버 정리도 추가했다.)
+
+**B단계에 넘길 API 목록:** 아래 표가 B단계(대상 관리·예약 스캔·운영 콘솔) 출발점이다.
+인증이 필요한 API는 모두 `pp_session` 쿠키(로그인 후 발급)를 쓴다.
+미로그인 시 401, 권한 부족 시 403, 초기 비밀번호 미변경 시 403(`X-Auth-Required: change-password`)이다.
+
+| 엔드포인트 | 방법 | 역할 | 요청 | 응답 |
+|---|---|---|---|---|
+| `/api/auth/login` | POST | 공개 | `{"username","password"}` | `{"username","role","must_change_password"}` + Set-Cookie |
+| `/api/auth/logout` | POST | 로그인 | — | `{"ok":true}` |
+| `/api/auth/me` | GET | 로그인 | — | `{"username","role","must_change_password"}` |
+| `/api/auth/change-password` | POST | 로그인 | `{"current_password","new_password"}` (8자 이상) | `{"ok":true,"detail"}` (세션 초기화됨) |
+| `/api/auth/users` | GET | admin | — | `{"users":[{id,username,role,must_change_password,created_at}]}` |
+| `/api/auth/users` | POST | admin | `{"username","password","role"}` (role 기본 viewer) | `{"ok":true,"username","role","must_change_password":true}` |
+| `/api/auth/users/{username}` | PATCH | admin | `{"role","password","must_change_password"}` (선택) | `{"ok":true,"username"}` |
+| `/api/auth/users/{username}` | DELETE | admin | — | `{"ok":true}` (자기 계정 삭제 불가) |
+| `/api/targets` | GET | viewer+ | — | `{"targets":[{id,name,base_url,system,created_at,updated_at}]}` |
+| `/api/targets` | POST | operator+ | `{"name","base_url","system"}` (base_url은 127.0.0.1/localhost만) | `{"target":{...}}` |
+| `/api/targets/{name}` | DELETE | admin | — | `{"ok":true}` |
+| `/api/scans` | GET | viewer+ | `?limit=20` | `{"scans":[{id,scope,base_url,system,vuln_count,assets_count,status,created_by,started_at,finished_at}]}` |
+| `/api/scans/{id}` | GET | viewer+ | — | 스캔 1건 + `assets[]` + `findings[]` |
+| `/api/audit` | GET | admin | `?limit=50` | `{"entries":[{id,username,action,detail,created_at}]}` |
+| `/api/health` | GET | 공개 | — | `{"status","base_url","assets","findings"}` |
+| `/api/discover`, `/api/scan` | POST | operator+ | `{"base_url"}` | 기존 형태 유지 (`/api/scan`은 `scan_id` 추가) |
+| `/api/discover-all`, `/api/scan-all` | POST | operator+ | `{}` | 기존 형태 유지 (`/api/scan-all`은 `scan_id` 추가) |
+| `/api/verify`, `/api/verify-all` | POST | operator+ | `{"approved":true}` | 기존 형태 유지 |
+| `/api/mode` | POST | operator+ | `{"patched","approved":true}` | `{"patched":bool}` |
+| `/api/agent/plan`, `/api/agent/run` | POST | operator+ | `{"base_url"}` / `{"approved"}` | 기존 형태 유지 |
+| `/api/cloud` | POST | operator+ | `{}` | 기존 형태 유지 |
+| `/api/report` | GET | viewer+ | — | Markdown 보고서 본문 |
+| `/api/history`, `/api/remediation`, `/api/export`, `/api/state` | GET | viewer+ | — | 기존 형태 유지 |
+
+## 14. v3.0 B단계 — 운영 기능 (대상 관리·예약 스캔·알림·내보내기·해시 체인·lifecycle·커스텀 룰, 2026-12-12)
+
+A단계 기반(영속 저장소·인증) 위에 운영 제품의 뼈대를 얹었다.
+PP-01~PP-10, AI 에이전트, 멀티 시스템, 클라우드 상관은 그대로 두고
+운영 기능만 추가했다. 룰셋 버전 PP-3.0 → **PP-3.1**.
+
+**1) 대상 관리 완성 (`app/store.py`, `/api/targets`):**
+- 대상 필드: 이름·URL·시스템 + 소유자(owner)·유형(type)·설명(description)·
+  활성화(enabled). 등록(POST, 중복 이름/URL 409), 수정(PATCH, operator+),
+  삭제(DELETE, admin), 활성화·비활성화(PATCH enabled).
+- URL 유효성 검사: `validate_base_url`로 127.0.0.1/localhost만 허용하고,
+  외부 호스트는 400으로 거부한다.
+- **스캔 허용목록:** `/api/scan`·`/api/discover`·`/api/agent/plan`·
+  `/api/custom-rules/run`은 DB에 등록되고 활성화된 대상만 받는다.
+  미등록 URL은 403, 비활성화 대상도 403이다. 멀티 스캔(`scan-all` 등)은
+  활성화된 대상만 대상으로 삼는다. 기존 가드레일(로컬 목업만,
+  실금융망·제3자 절대 금지)은 그대로 유지된다.
+
+**2) 스캔 예약 (`app/scheduler.py`, schedules 테이블, `/api/schedules`):**
+- 대상별 주기 스캔: hourly/daily/weekly + 수동 실행(`POST /{id}/run`).
+- 예약은 DB에 저장되고 서버 기동 시 그대로 복원된다. 기동 중 놓친 실행은
+  다음 tick에서 1회만 실행하고 다음 시각으로 넘어간다 (밀린 횟수만큼 반복 안 함).
+- 스케줄러는 가벼운 백그라운드 스레드(기본 tick 60초,
+  `PERIMETERPROOF_SCHEDULER_TICK_SECONDS`로 조절)이며, Celery/Redis 같은
+  외부 의존성을 쓰지 않는다. 예약 실행 결과는 같은 스캔 이력에
+  scope=`scheduled`, created_by=`scheduler`로 남는다.
+- 스캔 실행 자체는 main.py의 콜백이 한다 (발견→점검→DB 이력→lifecycle 동기화→
+  웹훅 알림). 스케줄러는 '언제 실행할지'만 결정한다.
+
+**3) 알림 (`app/notify.py`, settings/webhook_deliveries 테이블, `/api/settings`):**
+- 심각(Critical/심각) finding이 있는 스캔이 끝나면 설정된 웹훅 URL로
+  JSON을 POST한다 (`{"event":"critical_findings","scan_id","critical_count",
+  "findings":[...]}`). 실패하면 1회만 재시도한다.
+- 웹훅 URL은 DB settings(`webhook_url`)가 기준이고 환경변수는 초기 시드값이다.
+  웹훅 대상도 로컬(127.0.0.1/localhost)만 허용해 외부 유출을 막는다.
+  발송 기록은 `webhook_deliveries`에 남기고 `/api/webhooks/deliveries`로 조회한다.
+- **이메일 발송은 이번 단계에서 구현하지 않았다.** `email_enabled`·`smtp_host`·
+  `smtp_port`·`smtp_user`·`email_from`은 설정 항목으로만 존재한다
+  (SMTP 연결을 하지 않는다).
+
+**4) 보고서 내보내기 (`scanner/pdf_report.py`, `/api/export` 확장):**
+- PDF: reportlab으로 오프라인 생성한다. 외부 폰트 CDN을 쓰지 않고 리포에
+  내장한 Noto Sans KR 서브셋 폰트(`app/fonts/NotoSansKR-*.ttf`, OFL)를 쓴다.
+  이 VM의 시스템 CJK 폰트는 CFF 기반 .ttc라 reportlab이 읽지 못해서,
+  Noto Sans KR 가변 TTF를 받아 Regular(400)/Bold(700)로 만들고 한글 음절만
+  서브셋으로 잘라 내장했다 (각 약 2.8MB, 준비 과정은 `scripts/subset_font.py`
+  와 `docs/PDF_FONT.md`). 내용: 스캔 요약, 규칙별 결과, 패치 전후 비교,
+  클라우드 상관, lifecycle 요약.
+- JSON/Markdown: 기존 `/api/export`를 확장했다. `format=md`는 보고서
+  Markdown을, `format=pdf`는 PDF를 내린다. JSON에는 lifecycle 요약을 추가했다.
+  JSON/CSV는 기존 동작(현재 단일 스캔 상태 기준)을 유지하고, md/PDF는
+  `/api/report`와 같은 기준(멀티 결과가 있으면 3개 시스템 합산)이다.
+
+**5) 감사 로그 해시 체인 (`app/store.py`, `/api/audit/verify`):**
+- `audit_log`에 `prev_hash`·`entry_hash`를 붙였다.
+  `entry_hash = SHA256(prev_hash | username | action | detail | created_at)`.
+  기존 행은 마이그레이션 시 id 순서로 체인에 연결해 백필한다.
+- `GET /api/audit/verify`가 체인을 처음부터 다시 계산해 위변조를 검증한다
+  (`{"ok","checked","total","broken_id"}`).
+- 스캔·검증·모드 변경·로그인(성공·실패)·대상 변경·예약·설정·발견 변경·
+  커스텀 룰 변경을 전부 기록한다.
+
+**6) 발견 lifecycle (`scanner/lifecycle.py`, finding_cases 테이블, `/api/findings`):**
+- 상태 흐름: 신규 → 담당자 지정 → 조치 중 → 해결 → 재스캔 검증 → 종료.
+  수동 전이는 허용표로 검증한다 (잘못된 전이는 400).
+- 스캔 동기화: 취약이 나온 룰+시스템에 케이스가 없으면 '신규'로 만들고,
+  종료/재스캔 검증된 케이스가 다시 취약이면 '신규'로 재오픈하고,
+  '해결'을 주장한 뒤 재스캔에서 여전히 취약이면 '조치 중'으로 되돌리고,
+  열려 있는 케이스의 룰이 재스캔에서 양호가 되면 '재스캔 검증'으로 옮긴다.
+- 검증 연결: `verify`/`verify-all` 결과도 lifecycle과 연결한다
+  ('해결' 상태 케이스가 패치 후 양호면 '재스캔 검증', 여전히 취약이면 '조치 중').
+- 담당자(assignee), SLA 기한(심각 2일/높음 7일/보통 30일/낮음 90일,
+  TRENDS.md 인용 가이드 — 한국 금융권 권고값은 미확인), MTTR 지표
+  (`GET /api/findings/metrics`: 전체·미종료·상태별·심각도별·SLA 초과·평균 MTTR)를
+  DB/API에 추가했다. MTTR은 최초 발견부터 종료까지의 시간이다.
+
+**7) YAML 커스텀 룰 템플릿 (`scanner/custom_rules.py`, `rules/custom/`, `/api/custom-rules`):**
+- PP-01~PP-10을 건드리지 않고 YAML로 새 탐지 룰을 추가할 수 있다
+  (룰 하나 = 파일 하나, id는 `CU-01` 형식). 요청은 GET만 허용하고,
+  판정은 상태 코드·본문 포함·정규식 매치다.
+- 탐지 단계에만 쓰고, 실제 재현·검증은 기존 사람 승인 게이트를 유지한다.
+  기본 스캔 결과(PP 10종)에는 영향을 주지 않고 전용 엔드포인트
+  (`GET/POST/DELETE /api/custom-rules`, `POST /api/custom-rules/run`)로 실행한다.
+- 샘플 룰 `CU-01`(디버그 경로 노출)을 포함했다.
+
+**테스트:** E2E **125개 검사 전 항목 통과 (ALL PASS)** — 기존 71개 +
+B단계 54개(대상 13개·예약 9개·웹훅/이메일 8개·내보내기 3개·감사 2개·
+lifecycle 11개·커스텀 룰 8개). 2회 연속 ALL PASS 확인. 테스트는 격리 DB와
+테스트 전용 비밀키·계정을 쓰고, 스케줄러 tick을 5초로 줄여 예약 자동 실행을
+확인하며, 로컬 웹훅 수신기(127.0.0.1:8899)를 띄워 실제 POST 수신을 검증한다.
+감사 체인 위변조 검사는 테스트 DB의 감사 행을 직접 바꿔 검증 실패를 확인한다.
+서버 종료 확인.
+
+**B단계에서 만든/고친 파일:**
+| 파일 | 변경 |
+|---|---|
+| `app/store.py` | targets 필드(owner/type/description/enabled) + settings/schedules/webhook_deliveries/finding_cases 테이블 + 감사 해시 체인(record/verify/백필 마이그레이션) + 관련 메서드 |
+| `app/settings.py` | 룰셋 PP-3.1, WEBHOOK_URL·SCHEDULER_TICK_SECONDS·이메일 설정 항목(발송 미구현) |
+| `app/notify.py` | 신규. 심각 finding 웹훅 발송 (재시도 1회, 로컬 URL만, 발송 기록) |
+| `app/scheduler.py` | 신규. 백그라운드 스레드 예약 스케줄러 (DB 복원, tick 간격 설정 가능) |
+| `app/main.py` | 스캔 허용목록 가드레일, 대상 PATCH, 예약·설정·웹훅·감사 검증·발견 lifecycle·커스텀 룰 API, 내보내기 md/pdf 확장, 스캔/검증 lifecycle·웹훅 연결, 로그인 실패 감사, 스케줄러 기동/종료 |
+| `scanner/lifecycle.py` | 신규. lifecycle 동기화·전이표·SLA·MTTR |
+| `scanner/pdf_report.py` | 신규. reportlab 한국어 PDF 보고서 (내장 서브셋 폰트) |
+| `scanner/custom_rules.py` | 신규. YAML 커스텀 룰 로드·검증·실행 (GET 탐지만) |
+| `scanner/multisystem.py` | discover/scan/verify_all에 대상 이름 필터(비활성화 제외) + verify_all 전후 findings 반환 |
+| `rules/custom/CU-01-debug-path.yaml` | 신규. 샘플 커스텀 룰 |
+| `app/fonts/NotoSansKR-Regular.ttf` / `NotoSansKR-Bold.ttf` | 신규. PDF용 한글 서브셋 폰트 (OFL, 각 약 2.8MB) |
+| `scripts/subset_font.py` | 신규. 폰트 서브셋 빌드 스크립트 |
+| `docs/PDF_FONT.md` | 신규. PDF 폰트 선정 이유·준비 방법·없을 때 동작 |
+| `.env.example` | 웹훅·스케줄러·이메일(설정만) 환경변수 추가 |
+| `requirements.txt` | `reportlab==5.1.3` 추가 |
+| `app/static/index.html` | 룰셋 PP-3.1 표기 |
+| `tests/test_e2e.py` | B단계 검사 54개 추가 (10a~10g), 격리 DB·tick 5초·로컬 웹훅 수신기, ruleset 기대값 PP-3.1 |
+| `README.md` / `FINAL_REPORT.md` | B단계 기준 업데이트 (이 문서) |
+
+**B단계에서 발견해 고친 테스트 하네스 함정 1건 (앱 버그 아님):**
+- `tests/test_e2e.py`의 `ok &= check(...)` 패턴에서, 검사식
+  `... and data.get("scan_id")`가 정수(scan_id=8)를 반환하면 `ok`가
+  정수가 되고 다음 `& True`에서 비트 연산으로 0이 돼 전체 결과가
+  FAILURES PRESENT로 찍히는 문제가 있었다 (125개 검사가 전부 PASS로
+  찍히는데 결과만 실패로 나오는 증상). 검사식을 `... is not None`으로
+  고쳐 해결했다. 앱 코드는 건드리지 않았다.
+
+**B단계 이후 남은 한계 (솔직하게):**
+- 이메일 알림은 설정 항목만 있고 발송이 미구현이다.
+- 대시보드 GUI 운영 콘솔은 C단계(15장)에서 완성했다.
+- 스케줄러는 단일 프로세스 스레드 방식이다. 서버가 꺼져 있으면 예약이
+  실행되지 않고, 기동 시 밀린 실행은 1회만 따라잡는다.
+- PDF는 내장 서브셋 폰트 범위(현대 한글 음절·ASCII·일반 문장부호) 안의
+  텍스트만 그릴 수 있다. 희귀 한자·이모지는 서브셋에 없어 빈 네모로 나올 수 있다.
+
+**B단계에 넘길 API 목록:** 아래 표가 C단계(GUI 운영 콘솔) 출발점이다.
+인증이 필요한 API는 모두 `pp_session` 쿠키(로그인 후 발급)를 쓴다.
+미로그인 시 401, 권한 부족 시 403, 초기 비밀번호 미변경 시 403이다.
+13장 표의 API는 그대로 유지되고, 아래는 B단계에서 추가·바뀐 것만 적는다.
+
+| 엔드포인트 | 방법 | 역할 | 요청 | 응답 |
+|---|---|---|---|---|
+| `/api/targets` | POST | operator+ | `{"name","base_url","system","owner","type","description"}` (base_url은 127.0.0.1/localhost만, 중복 시 409) | `{"target":{id,name,base_url,system,owner,type,description,enabled,created_at,updated_at}}` |
+| `/api/targets/{name}` | PATCH | operator+ | `{"base_url","system","owner","type","description","enabled"}` (선택) | `{"target":{...}}` |
+| `/api/targets/{name}` | DELETE | admin | — | `{"ok":true}` |
+| `/api/schedules` | GET | viewer+ | — | `{"schedules":[{id,target_name,frequency,enabled,last_run_at,next_run_at,created_by,created_at,updated_at}]}` |
+| `/api/schedules` | POST | operator+ | `{"target_name","frequency":"hourly\|daily\|weekly","next_run_at"?}` (ISO 8601, 미지정 시 다음 주기) | `{"schedule":{...}}` |
+| `/api/schedules/{id}` | PATCH | operator+ | `{"frequency","enabled","next_run_at"}` (선택) | `{"schedule":{...}}` |
+| `/api/schedules/{id}` | DELETE | admin | — | `{"ok":true}` |
+| `/api/schedules/{id}/run` | POST | operator+ | — | `{"schedule_id","status":"done\|skipped\|failed","scan_id"?,"reason"?}` |
+| `/api/settings` | GET | admin | — | `{"settings":{webhook_url,email_enabled,smtp_host,smtp_port,smtp_user,email_from},"note"}` |
+| `/api/settings` | PATCH | admin | `{"webhook_url","email_enabled","smtp_host","smtp_port","smtp_user","email_from"}` (선택, webhook_url은 로컬만) | `{"settings":{...}}` |
+| `/api/webhooks/deliveries` | GET | admin | `?limit=20` | `{"deliveries":[{id,event,url,status_code,success,attempts,detail,created_at}]}` |
+| `/api/audit/verify` | GET | admin | — | `{"ok":bool,"checked":int,"total":int,"broken_id":int\|null}` |
+| `/api/findings` | GET | viewer+ | `?status=&severity=&assignee=&system=` | `{"findings":[{id,rule,system,title,severity,status,assignee,sla_due,first_seen_at,resolved_at,last_scan_id,mttr_hours,created_at,updated_at}]}` |
+| `/api/findings/metrics` | GET | viewer+ | — | `{"total","open","by_status":{},"open_by_severity":{},"sla_overdue","mttr_hours_avg"}` |
+| `/api/findings/{id}` | PATCH | operator+ | `{"status","assignee","sla_due"}` (선택, status는 전이표 검증) | `{"finding":{...}}` |
+| `/api/custom-rules` | GET | viewer+ | — | `{"rules":[{id,title,severity,description,request,match}],"count"}` |
+| `/api/custom-rules` | POST | operator+ | `{"id":"CU-01","yaml":"..."}` (GET만, id는 CU- 숫자 형식) | `{"rule":{...}}` |
+| `/api/custom-rules/{id}` | DELETE | admin | — | `{"ok":true}` |
+| `/api/custom-rules/run` | POST | operator+ | `{"base_url"}` (등록·활성화된 대상만) | `{"findings":[...],"vuln_count":int}` (탐지만, 재현 없음) |
+| `/api/export?format=pdf` | GET | viewer+ | — | PDF 바이트 (`application/pdf`, 첨부 파일명 perimeterproof-report.pdf) |
+| `/api/export?format=md` | GET | viewer+ | — | Markdown 보고서 본문 (`text/markdown`) |
+| `/api/export?format=json` | GET | viewer+ | — | 기존 JSON + `"lifecycle"` 요약 추가 |
+| `/api/scan`, `/api/discover`, `/api/agent/plan`, `/api/custom-rules/run` | POST | operator+ | 기존 형태 | 변경 없음. 단, 미등록·비활성화 대상은 403 |
+
+## 15. v3.0 C단계 — GUI 운영 콘솔 (2026-12-12)
+
+B단계까지 API로만 있던 운영 기능을 한국 보안엔지니어가 실무에서 쓸 수 있는
+GUI 운영 콘솔로 전면 개편했다. PP-01~PP-10, AI 에이전트, 멀티 시스템,
+클라우드 상관은 그대로 두고 화면만 바꿨다. 룰셋 버전은 PP-3.1 유지.
+**새 API는 추가하지 않았다.** 콘솔이 쓰는 데이터는 전부 기존 API로 충당된다.
+
+**화면 구성 (좌측 네비게이션 9개 뷰, 단일 파일 `app/static/index.html` 약 81KB):**
+
+| 뷰 | 내용 |
+|---|---|
+| 전체 현황 | TRENDS.md 4밴드 — ① 신뢰 상태(상태 스트립: 스캔 상태·승인 대기·수집 건강·시간 + 핵심 지표) → ② 변화(이전 스캔 대비 신규/해결/지속 + 신규 발견) → ③ 다음 할 일(승인 대기·SLA 초과·미종료 심각 큐) → ④ 추세(위험 순위·검증 전후 배너·점검 이력) + 자산 지도 + 멀티 시스템·클라우드 상관 |
+| 대상 관리 | 등록/활성화·비활성화/삭제(admin), 필드 이름·URL·시스템·소유자·유형·설명 |
+| 스캔 실행·이력 | 발견→점검→검증→보고서 워크플로우 + 모드 전환, 예약 스캔(매시간/매일/매주·수동 실행), 스캔 이력 상세(자산·발견) |
+| 발견 lifecycle | 상태·담당자·SLA 기한·MTTR 보드, 전이표에 맞는 상태 드롭다운, SLA 초과 표시, 상태·심각도·시스템 필터 |
+| 승인 센터 | 실행 승인 카드(노란 테두리) + 패치 전후 검증 + AI 에이전트 계획·실행 |
+| 커스텀 룰 | YAML 룰 목록·추가·삭제·탐지 실행 |
+| 보고서 | 보고서 생성 + PDF/JSON/MD/CSV 내보내기 |
+| 감사 로그 | 해시 체인 검증 표시 + 항목 목록 (admin만) |
+| 설정·계정 | 웹훅·이메일 설정 항목 + 웹훅 발송 기록 + 계정 관리 (admin만) |
+
+**역할별 뷰 (TRENDS.md 방향 4):** viewer는 읽기만 — 실행·승인·수정 버튼이
+숨겨지고 승인 체크박스가 비활성화된다. operator는 스캔·승인 가능,
+admin은 전부 + 계정 관리·감사·설정. 로그인하지 않으면 로그인 화면만 보이고
+콘솔 본체는 렌더링되지 않는다. 초기 비밀번호 변경 강제 화면은 그대로 유지된다.
+
+**빠른 시작/온보딩 (TRENDS.md 방향 6):** 첫 로그인 시 3단계 체크리스트
+(대상 등록 → 첫 스캔 → 첫 승인·보고서)를 상단에 보여준다. 각 단계는 실제
+상태(대상 존재·스캔 이력·검증/보고서 완료)로 완료 여부를 판단하고,
+전부 완료되거나 '나중에 하기'를 누르면 사라진다.
+
+**디자인 (TRENDS.md 방향 2·3·5):** 네이비 기조 유지, 한국어 UI 전면.
+심각도는 색·위치·좌측 4px 레일·도형(심각 ◆/높음 ▲/보통 ●/낮음 –)+글자
+병기로 표현해 색만으로 의미를 전달하지 않는다(색맹 대응). 색상은 심각도
+상태에만 쓰고 나머지는 중립 표면으로 절제한다. 발견 행은 요약만 보이고
+조치 가이드는 펼침으로 보는 점진적 공개(깊이 2단계)를 유지한다.
+오프라인 동작, 외부 CDN 없음(인라인 CSS/JS만, 시스템 폰트),
+단일 HTML 파일 원칙 유지. 다크 모드 토글 유지.
+
+**기존 기능 유지:** PP-01~PP-10 결과표·조치 가이드, AI 에이전트 계획 뷰,
+멀티 시스템 + 클라우드 상관 뷰는 콘솔 안에 그대로 있다. 기존 API와
+element id(`kpi-assets`, `step1-status`, `approve`, `agent-status`,
+`multi-status`, `history-delta` 등 120개 id, 중복 없음)를 바꾸지 않아
+E2E 테스트가 그대로 통과한다.
+
+**테스트:** E2E **129개 검사 전 항목 통과 (ALL PASS)** — 기존 125개 +
+C단계 대시보드 검사 4개(9개 뷰 존재·온보딩/승인/lifecycle 문구·역할별
+뷰+상태 스트립+4밴드·외부 CDN 없음 및 기존 id 유지). JS 문법 검사
+(node --check) 통과. 라이브 스모크 테스트(격리 DB, curl 기반):
+미로그인 401 → 로그인(must_change_password=true) → 비밀번호 변경 전 스캔
+403 → 비밀번호 변경 → 재로그인 → 대시보드 마커 확인 → 현황 조회 →
+스캔 실행(취약 10건, scan_id=1) → 스캔 이력· lifecycle 지표(신규 10건,
+심각 3/높음 5/보통 1/낮음 1)·감사 체인 검증(5/5 정상) 확인 → JSON 내보내기
+200 → 로그아웃 후 401 확인 → 서버 종료 확인(8000/8001 응답 없음).
+
+**C단계에서 만든/고친 파일:**
+| 파일 | 변경 |
+|---|---|
+| `app/static/index.html` | 전면 개편 (약 27KB → 약 81KB, 단일 파일 유지). 9개 뷰 + 상태 스트립 + 온보딩 + 역할별 뷰 + lifecycle 보드 + 대상/예약/룰/감사/설정 화면 |
+| `tests/test_e2e.py` | C단계 대시보드 검사 4개 추가 (129개 검사) |
+| `tests/test_cycle.log` | C단계 사이클 기록 추가 |
+| `README.md` / `FINAL_REPORT.md` | C단계 기준 업데이트 (이 문서) |
+
+**C단계 이후 남은 한계 (솔직하게):**
+- 이메일 알림은 설정 항목만 있고 발송이 미구현이다 (B단계부터).
+- 스케줄러는 단일 프로세스 스레드 방식이다. 서버가 꺼져 있으면 예약이
+  실행되지 않고, 기동 시 밀린 실행은 1회만 따라잡는다.
+- PDF는 내장 서브셋 폰트 범위 안의 텍스트만 그릴 수 있다. 희귀 한자·
+  이모지는 빈 네모로 나올 수 있다.
+- 콘솔은 단일 파일(약 81KB)이라 뷰가 더 늘면 static/ 아래 JS/CSS 분리를
+  검토해야 한다. 외부 CDN은 여전히 금지다.
+- 온보딩 완료 여부는 브라우저 localStorage에 저장돼 기기·브라우저마다
+  따로 관리된다 (서버 DB 기준이 아님).
+
+## 16. v3.0 D단계 — 검증·문서·배포 (2026-12-12)
+
+A~C단계를 통합 검증하고, 설치·운영·판매 문서를 추가한 뒤 GitHub에 통합 푸시했다.
+
+**통합 검증:** 코디네이터가 직접 `./run.sh test`를 돌려 E2E **129개 검사
+ALL PASS**를 재확인했다(FAIL 0건). 서버 종료도 확인했다(8000/8001 응답 없음).
+룰셋은 PP-3.1, 발견 63개 자산, 취약 30건 → 패치 후 0건 기준은 그대로 유지된다.
+
+**D단계에서 만든 문서:**
+
+| 파일 | 내용 |
+|---|---|
+| `docs/INSTALL.md` | Docker Compose 한 번 실행 설치 가이드, .env 설정, 5분 온보딩, 문제 해결 |
+| `docs/OPERATIONS.md` | 사용자용 운영 매뉴얼 — 역할, 4밴드 현황, 대상·예약·승인·발견 lifecycle·보고서·감사·알림·커스텀 룰·백업 |
+| `docs/SALES.md` | 판매 관점 문서 — 구매자, 도입 효과, 차별점, 요금제 형태(가설), 도입 절차, 정직한 한계. 가격은 미검증 가설이라고 명시했고 구체 금액은 적지 않았다 |
+
+**v3.0 최종 수치:** E2E 129개 검사 ALL PASS, 발견 63개, 취약 30건 → 패치 후 0건,
+룰셋 PP-3.1, 보고서 PDF 내보내기 포함. 데모 모드(목업 3종)는 유지된다.
+
+**v3.0 이후 남은 한계 (솔직하게):**
+- Docker Compose 실제 컨테이너 기동은 발표 환경에서 확인이 필요하다.
+  이 VM 샌드박스에서는 네임스페이스 제한으로 컨테이너 실행이 불가했다
+  (이미지 내용은 chroot로 검증, 체크리스트는 `docs/DOCKER.md` 4장).
+- 클라우드 상관은 합성 로그 기준이다. 실제 AWS 계정 연동은 아니다.
+- 발견은 워드리스트 기반 열거다. 실제 DNS/CT 로그 연동은 미구현이다.
+- LLM 경로는 실제 키로 테스트되지 않았다(휴리스틱 폴백만 검증).
+- 이메일 알림은 설정 항목만 있고 발송이 미구현이다.
+- 스케줄러는 단일 프로세스 스레드 방식이다(서버가 꺼져 있으면 예약 미실행).
+- PDF는 내장 서브셋 폰트 범위 안의 텍스트만 그릴 수 있다.
+- 시장 수치·가격은 2차 인용 또는 미검증 가설이다.

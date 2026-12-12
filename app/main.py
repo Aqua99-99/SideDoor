@@ -3,25 +3,44 @@
 - 발견 / 점검 / 검증 / 보고서 API를 제공한다.
 - 검증·모드 전환은 사람 승인(approved=true)이 있어야 실행된다.
 - 대상은 로컬 목업(127.0.0.1/localhost)으로만 제한된다.
+- v3.0 A단계: SQLite 영속 저장소(app/store.py) + 로그인·역할 인증
+  (app/auth.py). 스캔 이력은 DB에 남고, 감사 로그를 기록한다.
+  읽기 API는 로그인한 모든 역할(viewer 이상), 스캔·검증·승인은
+  operator 이상, 계정 관리는 admin만 쓸 수 있다.
 """
 from __future__ import annotations
 
 import sys
 import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from app import settings  # noqa: E402
+from app.auth import (  # noqa: E402
+    ensure_admin_account, get_current_user, get_store, hash_password,
+    require_admin, require_operator, require_viewer, verify_password,
+)
+from app.notify import notify_critical_findings  # noqa: E402
+from app.scheduler import Scheduler  # noqa: E402
 from scanner.checks import run_checks  # noqa: E402
-from scanner.config import validate_base_url  # noqa: E402
+from scanner.config import RULESET_VERSION, validate_base_url  # noqa: E402
+from scanner.custom_rules import (  # noqa: E402
+    delete_rule, load_rules, run_custom_rules, save_rule,
+)
 from scanner.discovery import discover  # noqa: E402
+from scanner.lifecycle import (  # noqa: E402
+    can_transition, sync_from_scan, sync_from_verify,
+)
 from scanner.multisystem import discover_all, scan_all, verify_all  # noqa: E402
+from scanner.pdf_report import build_pdf_report  # noqa: E402
 from scanner.report import build_report  # noqa: E402
 from scanner.risk import score_all  # noqa: E402
 from scanner.verify import verify  # noqa: E402
@@ -29,13 +48,59 @@ from agent.executor import run_plan  # noqa: E402
 from agent.planner import build_plan  # noqa: E402
 from cloud.correlate import correlate as correlate_cloud  # noqa: E402
 from cloud.synth import write_logs as write_cloud_logs  # noqa: E402
+from scanner.history import history_overview, save_snapshot  # noqa: E402
+from scanner.remediation import get_all as get_remediation_all  # noqa: E402
 
-app = FastAPI(title="PerimeterProof MVP")
-BASE_URL = os.environ.get("PERIMETERPROOF_BASE_URL", "http://127.0.0.1:8001")
+
+def _run_scheduled_scan(target_name: str, base_url: str) -> int:
+    """예약 스캔 콜백: 단일 대상 발견+점검 → DB 이력 + lifecycle + 웹훅 알림."""
+    store = get_store()
+    assets = discover(base_url)
+    findings = score_all(run_checks(base_url))
+    for f in findings:
+        f["system"] = target_name
+    scan_id = store.record_scan("scheduled", base_url, assets, findings,
+                                created_by="scheduler", system=target_name)
+    sync_from_scan(store, scan_id, findings)
+    notify_critical_findings(store, scan_id, base_url, findings)
+    save_snapshot("scheduled", assets, findings)
+    return scan_id
+
+
+SCHEDULER = Scheduler(get_store(), tick_seconds=settings.SCHEDULER_TICK_SECONDS,
+                      scan_fn=_run_scheduled_scan)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    store = get_store()
+    created = ensure_admin_account()
+    if created:
+        print(f"[perimeterproof] 초기 관리자 계정 '{created}' 생성됨 — 첫 로그인 시 비밀번호 변경이 강제됩니다.")
+    elif store.user_count() == 0:
+        print("[perimeterproof] 관리자 계정이 없습니다. PERIMETERPROOF_ADMIN_USER / "
+              "PERIMETERPROOF_ADMIN_PASSWORD 환경변수를 지정하고 다시 시작하세요 "
+              "(또는 .env 파일을 만드세요. .env.example 참고).")
+    if not settings._SECRET_FROM_ENV:
+        print("[perimeterproof] 경고: PERIMETERPROOF_SECRET_KEY가 없어 임시 키를 사용합니다. "
+              "재시작하면 모든 세션이 무효화됩니다.")
+    # B단계: 웹훅 URL 환경변수가 있으면 DB 설정의 초기값으로 쓴다 (DB가 기준).
+    if settings.WEBHOOK_URL and not store.get_setting("webhook_url"):
+        store.set_setting("webhook_url", settings.WEBHOOK_URL)
+    # B단계: 예약 스케줄러 기동 — 예약은 DB에 있어 서버 기동 시 그대로 복원된다.
+    SCHEDULER.start()
+    print(f"[perimeterproof] 예약 스케줄러 기동 (tick {settings.SCHEDULER_TICK_SECONDS}초),"
+          f" 예약 {len(store.list_schedules())}건 복원됨.")
+    yield
+    SCHEDULER.stop()
+
+
+app = FastAPI(title="PerimeterProof", lifespan=lifespan)
+BASE_URL = settings.BASE_URL
 STATE: dict = {"assets": [], "findings": [], "verify": None, "report_path": None,
                "agent_plan": None, "agent_run": None,
                "multi_assets": None, "multi_findings": None, "multi_verify": None,
-               "cloud": None}
+               "cloud": None, "history": None}
 
 
 class BaseUrlIn(BaseModel):
@@ -51,6 +116,457 @@ class ModeIn(BaseModel):
     approved: bool = False
 
 
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class CreateUserIn(BaseModel):
+    username: str
+    password: str
+    role: str = "viewer"
+
+
+class UpdateUserIn(BaseModel):
+    role: str | None = None
+    password: str | None = None
+    must_change_password: bool | None = None
+
+
+class TargetIn(BaseModel):
+    name: str
+    base_url: str
+    system: str = ""
+    owner: str = ""
+    type: str = ""
+    description: str = ""
+
+
+class TargetPatchIn(BaseModel):
+    base_url: str | None = None
+    system: str | None = None
+    owner: str | None = None
+    type: str | None = None
+    description: str | None = None
+    enabled: bool | None = None
+
+
+class ScheduleIn(BaseModel):
+    target_name: str
+    frequency: str
+    next_run_at: str | None = None
+
+
+class SchedulePatchIn(BaseModel):
+    frequency: str | None = None
+    enabled: bool | None = None
+    next_run_at: str | None = None
+
+
+class SettingsPatchIn(BaseModel):
+    webhook_url: str | None = None
+    email_enabled: bool | None = None
+    smtp_host: str | None = None
+    smtp_port: str | None = None
+    smtp_user: str | None = None
+    email_from: str | None = None
+
+
+class FindingPatchIn(BaseModel):
+    status: str | None = None
+    assignee: str | None = None
+    sla_due: str | None = None
+
+
+class CustomRuleIn(BaseModel):
+    id: str
+    yaml: str
+
+
+def _audit(user: dict, action: str, detail: str = "") -> None:
+    get_store().record_audit(user.get("username", ""), action, detail)
+
+
+def _enabled_target_names() -> list[str]:
+    """활성화된 대상 이름 목록 (멀티 스캔 필터용)."""
+    return [t["name"] for t in get_store().list_targets(enabled_only=True)]
+
+
+def _require_allowed_target(base_url: str) -> dict:
+    """B단계 스캔 허용목록: 로컬 호스트 검증 + DB 등록 + 활성화 확인.
+
+    등록되지 않은 URL은 403, 비활성화된 대상도 403, 로컬이 아닌 호스트는 400이다.
+    """
+    try:
+        base = validate_base_url(base_url)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    target = get_store().get_target_by_url(base)
+    if not target:
+        raise HTTPException(
+            status_code=403,
+            detail="승인되지 않은 대상입니다. /api/targets에 먼저 등록하세요.")
+    if not target.get("enabled"):
+        raise HTTPException(status_code=403,
+                            detail=f"대상 '{target['name']}'이(가) 비활성화됐습니다.")
+    return target
+
+
+# ---------------------------------------------------------------- 인증
+@app.post("/api/auth/login")
+def api_login(body: LoginIn, response: Response):
+    store = get_store()
+    user = store.get_user(body.username)
+    if not user or not verify_password(body.password, user["password_hash"]):
+        store.record_audit(body.username, "login_failed", "로그인 실패 (자격 증명 불일치)")
+        raise HTTPException(status_code=401, detail="사용자명 또는 비밀번호가 올바르지 않습니다.")
+    token = store.create_session(user["username"], settings.SESSION_TTL_HOURS)
+    response.set_cookie(settings.SESSION_COOKIE, token, httponly=True,
+                        samesite="lax", path="/",
+                        max_age=settings.SESSION_TTL_HOURS * 3600)
+    store.record_audit(user["username"], "login", "로그인")
+    return {"username": user["username"], "role": user["role"],
+            "must_change_password": bool(user["must_change_password"])}
+
+
+@app.post("/api/auth/logout")
+def api_logout(response: Response, request: Request,
+               user: dict = Depends(get_current_user)):
+    token = request.cookies.get(settings.SESSION_COOKIE)
+    if token:
+        get_store().delete_session(token)
+    response.delete_cookie(settings.SESSION_COOKIE, path="/")
+    get_store().record_audit(user["username"], "logout", "로그아웃")
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def api_me(user: dict = Depends(get_current_user)):
+    return user
+
+
+@app.post("/api/auth/change-password")
+def api_change_password(body: ChangePasswordIn, user: dict = Depends(get_current_user)):
+    store = get_store()
+    db_user = store.get_user(user["username"])
+    if not db_user or not verify_password(body.current_password, db_user["password_hash"]):
+        raise HTTPException(status_code=401, detail="현재 비밀번호가 올바르지 않습니다.")
+    if len(body.new_password) < 8:
+        raise HTTPException(status_code=400, detail="새 비밀번호는 8자 이상이어야 합니다.")
+    store.update_user(user["username"], password_hash=hash_password(body.new_password),
+                      must_change_password=False)
+    store.delete_user_sessions(user["username"])
+    store.record_audit(user["username"], "change_password", "비밀번호 변경 (세션 초기화)")
+    return {"ok": True, "detail": "비밀번호를 변경했습니다. 다시 로그인하세요."}
+
+
+@app.get("/api/auth/users")
+def api_list_users(user: dict = Depends(require_admin)):
+    return {"users": get_store().list_users()}
+
+
+@app.post("/api/auth/users")
+def api_create_user(body: CreateUserIn, user: dict = Depends(require_admin)):
+    if body.role not in ("admin", "operator", "viewer"):
+        raise HTTPException(status_code=400, detail="role은 admin/operator/viewer 중 하나여야 합니다.")
+    if len(body.password) < 8:
+        raise HTTPException(status_code=400, detail="비밀번호는 8자 이상이어야 합니다.")
+    created = get_store().create_user(body.username, hash_password(body.password),
+                                      body.role, must_change_password=True)
+    if not created:
+        raise HTTPException(status_code=409, detail="이미 존재하는 사용자명입니다.")
+    _audit(user, "user_created", f"{body.username} ({body.role})")
+    return {"ok": True, "username": body.username, "role": body.role,
+            "must_change_password": True}
+
+
+@app.patch("/api/auth/users/{username}")
+def api_update_user(username: str, body: UpdateUserIn, user: dict = Depends(require_admin)):
+    store = get_store()
+    if not store.get_user(username):
+        raise HTTPException(status_code=404, detail="계정을 찾을 수 없습니다.")
+    if body.role is not None and body.role not in ("admin", "operator", "viewer"):
+        raise HTTPException(status_code=400, detail="role은 admin/operator/viewer 중 하나여야 합니다.")
+    if body.password is not None and len(body.password) < 8:
+        raise HTTPException(status_code=400, detail="비밀번호는 8자 이상이어야 합니다.")
+    store.update_user(username,
+                      password_hash=hash_password(body.password) if body.password else None,
+                      role=body.role, must_change_password=body.must_change_password)
+    if body.password:
+        store.delete_user_sessions(username)
+    _audit(user, "user_updated", f"{username} role={body.role}")
+    return {"ok": True, "username": username}
+
+
+@app.delete("/api/auth/users/{username}")
+def api_delete_user(username: str, user: dict = Depends(require_admin)):
+    if username == user["username"]:
+        raise HTTPException(status_code=400, detail="자기 계정은 삭제할 수 없습니다.")
+    if not get_store().delete_user(username):
+        raise HTTPException(status_code=404, detail="계정을 찾을 수 없습니다.")
+    _audit(user, "user_deleted", username)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- 대상·이력·감사
+@app.get("/api/targets")
+def api_list_targets(user: dict = Depends(require_viewer)):
+    return {"targets": get_store().list_targets()}
+
+
+@app.post("/api/targets")
+def api_add_target(body: TargetIn, user: dict = Depends(require_operator)):
+    if not body.name.strip():
+        raise HTTPException(status_code=400, detail="대상 이름이 필요합니다.")
+    try:
+        validate_base_url(body.base_url)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    store = get_store()
+    if store.get_target(body.name):
+        raise HTTPException(status_code=409, detail="이미 존재하는 대상 이름입니다.")
+    if store.get_target_by_url(body.base_url.rstrip("/")):
+        raise HTTPException(status_code=409, detail="이미 등록된 URL입니다.")
+    target = store.create_target(body.name, body.base_url.rstrip("/"),
+                                 body.system or body.name, body.owner,
+                                 body.type, body.description)
+    _audit(user, "target_created",
+           f"{body.name} {body.base_url} owner={body.owner} type={body.type}")
+    return {"target": target}
+
+
+@app.patch("/api/targets/{name}")
+def api_update_target(name: str, body: TargetPatchIn, user: dict = Depends(require_operator)):
+    store = get_store()
+    if not store.get_target(name):
+        raise HTTPException(status_code=404, detail="대상을 찾을 수 없습니다.")
+    if body.base_url is not None:
+        try:
+            validate_base_url(body.base_url)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+    target = store.update_target(
+        name, base_url=body.base_url.rstrip("/") if body.base_url else None,
+        system=body.system, owner=body.owner, type_=body.type,
+        description=body.description, enabled=body.enabled)
+    _audit(user, "target_updated",
+           f"{name} enabled={body.enabled} owner={body.owner} type={body.type}")
+    return {"target": target}
+
+
+@app.delete("/api/targets/{name}")
+def api_delete_target(name: str, user: dict = Depends(require_admin)):
+    if not get_store().delete_target(name):
+        raise HTTPException(status_code=404, detail="대상을 찾을 수 없습니다.")
+    _audit(user, "target_deleted", name)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- 예약 스캔·설정·웹훅 (B단계)
+@app.get("/api/schedules")
+def api_list_schedules(user: dict = Depends(require_viewer)):
+    return {"schedules": get_store().list_schedules()}
+
+
+@app.post("/api/schedules")
+def api_create_schedule(body: ScheduleIn, user: dict = Depends(require_operator)):
+    if body.frequency not in ("hourly", "daily", "weekly"):
+        raise HTTPException(status_code=400,
+                            detail="frequency는 hourly/daily/weekly 중 하나여야 합니다.")
+    store = get_store()
+    target = store.get_target(body.target_name)
+    if not target:
+        raise HTTPException(status_code=404, detail="대상을 찾을 수 없습니다.")
+    if body.next_run_at is not None:
+        try:
+            datetime.fromisoformat(body.next_run_at)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="next_run_at은 ISO 8601 형식이어야 합니다.")
+    sched = store.create_schedule(body.target_name, body.frequency,
+                                  created_by=user["username"],
+                                  next_run_at=body.next_run_at)
+    _audit(user, "schedule_created",
+           f"예약 {sched['id']} {body.target_name} {body.frequency}")
+    return {"schedule": sched}
+
+
+@app.patch("/api/schedules/{schedule_id}")
+def api_update_schedule(schedule_id: int, body: SchedulePatchIn,
+                        user: dict = Depends(require_operator)):
+    if body.frequency is not None and body.frequency not in ("hourly", "daily", "weekly"):
+        raise HTTPException(status_code=400,
+                            detail="frequency는 hourly/daily/weekly 중 하나여야 합니다.")
+    if body.next_run_at is not None:
+        try:
+            datetime.fromisoformat(body.next_run_at)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="next_run_at은 ISO 8601 형식이어야 합니다.")
+    sched = get_store().update_schedule(schedule_id, frequency=body.frequency,
+                                        enabled=body.enabled,
+                                        next_run_at=body.next_run_at)
+    if not sched:
+        raise HTTPException(status_code=404, detail="예약을 찾을 수 없습니다.")
+    _audit(user, "schedule_updated", f"예약 {schedule_id} {body}")
+    return {"schedule": sched}
+
+
+@app.delete("/api/schedules/{schedule_id}")
+def api_delete_schedule(schedule_id: int, user: dict = Depends(require_admin)):
+    if not get_store().delete_schedule(schedule_id):
+        raise HTTPException(status_code=404, detail="예약을 찾을 수 없습니다.")
+    _audit(user, "schedule_deleted", f"예약 {schedule_id}")
+    return {"ok": True}
+
+
+@app.post("/api/schedules/{schedule_id}/run")
+def api_run_schedule(schedule_id: int, user: dict = Depends(require_operator)):
+    store = get_store()
+    sched = store.get_schedule(schedule_id)
+    if not sched:
+        raise HTTPException(status_code=404, detail="예약을 찾을 수 없습니다.")
+    result = SCHEDULER.run_now(sched)
+    if result.get("status") == "failed":
+        raise HTTPException(status_code=500, detail=result.get("reason", "예약 실행 실패"))
+    _audit(user, "schedule_manual_run", f"예약 {schedule_id} 수동 실행: {result}")
+    return result
+
+
+@app.get("/api/settings")
+def api_get_settings(user: dict = Depends(require_admin)):
+    return {"settings": get_store().list_settings(),
+            "note": "email_* 항목은 설정만 존재하고 발송은 미구현이다."}
+
+
+@app.patch("/api/settings")
+def api_update_settings(body: SettingsPatchIn, user: dict = Depends(require_admin)):
+    store = get_store()
+    if body.webhook_url is not None:
+        if body.webhook_url:
+            try:
+                validate_base_url(body.webhook_url)
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+        store.set_setting("webhook_url", body.webhook_url)
+    if body.email_enabled is not None:
+        store.set_setting("email_enabled", "1" if body.email_enabled else "0")
+    for key in ("smtp_host", "smtp_port", "smtp_user", "email_from"):
+        val = getattr(body, key)
+        if val is not None:
+            store.set_setting(key, val)
+    _audit(user, "settings_updated", "웹훅/이메일 설정 변경")
+    return {"settings": store.list_settings()}
+
+
+@app.get("/api/webhooks/deliveries")
+def api_webhook_deliveries(limit: int = 20, user: dict = Depends(require_admin)):
+    return {"deliveries": get_store().list_webhook_deliveries(limit)}
+
+
+# ---------------------------------------------------------------- 발견 lifecycle (B단계)
+@app.get("/api/findings")
+def api_list_findings(status: str | None = None, severity: str | None = None,
+                      assignee: str | None = None, system: str | None = None,
+                      user: dict = Depends(require_viewer)):
+    return {"findings": get_store().list_finding_cases(
+        status=status, severity=severity, assignee=assignee, system=system)}
+
+
+@app.get("/api/findings/metrics")
+def api_finding_metrics(user: dict = Depends(require_viewer)):
+    return get_store().finding_metrics()
+
+
+@app.patch("/api/findings/{case_id}")
+def api_update_finding(case_id: int, body: FindingPatchIn,
+                       user: dict = Depends(require_operator)):
+    store = get_store()
+    case = store.get_finding_case(case_id)
+    if not case:
+        raise HTTPException(status_code=404, detail="발견 케이스를 찾을 수 없습니다.")
+    if body.status is not None and body.status != case["status"]:
+        if not can_transition(case["status"], body.status):
+            raise HTTPException(
+                status_code=400,
+                detail=f"상태 전이 불가: {case['status']} → {body.status}")
+    if body.sla_due is not None:
+        try:
+            datetime.fromisoformat(body.sla_due)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="sla_due는 ISO 8601 형식이어야 합니다.")
+    updated = store.update_finding_case(case_id, status=body.status,
+                                        assignee=body.assignee,
+                                        sla_due=body.sla_due)
+    _audit(user, "finding_updated",
+           f"케이스 {case_id} {case['rule']}/{case['system']} "
+           f"{case['status']} → {body.status} 담당자={body.assignee}")
+    return {"finding": updated}
+
+
+# ---------------------------------------------------------------- 커스텀 룰 (B단계, YAML)
+@app.get("/api/custom-rules")
+def api_list_custom_rules(user: dict = Depends(require_viewer)):
+    return {"rules": load_rules(), "count": len(load_rules())}
+
+
+@app.post("/api/custom-rules")
+def api_create_custom_rule(body: CustomRuleIn, user: dict = Depends(require_operator)):
+    try:
+        rule = save_rule(body.id, body.yaml)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _audit(user, "custom_rule_created", f"{body.id} {rule['title']}")
+    return {"rule": rule}
+
+
+@app.delete("/api/custom-rules/{rule_id}")
+def api_delete_custom_rule(rule_id: str, user: dict = Depends(require_admin)):
+    if not delete_rule(rule_id):
+        raise HTTPException(status_code=404, detail="커스텀 룰을 찾을 수 없습니다.")
+    _audit(user, "custom_rule_deleted", rule_id)
+    return {"ok": True}
+
+
+@app.post("/api/custom-rules/run")
+def api_run_custom_rules(body: BaseUrlIn, user: dict = Depends(require_operator)):
+    target = _require_allowed_target(body.base_url)
+    findings = score_all(run_custom_rules(body.base_url))
+    _audit(user, "custom_rule_run",
+           f"{target['name']} 커스텀 룰 {len(findings)}종 실행, "
+           f"취약 {sum(1 for f in findings if f['vulnerable'])}건 (탐지만, 재현 없음)")
+    return {"findings": findings,
+            "vuln_count": sum(1 for f in findings if f["vulnerable"])}
+
+
+@app.get("/api/scans")
+def api_list_scans(limit: int = 20, user: dict = Depends(require_viewer)):
+    return {"scans": get_store().list_scans(limit)}
+
+
+@app.get("/api/scans/{scan_id}")
+def api_get_scan(scan_id: int, user: dict = Depends(require_viewer)):
+    scan = get_store().get_scan(scan_id)
+    if not scan:
+        raise HTTPException(status_code=404, detail="스캔 기록을 찾을 수 없습니다.")
+    return scan
+
+
+@app.get("/api/audit")
+def api_audit(limit: int = 50, user: dict = Depends(require_admin)):
+    return {"entries": get_store().list_audit(limit)}
+
+
+@app.get("/api/audit/verify")
+def api_audit_verify(user: dict = Depends(require_admin)):
+    """감사 로그 해시 체인 위변조 검증 (B단계)."""
+    return get_store().verify_audit_chain()
+
+
+# ---------------------------------------------------------------- 대시보드
 @app.get("/")
 def index():
     return FileResponse(ROOT / "app" / "static" / "index.html")
@@ -63,7 +579,8 @@ def health():
 
 
 @app.post("/api/discover")
-def api_discover(body: BaseUrlIn):
+def api_discover(body: BaseUrlIn, user: dict = Depends(require_operator)):
+    _require_allowed_target(body.base_url)
     try:
         assets = discover(body.base_url)
     except ValueError as e:
@@ -73,18 +590,32 @@ def api_discover(body: BaseUrlIn):
 
 
 @app.post("/api/scan")
-def api_scan(body: BaseUrlIn):
+def api_scan(body: BaseUrlIn, user: dict = Depends(require_operator)):
+    target = _require_allowed_target(body.base_url)
     try:
         findings = score_all(run_checks(body.base_url))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    for f in findings:
+        f["system"] = target["name"]
     STATE["findings"] = findings
+    scan_id = get_store().record_scan("single", body.base_url, STATE.get("assets", []),
+                                      findings, created_by=user["username"],
+                                      system=target["name"])
+    sync_from_scan(get_store(), scan_id, findings)
+    notify_critical_findings(get_store(), scan_id, body.base_url, findings)
+    _audit(user, "scan", f"single {body.base_url} 취약 "
+           f"{sum(1 for f in findings if f['vulnerable'])}건 (scan_id={scan_id})")
+    # 점검 이력: 이번 점검을 스냅샷으로 남긴다 (이전 실행과 추세 비교용).
+    save_snapshot("single", STATE.get("assets", []), findings)
+    STATE["history"] = history_overview()
     return {"findings": findings,
-            "vuln_count": sum(1 for f in findings if f["vulnerable"])}
+            "vuln_count": sum(1 for f in findings if f["vulnerable"]),
+            "scan_id": scan_id}
 
 
 @app.post("/api/verify")
-def api_verify(body: ApproveIn):
+def api_verify(body: ApproveIn, user: dict = Depends(require_operator)):
     if not body.approved:
         raise HTTPException(status_code=400, detail="검증은 사람 승인이 필요합니다. approved=true로 보내세요.")
     result = verify(BASE_URL)
@@ -94,11 +625,14 @@ def api_verify(body: ApproveIn):
     # 대시보드는 현재(패치 후) 상태를, 보고서는 점검 당시(패치 전) 발견을 보여준다.
     STATE["scan_findings"] = result["before"]
     STATE["findings"] = result["after"]
+    # B단계: 검증 결과를 lifecycle과 연결한다 (해결 → 재스캔 검증 / 조치 중).
+    sync_from_verify(get_store(), result["before"], result["after"])
+    _audit(user, "verify", f"패치 전후 검증 {result['before_vuln']} -> {result['after_vuln']}건")
     return STATE["verify"]
 
 
 @app.post("/api/mode")
-def api_mode(body: ModeIn):
+def api_mode(body: ModeIn, user: dict = Depends(require_operator)):
     if not body.approved:
         raise HTTPException(status_code=400, detail="모드 전환은 사람 승인이 필요합니다.")
     import httpx
@@ -107,11 +641,12 @@ def api_mode(body: ModeIn):
         r = client.post(f"{BASE_URL}/admin/mode", json={"patched": body.patched},
                         headers={"X-Admin-Token": ADMIN_TOKEN})
         r.raise_for_status()
+    _audit(user, "mode_change", f"patched={body.patched}")
     return {"patched": body.patched}
 
 
 @app.get("/api/report", response_class=PlainTextResponse)
-def api_report():
+def api_report(user: dict = Depends(require_viewer)):
     # 보고서 본문은 점검 당시 발견(패치 전)을 기준으로 하고, 검증 섹션에 전후 비교를 싣는다.
     # 멀티 시스템 결과가 있으면 3개 시스템 합산 기준, 없으면 단일 시스템 기준이다.
     multi = STATE.get("multi_findings")
@@ -141,35 +676,141 @@ def api_report():
 
 
 @app.post("/api/discover-all")
-def api_discover_all():
-    """3개 시스템 전체 발견 (recruiter/ods/partner)."""
-    result = discover_all()
+def api_discover_all(user: dict = Depends(require_operator)):
+    """활성화된 대상 시스템 전체 발견 (비활성화 대상은 제외)."""
+    names = _enabled_target_names()
+    result = discover_all(names)
     STATE["multi_assets"] = result
     STATE["assets"] = [a for s in result["systems"].values() for a in s["assets"]]
     return result
 
 
 @app.post("/api/scan-all")
-def api_scan_all():
-    """3개 시스템 전체 점검. 시스템 태그가 붙은 findings를 반환한다."""
-    result = scan_all()
+def api_scan_all(user: dict = Depends(require_operator)):
+    """활성화된 대상 시스템 전체 점검. 시스템 태그가 붙은 findings를 반환한다."""
+    names = _enabled_target_names()
+    result = scan_all(names)
     STATE["multi_findings"] = result
     STATE["findings"] = [f for s in result["systems"].values() for f in s["findings"]]
+    scan_id = get_store().record_scan(
+        "multi", BASE_URL, STATE.get("assets", []), STATE["findings"],
+        created_by=user["username"])
+    result["scan_id"] = scan_id
+    sync_from_scan(get_store(), scan_id, STATE["findings"])
+    notify_critical_findings(get_store(), scan_id, BASE_URL, STATE["findings"])
+    _audit(user, "scan", f"multi {len(names)}개 시스템 취약 {result.get('total_vuln')}건 (scan_id={scan_id})")
+    # 점검 이력: 시스템별 룰을 키로 해 멀티 스냅샷을 남긴다.
+    # (systems는 {이름: 결과} 형태라 이름은 키에서 가져온다.)
+    flat = [dict(f, rule=f"{name}:{f['rule']}")
+            for name, s in result["systems"].items() for f in s["findings"]]
+    save_snapshot("multi", STATE.get("assets", []), flat)
+    STATE["history"] = history_overview()
     return result
 
 
+@app.get("/api/history")
+def api_history(user: dict = Depends(require_viewer)):
+    """점검 이력 요약: 스냅샷 목록 + 최신 신규/해결/지속 추세."""
+    STATE["history"] = history_overview()
+    return STATE["history"]
+
+
+@app.get("/api/remediation")
+def api_remediation(user: dict = Depends(require_viewer)):
+    """룰별 조치 가이드: 원인, 조치 단계, 코드 예시, 검증 방법, OWASP 참조."""
+    return {"rules": get_remediation_all(), "count": len(get_remediation_all())}
+
+
+@app.get("/api/export")
+def api_export(format: str = "json", user: dict = Depends(require_viewer)):
+    """점검 결과를 JSON·CSV·Markdown·PDF로 내보낸다 (B단계: md/pdf 추가).
+
+    PDF는 내장 한글 폰트로 오프라인 생성한다. Markdown은 /api/report와
+    같은 본문을 파일 형태로 내린다.
+    """
+    from scanner.config import RULESET_VERSION
+    # JSON/CSV는 기존 동작 유지: 현재 단일 스캔 상태 기준 (기존 테스트와 호환).
+    findings = STATE.get("scan_findings") or STATE.get("findings") or []
+    # md/PDF 보고서는 /api/report와 같은 기준: 멀티 결과가 있으면 3개 시스템 합산.
+    multi = STATE.get("multi_findings")
+    report_findings = findings
+    if multi:
+        report_findings = [f for s in multi["systems"].values() for f in s["findings"]]
+    verify = STATE.get("verify")
+    mv = STATE.get("multi_verify")
+    if mv:
+        verify = {
+            "before_vuln": mv["total_before"],
+            "after_vuln": mv["total_after"],
+            "patched_pp01_status": 403,
+            "conclusion": "3개 시스템 전체 패치 후 취약 0건이면 검증 성공.",
+        }
+    if format == "md":
+        md = build_report(BASE_URL, STATE["assets"], report_findings, verify,
+                          cloud=STATE.get("cloud"))
+        return PlainTextResponse(md, media_type="text/markdown",
+                                 headers={"Content-Disposition":
+                                          "attachment; filename=perimeterproof-report.md"})
+    if format == "pdf":
+        try:
+            pdf_bytes = build_pdf_report(
+                BASE_URL, STATE["assets"], report_findings, verify,
+                cloud=STATE.get("cloud"),
+                lifecycle=get_store().finding_metrics())
+        except RuntimeError as e:
+            raise HTTPException(status_code=500, detail=str(e))
+        from fastapi.responses import Response as FastAPIResponse
+        return FastAPIResponse(content=pdf_bytes, media_type="application/pdf",
+                               headers={"Content-Disposition":
+                                        "attachment; filename=perimeterproof-report.pdf"})
+    payload = {
+        "tool": "PerimeterProof",
+        "ruleset": RULESET_VERSION,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "base_url": BASE_URL,
+        "assets": STATE.get("assets", []),
+        "assets_count": len(STATE.get("assets", [])),
+        "findings": findings,
+        "vuln_count": sum(1 for f in findings if f.get("vulnerable")),
+        "verify": verify,
+        "cloud": STATE.get("cloud"),
+        "lifecycle": get_store().finding_metrics(),
+        "note": "합성 데이터 기준 로컬 목업 점검 결과. 실금융망 데이터가 아니다.",
+    }
+    if format == "csv":
+        import csv
+        import io
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["rule", "title", "severity", "score", "vulnerable", "status", "evidence"])
+        for f in findings:
+            w.writerow([f.get("rule", ""), f.get("title", ""), f.get("severity", ""),
+                        f.get("score", ""), f.get("vulnerable", ""), f.get("status", ""),
+                        f.get("evidence", "")])
+        return PlainTextResponse(buf.getvalue(), media_type="text/csv",
+                                 headers={"Content-Disposition": "attachment; filename=perimeterproof-findings.csv"})
+    return payload
+
+
 @app.post("/api/verify-all")
-def api_verify_all(body: ApproveIn):
-    """3개 시스템 전체 패치 전후 검증. 사람 승인이 필요하다."""
+def api_verify_all(body: ApproveIn, user: dict = Depends(require_operator)):
+    """활성화된 대상 시스템 전체 패치 전후 검증. 사람 승인이 필요하다."""
     if not body.approved:
         raise HTTPException(status_code=400, detail="검증은 사람 승인이 필요합니다. approved=true로 보내세요.")
-    result = verify_all()
+    result = verify_all(_enabled_target_names())
     STATE["multi_verify"] = result
+    # B단계: 검증 결과를 lifecycle과 연결한다 (해결 → 재스캔 검증 / 조치 중).
+    before = [dict(f, system=name) for name, s in result["systems"].items()
+              for f in s.get("before", [])]
+    after = [dict(f, system=name) for name, s in result["systems"].items()
+             for f in s.get("after", [])]
+    sync_from_verify(get_store(), before, after)
+    _audit(user, "verify", f"멀티 전체 검증 {result.get('total_before')} -> {result.get('total_after')}건")
     return result
 
 
 @app.post("/api/cloud")
-def api_cloud():
+def api_cloud(user: dict = Depends(require_operator)):
     """합성 CloudTrail/GuardDuty 로그를 생성하고 점검 결과와 연관짓는다.
 
     실제 AWS 계정·실제 로그가 아니라 합성 로그 기준이다.
@@ -182,7 +823,8 @@ def api_cloud():
     if findings:
         flat = [f for s in findings["systems"].values() for f in s["findings"]]
     else:
-        flat = [f for s in scan_all()["systems"].values() for f in s["findings"]]
+        flat = [f for s in scan_all(_enabled_target_names())["systems"].values()
+                for f in s["findings"]]
     result = correlate_cloud(flat, events, gd)
     result["logs"] = info
     STATE["cloud"] = result
@@ -190,12 +832,12 @@ def api_cloud():
 
 
 @app.get("/api/state")
-def api_state():
+def api_state(user: dict = Depends(require_viewer)):
     return STATE
 
 
 @app.post("/api/agent/plan")
-def api_agent_plan(body: BaseUrlIn):
+def api_agent_plan(body: BaseUrlIn, user: dict = Depends(require_operator)):
     """발견+점검 결과를 보고 AI 공격 체인 계획을 만든다.
 
     LLM이 설정돼 있으면 LLM이 추론을 쓰고, 없으면 결정적 휴리스틱
@@ -205,6 +847,7 @@ def api_agent_plan(body: BaseUrlIn):
         base = validate_base_url(body.base_url)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    _require_allowed_target(body.base_url)
     assets = discover(base)
     findings = score_all(run_checks(base))
     STATE["assets"] = assets
@@ -215,7 +858,7 @@ def api_agent_plan(body: BaseUrlIn):
 
 
 @app.post("/api/agent/run")
-def api_agent_run(body: ApproveIn):
+def api_agent_run(body: ApproveIn, user: dict = Depends(require_operator)):
     """저장된 공격 체인 계획을 가드레일 안에서 실행한다.
 
     악용 단계는 approved=true일 때만 실행되고, 승인 없으면 blocked로
@@ -229,4 +872,5 @@ def api_agent_run(body: ApproveIn):
         STATE["agent_plan"] = plan
     result = run_plan(plan, BASE_URL, f"http://127.0.0.1:8000", approved=body.approved)
     STATE["agent_run"] = result
+    _audit(user, "agent_run", f"에이전트 실행 executed={result.get('executed')} blocked={result.get('blocked')}")
     return result

@@ -1,0 +1,11 @@
+# 커스텀 룰 샘플 (B단계) — PP-05와 같은 디버그 경로를 YAML 룰로 재정의한 예시.
+# PP-01~PP-10은 건드리지 않고, 이 룰은 탐지 단계에서만 동작한다.
+id: CU-01
+title: "디버그 경로 노출 (커스텀 룰)"
+severity: 보통
+description: "운영 환경에 /debug 같은 디버그 경로가 남아 있으면 정보 노출 위험이 있다. PP-05와 같은 판정이지만 YAML로 정의한 커스텀 룰이다."
+request:
+  method: GET
+  path: /debug
+match:
+  status: 200

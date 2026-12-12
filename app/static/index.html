@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PerimeterProof — 금융 외곽 공격면 점검기</title>
+<title>PerimeterProof — 운영 콘솔</title>
 <style>
   :root {
     --navy: #0d1b2e; --navy-2: #16283f; --ink: #1c2733; --muted: #5b6b7c;
@@ -11,7 +11,39 @@
     --accent-dark: #1d4ed8; --green: #0a7a2f; --green-bg: #e6f4ea;
     --red: #b00020; --red-bg: #fdecea; --orange: #c2410c; --orange-bg: #ffedd5;
     --amber: #92400e; --amber-bg: #fef3c7; --gray: #475569; --gray-bg: #f1f5f9;
+    --teal: #0f766e; --teal-bg: #ccfbf1;
   }
+  /* ===== 다크 모드 (SOC 콘솔 트렌드: 중립 다크 그레이 + 소프트 심각도 색) ===== */
+  html[data-theme="dark"] {
+    --navy: #0b1220; --navy-2: #111c2e; --ink: #e2e8f0; --muted: #94a3b8;
+    --line: #243447; --bg: #0b0b0b; --card: #101010; --accent: #60a5fa;
+    --accent-dark: #93c5fd; --green: #4ade80; --green-bg: #14532d;
+    --red: #f87171; --red-bg: #411c19; --orange: #fb923c; --orange-bg: #431407;
+    --amber: #fbbf24; --amber-bg: #451a03; --gray: #94a3b8; --gray-bg: #1c1c1c;
+    --teal: #2dd4bf; --teal-bg: #134e4a;
+  }
+  html[data-theme="dark"] .step { background: #161616; }
+  html[data-theme="dark"] th { background: #1a1a1a; }
+  html[data-theme="dark"] tbody tr:hover { background: #161616; }
+  html[data-theme="dark"] pre { background: #161616; }
+  html[data-theme="dark"] .verify-banner { background: #161616; }
+  html[data-theme="dark"] .scope-note, html[data-theme="dark"] .note { background: #2a2305; border-color: #854d0e; color: #fde68a; }
+  html[data-theme="dark"] .approve-card { background: #2a2305; border-color: #d97706; }
+  html[data-theme="dark"] .btn-ghost, html[data-theme="dark"] .filter-chip { background: #161616; border-color: #334155; color: var(--ink); }
+  html[data-theme="dark"] .btn-warn { background: #2a1503; border-color: #9a3412; color: #fdba74; }
+  html[data-theme="dark"] .scorebar .bar { background: #262626; }
+  html[data-theme="dark"] .card code { background: #1c1c1c; }
+  html[data-theme="dark"] .approve-state { background: #1c1c1c; }
+  html[data-theme="dark"] .approve-state.on { background: #14532d; }
+  html[data-theme="dark"] .topbar { background: #0b1220; }
+  html[data-theme="dark"] .pill-ruleset, html[data-theme="dark"] .pill-target { background: #111c2e; }
+  html[data-theme="dark"] .sidenav { background: #101010; border-color: #243447; }
+  html[data-theme="dark"] .nav-btn:hover { background: #161616; }
+  html[data-theme="dark"] .nav-btn.active { background: #16283f; color: #fff; }
+  html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: #161616; color: var(--ink); border-color: #334155; }
+  html[data-theme="dark"] .band { background: #101010; }
+  html[data-theme="dark"] .onboard-step.done { background: #14532d; }
+
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
     margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.5; }
@@ -25,19 +57,28 @@
     color: #fff; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
   .brand h1 { font-size: 1.35rem; margin: 0; line-height: 1.2; }
   .brand p { margin: 0; font-size: 0.85rem; color: #b8c4d4; }
-  .top-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+  .top-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .pill { display: inline-block; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
   .pill-ruleset { background: #1e3a5f; color: #cfe3ff; border: 1px solid #33507a; }
   .pill-mode { background: #3f2d12; color: #fde68a; border: 1px solid #6b4d1c; }
   .pill-mode.patched { background: #12351f; color: #bbf7d0; border-color: #166534; }
   .pill-target { background: #1e3a5f; color: #cfe3ff; border: 1px solid #33507a; }
 
-  main { max-width: 1180px; margin: 0 auto; padding: 18px 20px 40px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 20px 40px; }
   .scope-note { background: #fff8e1; border: 1px solid #e6c200; border-radius: 10px;
     padding: 10px 14px; font-size: 0.88rem; margin: 0 0 16px; }
   .statusline { font-size: 0.88rem; color: var(--muted); background: var(--card);
     border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-bottom: 16px; }
   .statusline b { color: var(--ink); }
+
+  /* ===== 상태 스트립 (TRENDS.md 방향 1: 신뢰 상태 최상단 고정) ===== */
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .strip-item { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; font-size: 0.85rem; }
+  .strip-item .label { font-size: 0.78rem; color: var(--muted); }
+  .strip-item .value { font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .strip-item .value.warn { color: var(--red); }
+  .strip-item .value.good { color: var(--green); }
 
   /* ===== KPI 카드 ===== */
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
@@ -53,6 +94,42 @@
   .card h3 { font-size: 0.98rem; margin: 18px 0 6px; }
   .card .desc { font-size: 0.88rem; color: var(--muted); margin: 0 0 12px; }
   .card code { background: var(--gray-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
+
+  /* ===== 콘솔 레이아웃: 좌측 네비 + 뷰 ===== */
+  .console-layout { display: flex; gap: 16px; align-items: flex-start; }
+  .sidenav { position: sticky; top: 12px; flex: 0 0 176px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .nav-btn { display: block; width: 100%; text-align: left; padding: 9px 12px; border-radius: 8px;
+    border: 1px solid transparent; background: transparent; color: var(--ink);
+    font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+  .nav-btn:hover { background: var(--gray-bg); }
+  .nav-btn.active { background: var(--navy-2); color: #fff; }
+  .nav-btn .badge { float: right; background: var(--red); color: #fff; border-radius: 999px;
+    font-size: 0.72rem; padding: 1px 7px; font-weight: 800; }
+  .views { flex: 1; min-width: 0; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ===== 4밴드 (TRENDS.md 방향 1: 신뢰 → 변화 → 다음 할 일 → 추세) ===== */
+  .band { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 14px; }
+  .band h3 { margin: 0 0 8px; font-size: 1rem; }
+  .band h3 .band-no { display: inline-block; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--navy-2); color: #fff; font-size: 0.78rem; text-align: center; line-height: 22px; margin-right: 6px; }
+  .band .desc { font-size: 0.88rem; color: var(--muted); margin: 0 0 8px; }
+  .queue-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0;
+    border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+  .queue-item:last-child { border-bottom: none; }
+
+  /* ===== 온보딩 (TRENDS.md 방향 6: 첫 스캔까지 3단계) ===== */
+  .onboarding { border: 2px solid var(--accent); }
+  .onboard-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+  .onboard-step { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .onboard-step.done { background: var(--green-bg); border-color: var(--green); }
+  .onboard-step .os-title { font-weight: 800; }
+  .onboard-step .os-state { font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+  .onboard-step.done .os-state { color: var(--green); }
+  .onboard-step p { font-size: 0.86rem; color: var(--muted); margin: 6px 0 10px; }
 
   /* ===== 워크플로우 단계 카드 ===== */
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
@@ -74,6 +151,7 @@
   .btn-ghost { background: #fff; border-color: #c4cedb; color: var(--ink); }
   .btn-ghost:hover { background: var(--gray-bg); }
   .btn-warn { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+  .btn-danger { background: #fff; border-color: #fca5a5; color: var(--red); }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
 
   /* ===== 승인 카드 ===== */
@@ -107,6 +185,11 @@
   td.mono, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85em; }
   .vuln { color: var(--red); font-weight: 700; }
   .ok { color: var(--green); font-weight: 700; }
+  /* 심각도 좌측 레일 (TRENDS.md 방향 2: 색·위치·도형으로 무게 표현) */
+  tr.sev-rail-critical td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+  tr.sev-rail-high td:first-child { box-shadow: inset 4px 0 0 var(--orange); }
+  tr.sev-rail-medium td:first-child { box-shadow: inset 4px 0 0 var(--amber); }
+  tr.sev-rail-low td:first-child { box-shadow: inset 4px 0 0 var(--gray); }
 
   .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
   .sev-critical { background: var(--red-bg); color: var(--red); }
@@ -115,6 +198,7 @@
   .sev-low { background: var(--gray-bg); color: var(--gray); }
   .chip-vuln { background: var(--red-bg); color: var(--red); }
   .chip-ok { background: var(--green-bg); color: var(--green); }
+  .chip-info { background: var(--teal-bg); color: var(--teal); }
   .http { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; }
   .http-2xx { background: var(--green-bg); color: var(--green); }
   .http-4xx { background: var(--amber-bg); color: var(--amber); }
@@ -125,6 +209,13 @@
   .scorebar .bar i { display: block; height: 100%; border-radius: 4px; }
   .scorebar .num { font-weight: 700; }
 
+  /* ===== 위험도 분포 스트립 (숫자는 고정폭 숫자) ===== */
+  .kpi .value, .sev-dist, .verify-banner .value { font-variant-numeric: tabular-nums; }
+  .sev-dist { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; font-size: 0.85rem; }
+  .sev-dist .bar { display: flex; flex: 1; min-width: 160px; height: 12px; border-radius: 6px; overflow: hidden; background: #e2e8f0; }
+  .sev-dist .bar i { display: block; height: 100%; }
+  .sev-dist .count { font-weight: 700; white-space: nowrap; }
+
   /* ===== 검증 요약 배너 ===== */
   .verify-banner { display: flex; gap: 24px; flex-wrap: wrap; background: #f8fafc;
     border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
@@ -134,12 +225,28 @@
   .verify-banner .vb .value.good { color: var(--green); }
   .verify-banner .vb .value.bad { color: var(--red); }
 
+  /* ===== 폼 ===== */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 10px 0; }
+  .form-grid label, .form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+  input, select, textarea { padding: 8px 10px; border: 1px solid #c4cedb; border-radius: 6px;
+    font-size: 0.9rem; font-family: inherit; background: #fff; color: var(--ink); }
+  textarea { width: 100%; min-height: 120px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin: 10px 0; }
+  .hint { font-size: 0.82rem; color: var(--muted); }
+
   pre { background: #f6f8fa; border: 1px solid var(--line); border-radius: 8px;
     padding: 12px; overflow: auto; font-size: 0.84rem; white-space: pre-wrap; word-break: break-word;
     max-height: 340px; margin: 8px 0 0; }
   .note { background: #fff8e1; border: 1px solid #e6c200; padding: 10px; font-size: 0.9rem; border-radius: 8px; }
   footer { color: var(--muted); font-size: 0.82rem; text-align: center; padding: 8px 0 0; }
 
+  @media (max-width: 1000px) {
+    .console-layout { flex-direction: column; }
+    .sidenav { position: static; flex: none; flex-direction: row; flex-wrap: wrap; width: 100%; }
+    .nav-btn { width: auto; }
+    .strip { grid-template-columns: repeat(2, 1fr); }
+    .onboard-steps { grid-template-columns: 1fr; }
+  }
   @media (max-width: 900px) {
     .kpis { grid-template-columns: repeat(2, 1fr); }
     .steps { grid-template-columns: repeat(2, 1fr); }
@@ -160,150 +267,460 @@
     <div class="logo">PP</div>
     <div>
       <h1>PerimeterProof</h1>
-      <p>금융 외곽 공격면 점검기</p>
+      <p>금융 외곽 공격면 점검기 · 운영 콘솔</p>
     </div>
   </div>
   <div class="top-meta">
-    <span class="pill pill-ruleset">룰셋 PP-2.0</span>
+    <span class="pill pill-ruleset">룰셋 PP-3.1</span>
     <span class="pill pill-mode" id="mode-pill">모드: 확인 중…</span>
     <span class="pill pill-target">대상 127.0.0.1:8001 · 합성 데이터 100명</span>
+    <span class="pill" id="user-pill" style="display:none"></span>
+    <button class="btn-ghost" id="logout-btn" onclick="logout()" style="padding:5px 11px;display:none">로그아웃</button>
+    <button class="btn-ghost" id="theme-toggle" onclick="toggleTheme()" style="padding:5px 11px">다크 모드</button>
   </div>
 </header>
 
 <main>
-  <p class="scope-note">대상은 로컬 목업(<code>http://127.0.0.1:8001</code>, 합성 데이터 100명)뿐입니다.
-  실금융망·제3자 시스템은 점검하지 않습니다. 스캐너는 코드 차원에서 외부 호스트를 거부합니다.</p>
-  <div class="statusline" id="status">대기 중…</div>
-
-  <!-- 핵심 지표 -->
-  <section class="kpis" aria-label="핵심 지표">
-    <div class="kpi"><div class="label">발견 자산</div><div class="value" id="kpi-assets">-</div><div class="sub">경로·호스트 열거</div></div>
-    <div class="kpi"><div class="label">취약 건수</div><div class="value" id="kpi-vuln">-</div><div class="sub">PP-01~PP-10 중 취약 판정</div></div>
-    <div class="kpi"><div class="label">검증 (패치 전 → 후)</div><div class="value" id="kpi-verify">-</div><div class="sub">패치 전후 비교</div></div>
-    <div class="kpi"><div class="label">보고서</div><div class="value" id="kpi-report">미생성</div><div class="sub">outputs/reports/latest.md</div></div>
+  <!-- 로그인하지 않으면 로그인 화면만 보인다 (C단계). -->
+  <section class="card" id="login-card" style="display:none">
+    <h2>로그인</h2>
+    <p class="desc">PerimeterProof 운영 콘솔입니다. 계정이 없으면 관리자에게 문의하세요.
+    초기 비밀번호로 로그인하면 비밀번호 변경이 강제됩니다.</p>
+    <div class="form-row">
+      <label>사용자명 <input id="login-user" type="text" autocomplete="username"></label>
+      <label>비밀번호 <input id="login-pass" type="password" autocomplete="current-password"></label>
+      <button class="btn-primary" onclick="login()">로그인</button>
+    </div>
+    <p id="login-status"></p>
+    <p class="hint">역할: 조회자(viewer, 읽기만) / 운영자(operator, 스캔·검증·승인) / 관리자(admin, 전부 + 계정 관리).
+    대상은 로컬 목업뿐이며 실금융망·제3자 시스템은 점검하지 않습니다.</p>
   </section>
 
-  <!-- 승인 카드: 검증·모드 전환·에이전트 실행의 공통 전제 -->
-  <section class="approve-card" aria-label="실행 승인">
-    <label for="approve">
-      <input type="checkbox" id="approve">
-      <span>
-        <span class="approve-title">실행 승인</span><br>
-        <span class="approve-desc">검증, 모드 전환, 에이전트 악용 단계는 이 승인을 켜야 실행됩니다.
-        승인 없이는 실행되지 않고, 승인 없이 검증 버튼을 누르면 오류로 안내합니다.</span>
-      </span>
-    </label>
-    <span class="approve-state" id="approve-state">미승인</span>
+  <!-- 초기 비밀번호 변경 강제 -->
+  <section class="card" id="change-pw-card" style="display:none">
+    <h2>비밀번호 변경 필요</h2>
+    <p class="desc">초기 비밀번호입니다. 계속하려면 비밀번호를 변경하세요. (8자 이상)</p>
+    <div class="form-row">
+      <label>현재 비밀번호 <input id="pw-current" type="password" autocomplete="current-password"></label>
+      <label>새 비밀번호 <input id="pw-new" type="password" autocomplete="new-password"></label>
+      <button class="btn-primary" onclick="changePassword()">비밀번호 변경</button>
+    </div>
+    <p id="change-pw-status"></p>
   </section>
 
-  <!-- 1. 점검 워크플로우 -->
-  <section class="card">
-    <h2>1. 점검 워크플로우</h2>
-    <p class="desc">발견 → 점검 → 검증 → 보고서 순서로 진행합니다. 각 단계가 끝나면 아래 자산 지도와 위험 순위가 갱신됩니다.</p>
-    <div class="steps">
-      <div class="step">
-        <span class="num">1</span><h3>발견</h3>
-        <p>숨은 경로와 서브도메인을 열거해 자산 지도를 만듭니다.</p>
-        <button class="btn-primary" onclick="call('/api/discover', {base_url: BASE})">발견 실행</button>
-        <span class="step-status" id="step1-status">대기 중</span>
+  <!-- 운영 콘솔 본체: 로그인 후에만 보인다 -->
+  <div id="console" style="display:none">
+    <p class="scope-note">대상은 로컬 목업(<code>http://127.0.0.1:8001</code> 외 8003/8004, 합성 데이터 100명)뿐입니다.
+    실금융망·제3자 시스템은 점검하지 않습니다. 스캐너는 코드 차원에서 외부 호스트를 거부합니다.</p>
+    <div class="statusline" id="status">대기 중…</div>
+
+    <!-- 상태 스트립: 스캔 상태 · 승인 대기 · 수집 건강 · 시간 -->
+    <div class="strip" aria-label="상태 스트립">
+      <div class="strip-item"><div class="label">스캔 상태</div><div class="value" id="strip-scan">-</div><div class="hint" id="strip-scan-sub"></div></div>
+      <div class="strip-item"><div class="label">승인 대기</div><div class="value" id="strip-approval">-</div><div class="hint" id="strip-approval-sub"></div></div>
+      <div class="strip-item"><div class="label">수집 건강</div><div class="value" id="strip-health">-</div><div class="hint" id="strip-health-sub"></div></div>
+      <div class="strip-item"><div class="label">현재 시간</div><div class="value" id="strip-time">-</div><div class="hint">KST · 새로고침 시 갱신</div></div>
+    </div>
+
+    <!-- 빠른 시작 / 온보딩 (TRENDS.md 방향 6): 첫 로그인 시 3단계 -->
+    <section class="card onboarding" id="onboarding" style="display:none">
+      <h2>빠른 시작 — 5분 안에 첫 스캔</h2>
+      <p class="desc">보안 엔지니어 온보딩 3단계입니다. 대상 등록 → 첫 스캔 → 첫 승인·보고서 순서로 진행합니다.
+      완료되면 이 카드는 사라집니다. <button class="btn-ghost" style="padding:2px 10px" onclick="dismissOnboarding()">나중에 하기</button></p>
+      <div class="onboard-steps">
+        <div class="onboard-step" id="ob-step1">
+          <div class="os-title">1단계 · 대상 등록</div>
+          <div class="os-state" id="ob-state1">확인 중…</div>
+          <p>점검할 보조 시스템을 등록합니다. 로컬 목업 3개가 기본으로 등록돼 있습니다.</p>
+          <button class="btn-primary" onclick="showView('targets')">대상 관리로 이동</button>
+        </div>
+        <div class="onboard-step" id="ob-step2">
+          <div class="os-title">2단계 · 첫 스캔</div>
+          <div class="os-state" id="ob-state2">확인 중…</div>
+          <p>대출모집인 목업(8001)에 PP-01~PP-10 점검을 한 번 돌립니다. 약 10초 걸립니다.</p>
+          <button class="btn-primary" data-need="operator" onclick="onboardingScan()">첫 스캔 실행</button>
+        </div>
+        <div class="onboard-step" id="ob-step3">
+          <div class="os-title">3단계 · 첫 승인·보고서</div>
+          <div class="os-state" id="ob-state3">확인 중…</div>
+          <p>승인 센터에서 패치 전후 검증을 승인하고 보고서를 생성합니다. 승인 없이는 검증이 실행되지 않습니다.</p>
+          <button class="btn-primary" data-need="operator" onclick="showView('approval')">승인 센터로 이동</button>
+        </div>
       </div>
-      <div class="step">
-        <span class="num">2</span><h3>점검</h3>
-        <p>PP-01~PP-10 룰셋으로 취약점을 점검하고 위험도를 매깁니다.</p>
-        <button class="btn-primary" onclick="call('/api/scan', {base_url: BASE})">점검 실행</button>
-        <span class="step-status" id="step2-status">대기 중</span>
-      </div>
-      <div class="step">
-        <span class="num">3</span><h3>검증</h3>
-        <p>패치 전후를 다시 공격해 패치가 실제로 막는지 확인합니다. <b>승인 필요</b></p>
-        <button class="btn-primary" onclick="call('/api/verify', {approved: approved()})">패치 전후 검증</button>
-        <span class="step-status" id="step3-status">대기 중</span>
-      </div>
-      <div class="step">
-        <span class="num">4</span><h3>보고서</h3>
-        <p>점검 형식 보고서를 Markdown으로 생성합니다.</p>
-        <button class="btn-primary" onclick="report()">보고서 생성</button>
-        <span class="step-status" id="step4-status">대기 중</span>
-      </div>
-    </div>
-    <div class="mode-row">
-      <span class="mode-label">모드 전환</span>
-      <button class="btn-warn" onclick="call('/api/mode', {patched: true, approved: approved()})">패치 모드로 전환</button>
-      <button class="btn-ghost" onclick="call('/api/mode', {patched: false, approved: approved()})">취약 모드로 복원</button>
-      <span class="step-status" id="mode-status">승인이 필요하고, 현재 모드는 상단에서 확인합니다.</span>
-    </div>
-  </section>
+    </section>
 
-  <!-- 2. 자산 지도 -->
-  <section class="card">
-    <h2>2. 자산 지도</h2>
-    <p class="desc">발견된 자산 목록입니다. 종류별로 필터링할 수 있습니다.</p>
-    <div class="filters" id="asset-filters"></div>
-    <div class="table-wrap">
-      <table id="assets"><tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr></table>
-    </div>
-  </section>
+    <div class="console-layout">
+      <nav class="sidenav" aria-label="운영 콘솔 메뉴">
+        <button class="nav-btn active" data-view="overview" onclick="showView('overview')">전체 현황</button>
+        <button class="nav-btn" data-view="targets" onclick="showView('targets')">대상 관리</button>
+        <button class="nav-btn" data-view="scans" onclick="showView('scans')">스캔 실행·이력</button>
+        <button class="nav-btn" data-view="findings" onclick="showView('findings')">발견 lifecycle <span class="badge" id="nav-findings-badge" style="display:none"></span></button>
+        <button class="nav-btn" data-view="approval" onclick="showView('approval')">승인 센터 <span class="badge" id="nav-approval-badge" style="display:none"></span></button>
+        <button class="nav-btn" data-view="rules" onclick="showView('rules')">커스텀 룰</button>
+        <button class="nav-btn" data-view="reports" onclick="showView('reports')">보고서</button>
+        <button class="nav-btn" data-view="audit" data-need="admin" onclick="showView('audit')">감사 로그</button>
+        <button class="nav-btn" data-view="settings" data-need="admin" onclick="showView('settings')">설정·계정</button>
+      </nav>
 
-  <!-- 3. 위험 순위 -->
-  <section class="card">
-    <h2>3. 위험 순위</h2>
-    <p class="desc">점검 결과를 위험도 순으로 보여줍니다. 패치 전 취약 건수와 패치 후 결과를 위 배너에서 한눈에 비교합니다.</p>
-    <div class="verify-banner" id="verify-banner">
-      <div class="vb"><div class="label">패치 전 취약</div><div class="value bad" id="vb-before">-</div></div>
-      <div class="vb"><div class="label">패치 후 취약</div><div class="value good" id="vb-after">-</div></div>
-      <div class="vb"><div class="label">PP-01 타인 조회</div><div class="value" id="vb-pp01">-</div></div>
-      <div class="vb"><div class="label">검증 결론</div><div class="value" style="font-size:0.95rem" id="vb-conclusion">아직 검증하지 않았습니다.</div></div>
-    </div>
-    <div class="table-wrap">
-      <table id="findings"><tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th></tr></table>
-    </div>
-  </section>
+      <div class="views">
+        <!-- ============ 전체 현황 (TRENDS.md 4밴드: 신뢰 → 변화 → 다음 할 일 → 추세) ============ -->
+        <section class="view active" id="view-overview">
+          <!-- 밴드 1 · 신뢰 상태 -->
+          <div class="band">
+            <h3><span class="band-no">1</span>신뢰 상태 — 지금 이 결과를 믿을 수 있는가</h3>
+            <div class="kpis">
+              <div class="kpi"><div class="label">발견 자산</div><div class="value" id="kpi-assets">-</div><div class="sub">경로·호스트 열거</div></div>
+              <div class="kpi"><div class="label">취약 건수</div><div class="value" id="kpi-vuln">-</div><div class="sub">PP-01~PP-10 중 취약 판정</div></div>
+              <div class="kpi"><div class="label">검증 (패치 전 → 후)</div><div class="value" id="kpi-verify">-</div><div class="sub">패치 전후 비교</div></div>
+              <div class="kpi"><div class="label">보고서</div><div class="value" id="kpi-report">미생성</div><div class="sub">outputs/reports/latest.md</div></div>
+            </div>
+            <p class="desc" id="trust-note">마지막 스캔 정보가 없습니다. 스캔을 실행하면 신뢰 상태가 표시됩니다.</p>
+          </div>
 
-  <!-- 4. 검증 결과 -->
-  <section class="card">
-    <h2>4. 검증 결과</h2>
-    <pre id="verify">아직 검증하지 않았습니다.</pre>
-  </section>
+          <!-- 밴드 2 · 변화 -->
+          <div class="band">
+            <h3><span class="band-no">2</span>변화 — 마지막 확인 이후 바뀐 것</h3>
+            <p class="desc" id="history-delta">아직 이력이 없습니다. 점검을 실행하면 스냅샷이 남습니다.</p>
+            <div id="change-list"></div>
+          </div>
 
-  <!-- 5. 보고서 -->
-  <section class="card">
-    <h2>5. 보고서</h2>
-    <pre id="report">아직 생성하지 않았습니다.</pre>
-  </section>
+          <!-- 밴드 3 · 다음 할 일 -->
+          <div class="band">
+            <h3><span class="band-no">3</span>다음 할 일 — 지금 처리할 큐</h3>
+            <div id="action-queue"><p class="desc">처리할 항목이 없습니다.</p></div>
+          </div>
 
-  <!-- 6. AI 공격 에이전트 -->
-  <section class="card">
-    <h2>6. AI 공격 에이전트</h2>
-    <p class="desc">발견+점검 결과를 보고 다단계 공격 체인(정찰 → PP-01 타인 조회 → PP-07 경유 내부 피벗 → 유출 경로 확인)을 계획합니다.
-    악용 단계는 승인 체크를 켜야 실행되고, 승인 없으면 blocked로 기록됩니다. 대상은 127.0.0.1 목업뿐입니다.
-    LLM이 설정되지 않으면 결정적 휴리스틱 플래너(폴백)로 동작합니다.
-    LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
-    <button class="btn-primary" onclick="agentPlan()">⑤ 에이전트 계획 생성</button>
-    <button class="btn-warn" onclick="agentRun()">⑥ 계획 실행 (승인 필요)</button>
-    <p id="agent-status">계획이 없습니다. 백엔드: -</p>
-    <div class="table-wrap">
-      <table id="agent"><tr><th>단계</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr></table>
-    </div>
-  </section>
+          <!-- 밴드 4 · 추세 -->
+          <div class="band">
+            <h3><span class="band-no">4</span>추세 — 위험 순위와 점검 이력</h3>
+            <p class="desc">점검 결과를 위험도 순으로 보여줍니다. 패치 전 취약 건수와 패치 후 결과를 아래 배너에서 한눈에 비교합니다. 각 룰의 <b>조치 보기</b>를 누르면 원인·조치 단계·코드 예시·검증 방법을 볼 수 있습니다.</p>
+            <div class="sev-dist" id="sev-dist" aria-label="위험도 분포"></div>
+            <div class="verify-banner" id="verify-banner">
+              <div class="vb"><div class="label">패치 전 취약</div><div class="value bad" id="vb-before">-</div></div>
+              <div class="vb"><div class="label">패치 후 취약</div><div class="value good" id="vb-after">-</div></div>
+              <div class="vb"><div class="label">PP-01 타인 조회</div><div class="value" id="vb-pp01">-</div></div>
+              <div class="vb"><div class="label">검증 결론</div><div class="value" style="font-size:0.95rem" id="vb-conclusion">아직 검증하지 않았습니다.</div></div>
+            </div>
+            <div class="table-wrap">
+              <table id="findings"><tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th><th>조치</th></tr></table>
+            </div>
+            <h3>점검 이력</h3>
+            <div class="table-wrap">
+              <table id="history"><tr><th>시간</th><th>범위</th><th>자산</th><th>취약</th></tr></table>
+            </div>
+          </div>
 
-  <!-- 7. 멀티 시스템 + 클라우드 -->
-  <section class="card">
-    <h2>7. 멀티 시스템 + 클라우드</h2>
-    <p class="desc">대출모집인(8001), ODS(8003), 외주 파트너(8004) 3개 시스템을 한 번에 점검합니다.
-    클라우드 상관은 합성 CloudTrail/GuardDuty 로그 기준입니다. 실제 AWS 계정은 쓰지 않습니다.</p>
-    <button class="btn-primary" onclick="multiCall('/api/discover-all')">⑦ 전체 발견</button>
-    <button class="btn-primary" onclick="multiCall('/api/scan-all')">⑧ 전체 점검</button>
-    <button class="btn-warn" onclick="multiCall('/api/verify-all', {approved: approved()})">⑨ 전체 검증 (승인 필요)</button>
-    <button class="btn-ghost" onclick="multiCall('/api/cloud')">⑩ 클라우드 상관</button>
-    <p id="multi-status">아직 실행하지 않았습니다.</p>
-    <div class="table-wrap">
-      <table id="multi"><tr><th>시스템</th><th>발견 자산</th><th>점검 룰</th><th>취약 건수</th><th>검증 전 → 후</th></tr></table>
-    </div>
-    <h3>클라우드 상관</h3>
-    <pre id="cloud">아직 생성하지 않았습니다.</pre>
-  </section>
+          <!-- 자산 지도 -->
+          <section class="card">
+            <h2>자산 지도</h2>
+            <p class="desc">발견된 자산 목록입니다. 종류별로 필터링할 수 있습니다.</p>
+            <div class="filters" id="asset-filters"></div>
+            <div class="table-wrap">
+              <table id="assets"><tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr></table>
+            </div>
+          </section>
 
-  <footer>PerimeterProof PP-2.0 · 대상은 로컬 목업뿐입니다 · 실금융망·제3자 시스템에는 절대 적용하지 마세요</footer>
+          <!-- 멀티 시스템 + 클라우드 -->
+          <section class="card">
+            <h2>멀티 시스템 + 클라우드</h2>
+            <p class="desc">대출모집인(8001), ODS(8003), 외주 파트너(8004) 3개 시스템을 한 번에 점검합니다.
+            클라우드 상관은 합성 CloudTrail/GuardDuty 로그 기준입니다. 실제 AWS 계정은 쓰지 않습니다.</p>
+            <button class="btn-primary" data-need="operator" onclick="multiCall('/api/discover-all')">⑦ 전체 발견</button>
+            <button class="btn-primary" data-need="operator" onclick="multiCall('/api/scan-all')">⑧ 전체 점검</button>
+            <button class="btn-warn" data-need="operator" onclick="multiCall('/api/verify-all', {approved: approved()})">⑨ 전체 검증 (승인 필요)</button>
+            <button class="btn-ghost" data-need="operator" onclick="multiCall('/api/cloud')">⑩ 클라우드 상관</button>
+            <p id="multi-status">아직 실행하지 않았습니다.</p>
+            <div class="table-wrap">
+              <table id="multi"><tr><th>시스템</th><th>발견 자산</th><th>점검 룰</th><th>취약 건수</th><th>검증 전 → 후</th></tr></table>
+            </div>
+            <h3>클라우드 상관</h3>
+            <pre id="cloud">아직 생성하지 않았습니다.</pre>
+          </section>
+        </section>
+
+        <!-- ============ 대상 관리 ============ -->
+        <section class="view" id="view-targets">
+          <section class="card">
+            <h2>대상 관리</h2>
+            <p class="desc">점검 대상은 로컬 목업(127.0.0.1/localhost)만 등록할 수 있습니다. 외부 호스트는 코드 차원에서 거부됩니다.
+            스캔은 등록되고 활성화된 대상만 가능합니다.</p>
+            <div class="table-wrap">
+              <table id="targets-table"><tr><th>이름</th><th>URL</th><th>시스템</th><th>소유자</th><th>유형</th><th>활성화</th><th>관리</th></tr></table>
+            </div>
+            <h3>대상 등록</h3>
+            <div data-need="operator">
+              <div class="form-grid">
+                <label>이름 * <input id="tgt-name" type="text" placeholder="recruiter"></label>
+                <label>URL * <input id="tgt-url" type="text" placeholder="http://127.0.0.1:8001"></label>
+                <label>시스템 <input id="tgt-system" type="text" placeholder="recruiter"></label>
+                <label>소유자 <input id="tgt-owner" type="text" placeholder="담당 팀"></label>
+                <label>유형 <input id="tgt-type" type="text" placeholder="직원용 포털"></label>
+                <label>설명 <input id="tgt-desc" type="text" placeholder="설명"></label>
+              </div>
+              <button class="btn-primary" onclick="createTarget()">대상 등록</button>
+              <span id="target-status" class="hint"></span>
+            </div>
+            <p class="hint" data-need="viewer-note">조회자(viewer)는 대상을 등록·수정할 수 없습니다. 운영자 이상 권한이 필요합니다.</p>
+          </section>
+        </section>
+
+        <!-- ============ 스캔 실행·이력 ============ -->
+        <section class="view" id="view-scans">
+          <section class="card">
+            <h2>점검 워크플로우</h2>
+            <p class="desc">발견 → 점검 → 검증 → 보고서 순서로 진행합니다. 각 단계가 끝나면 전체 현황의 자산 지도와 위험 순위가 갱신됩니다.</p>
+            <div class="steps">
+              <div class="step">
+                <span class="num">1</span><h3>발견</h3>
+                <p>숨은 경로와 서브도메인을 열거해 자산 지도를 만듭니다.</p>
+                <button class="btn-primary" data-need="operator" onclick="call('/api/discover', {base_url: BASE})">발견 실행</button>
+                <span class="step-status" id="step1-status">대기 중</span>
+              </div>
+              <div class="step">
+                <span class="num">2</span><h3>점검</h3>
+                <p>PP-01~PP-10 룰셋으로 취약점을 점검하고 위험도를 매깁니다.</p>
+                <button class="btn-primary" data-need="operator" onclick="call('/api/scan', {base_url: BASE})">점검 실행</button>
+                <span class="step-status" id="step2-status">대기 중</span>
+              </div>
+              <div class="step">
+                <span class="num">3</span><h3>검증</h3>
+                <p>패치 전후를 다시 공격해 패치가 실제로 막는지 확인합니다. <b>승인 필요</b></p>
+                <button class="btn-primary" data-need="operator" onclick="call('/api/verify', {approved: approved()})">패치 전후 검증</button>
+                <span class="step-status" id="step3-status">대기 중</span>
+              </div>
+              <div class="step">
+                <span class="num">4</span><h3>보고서</h3>
+                <p>점검 형식 보고서를 Markdown으로 생성합니다.</p>
+                <button class="btn-primary" onclick="report()">보고서 생성</button>
+                <span class="step-status" id="step4-status">대기 중</span>
+              </div>
+            </div>
+            <div class="mode-row">
+              <span class="mode-label">모드 전환</span>
+              <button class="btn-warn" data-need="operator" onclick="call('/api/mode', {patched: true, approved: approved()})">패치 모드로 전환</button>
+              <button class="btn-ghost" data-need="operator" onclick="call('/api/mode', {patched: false, approved: approved()})">취약 모드로 복원</button>
+              <span class="step-status" id="mode-status">승인이 필요하고, 현재 모드는 상단에서 확인합니다.</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>예약 스캔</h2>
+            <p class="desc">대상별 주기 스캔을 예약합니다. 예약은 DB에 저장돼 서버 재기동 후에도 복원됩니다. 서버가 꺼져 있으면 예약이 실행되지 않습니다.</p>
+            <div class="table-wrap">
+              <table id="schedules-table"><tr><th>대상</th><th>주기</th><th>활성화</th><th>마지막 실행</th><th>다음 실행</th><th>관리</th></tr></table>
+            </div>
+            <div data-need="operator">
+              <div class="form-row">
+                <label>대상 <select id="sch-target"></select></label>
+                <label>주기
+                  <select id="sch-freq">
+                    <option value="hourly">매시간</option>
+                    <option value="daily">매일</option>
+                    <option value="weekly">매주</option>
+                  </select>
+                </label>
+                <button class="btn-primary" onclick="createSchedule()">예약 추가</button>
+                <span id="schedule-status" class="hint"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>스캔 이력</h2>
+            <p class="desc">DB에 저장된 스캔 기록입니다. 행을 누르면 자산·발견 상세를 봅니다.</p>
+            <button class="btn-ghost" onclick="loadScans()">이력 새로고침</button>
+            <div class="table-wrap">
+              <table id="scans-table"><tr><th>ID</th><th>범위</th><th>시스템</th><th>자산</th><th>취약</th><th>실행자</th><th>시작</th><th>상세</th></tr></table>
+            </div>
+            <div id="scan-detail"></div>
+          </section>
+        </section>
+
+        <!-- ============ 발견 lifecycle 보드 ============ -->
+        <section class="view" id="view-findings">
+          <section class="card">
+            <h2>발견 lifecycle</h2>
+            <p class="desc">스캔에서 나온 발견을 케이스로 관리합니다. 상태 흐름: 신규 → 담당자 지정 → 조치 중 → 해결 → 재스캔 검증 → 종료.
+            SLA 기한은 심각 2일 / 높음 7일 / 보통 30일 / 낮음 90일입니다 (한국 금융권 권고값은 미확인).
+            심각도는 색·도형·글자를 함께 씁니다 (색맹 대응).</p>
+            <div class="kpis" id="finding-metrics">
+              <div class="kpi"><div class="label">전체 케이스</div><div class="value" id="fm-total">-</div><div class="sub" id="fm-open-sub"></div></div>
+              <div class="kpi"><div class="label">미종료</div><div class="value" id="fm-open">-</div><div class="sub" id="fm-bysev-sub"></div></div>
+              <div class="kpi"><div class="label">SLA 초과</div><div class="value" id="fm-overdue">-</div><div class="sub">기한 지난 미종료 케이스</div></div>
+              <div class="kpi"><div class="label">평균 MTTR</div><div class="value" id="fm-mttr">-</div><div class="sub">최초 발견 → 종료 (시간)</div></div>
+            </div>
+            <div class="form-row">
+              <label>상태
+                <select id="f-filter-status" onchange="loadFindingsBoard()">
+                  <option value="">전체</option><option>신규</option><option>담당자 지정</option>
+                  <option>조치 중</option><option>해결</option><option>재스캔 검증</option><option>종료</option>
+                </select>
+              </label>
+              <label>심각도
+                <select id="f-filter-severity" onchange="loadFindingsBoard()">
+                  <option value="">전체</option><option>심각</option><option>높음</option><option>보통</option><option>낮음</option>
+                </select>
+              </label>
+              <label>시스템 <select id="f-filter-system" onchange="loadFindingsBoard()"><option value="">전체</option></select></label>
+              <button class="btn-ghost" onclick="loadFindingsBoard()">새로고침</button>
+              <span id="finding-status" class="hint"></span>
+            </div>
+            <div class="table-wrap">
+              <table id="findings-board"><tr><th>룰</th><th>시스템</th><th>제목</th><th>심각도</th><th>상태</th><th>담당자</th><th>SLA 기한</th><th>MTTR</th></tr></table>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ 승인 센터 ============ -->
+        <section class="view" id="view-approval">
+          <section class="approve-card" aria-label="실행 승인">
+            <label for="approve">
+              <input type="checkbox" id="approve">
+              <span>
+                <span class="approve-title">실행 승인</span><br>
+                <span class="approve-desc">검증, 모드 전환, 에이전트 악용 단계는 이 승인을 켜야 실행됩니다.
+                승인 없이는 실행되지 않고, 승인 없이 검증 버튼을 누르면 오류로 안내합니다.</span>
+              </span>
+            </label>
+            <span class="approve-state" id="approve-state">미승인</span>
+          </section>
+
+          <section class="card">
+            <h2>검증 결과</h2>
+            <p class="desc">패치 전후 검증은 사람 승인이 필요합니다. 검증이 끝나면 발견 lifecycle 케이스도 함께 갱신됩니다 (해결 → 재스캔 검증 / 조치 중).</p>
+            <div data-need="operator">
+              <button class="btn-primary" onclick="call('/api/verify', {approved: approved()})">패치 전후 검증 (단일)</button>
+              <button class="btn-warn" onclick="multiCall('/api/verify-all', {approved: approved()})">전체 검증 (3개 시스템)</button>
+            </div>
+            <pre id="verify">아직 검증하지 않았습니다.</pre>
+          </section>
+
+          <section class="card">
+            <h2>AI 공격 에이전트</h2>
+            <p class="desc">발견+점검 결과를 보고 다단계 공격 체인(정찰 → PP-01 타인 조회 → PP-07 경유 내부 피벗 → 유출 경로 확인)을 계획합니다.
+            악용 단계는 승인 체크를 켜야 실행되고, 승인 없으면 blocked로 기록됩니다. 대상은 127.0.0.1 목업뿐입니다.
+            LLM이 설정되지 않으면 결정적 휴리스틱 플래너(폴백)로 동작합니다.
+            LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
+            <div data-need="operator">
+              <button class="btn-primary" onclick="agentPlan()">⑤ 에이전트 계획 생성</button>
+              <button class="btn-warn" onclick="agentRun()">⑥ 계획 실행 (승인 필요)</button>
+            </div>
+            <p id="agent-status">계획이 없습니다. 백엔드: -</p>
+            <div class="table-wrap">
+              <table id="agent"><tr><th>단계</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr></table>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ 커스텀 룰 ============ -->
+        <section class="view" id="view-rules">
+          <section class="card">
+            <h2>커스텀 룰 (YAML)</h2>
+            <p class="desc">PP-01~PP-10을 건드리지 않고 YAML로 새 탐지 룰을 추가합니다 (룰 하나 = 파일 하나, id는 <code>CU-01</code> 형식).
+            요청은 GET만 허용하고, 판정은 상태 코드·본문 포함·정규식 매치입니다. 탐지 단계에만 쓰고, 실제 재현·검증은 기존 사람 승인 게이트를 유지합니다.</p>
+            <div class="table-wrap">
+              <table id="rules-table"><tr><th>ID</th><th>제목</th><th>심각도</th><th>설명</th><th>관리</th></tr></table>
+            </div>
+            <h3>룰 추가</h3>
+            <div data-need="operator">
+              <div class="form-row">
+                <label>룰 ID <input id="rule-id" type="text" placeholder="CU-02"></label>
+              </div>
+              <label style="display:block;font-size:0.85rem;font-weight:600">YAML
+                <textarea id="rule-yaml" placeholder="id: CU-02&#10;title: 예시 룰&#10;severity: 보통&#10;description: 설명&#10;request:&#10;  method: GET&#10;  path: /debug&#10;match:&#10;  status: 200"></textarea>
+              </label>
+              <button class="btn-primary" onclick="createRule()">룰 저장</button>
+              <span id="rule-status" class="hint"></span>
+            </div>
+            <h3>룰 실행 (탐지만)</h3>
+            <div class="form-row" data-need="operator">
+              <label>대상 <select id="rule-target"></select></label>
+              <button class="btn-primary" onclick="runRules()">커스텀 룰 실행</button>
+              <span id="rule-run-status" class="hint"></span>
+            </div>
+            <div class="table-wrap">
+              <table id="rules-run-table"><tr><th>룰</th><th>항목</th><th>심각도</th><th>판정</th><th>근거</th></tr></table>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ 보고서 ============ -->
+        <section class="view" id="view-reports">
+          <section class="card">
+            <h2>보고서</h2>
+            <p class="desc">점검 형식 보고서를 생성하고 내보냅니다. PDF는 내장 한글 폰트로 오프라인 생성합니다. JSON에는 lifecycle 요약이 포함됩니다.</p>
+            <button class="btn-primary" onclick="report()">보고서 생성</button>
+            <a class="btn-ghost" href="/api/export?format=pdf" download style="text-decoration:none;display:inline-block;padding:9px 15px">PDF 내보내기</a>
+            <a class="btn-ghost" href="/api/export?format=md" download style="text-decoration:none;display:inline-block;padding:9px 15px">Markdown 내보내기</a>
+            <a class="btn-ghost" href="/api/export?format=json" download style="text-decoration:none;display:inline-block;padding:9px 15px">JSON 내보내기</a>
+            <a class="btn-ghost" href="/api/export?format=csv" download style="text-decoration:none;display:inline-block;padding:9px 15px">CSV 내보내기</a>
+            <pre id="report">아직 생성하지 않았습니다.</pre>
+          </section>
+        </section>
+
+        <!-- ============ 감사 로그 ============ -->
+        <section class="view" id="view-audit">
+          <section class="card">
+            <h2>감사 로그</h2>
+            <p class="desc">스캔·검증·모드 변경·로그인(성공·실패)·대상 변경·예약·설정·발견 변경·커스텀 룰 변경을 전부 기록합니다.
+            각 행은 이전 해시와 연결된 해시 체인으로 위변조를 검증할 수 있습니다.</p>
+            <button class="btn-primary" onclick="verifyAudit()">해시 체인 검증</button>
+            <button class="btn-ghost" onclick="loadAudit()">목록 새로고침</button>
+            <p id="audit-verify-status" class="hint"></p>
+            <div class="table-wrap">
+              <table id="audit-table"><tr><th>ID</th><th>사용자</th><th>동작</th><th>상세</th><th>시간</th><th>해시</th></tr></table>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ 설정·계정 ============ -->
+        <section class="view" id="view-settings">
+          <section class="card">
+            <h2>알림 설정</h2>
+            <p class="desc">심각 finding이 있는 스캔이 끝나면 설정된 웹훅 URL(로컬만 허용)로 JSON을 POST합니다. 실패하면 1회만 재시도합니다.</p>
+            <div class="form-grid">
+              <label>웹훅 URL <input id="set-webhook" type="text" placeholder="http://127.0.0.1:8899/hook"></label>
+              <label>이메일 활성화
+                <select id="set-email-enabled"><option value="0">사용 안 함</option><option value="1">사용</option></select>
+              </label>
+              <label>SMTP 호스트 <input id="set-smtp-host" type="text"></label>
+              <label>SMTP 포트 <input id="set-smtp-port" type="text" placeholder="587"></label>
+              <label>SMTP 사용자 <input id="set-smtp-user" type="text"></label>
+              <label>발신 주소 <input id="set-email-from" type="text"></label>
+            </div>
+            <p class="note">이메일 발송은 미구현입니다. <code>email_*</code> 항목은 설정만 저장됩니다.</p>
+            <button class="btn-primary" onclick="saveSettings()">설정 저장</button>
+            <span id="settings-status" class="hint"></span>
+            <h3>웹훅 발송 기록</h3>
+            <button class="btn-ghost" onclick="loadWebhookDeliveries()">기록 새로고침</button>
+            <div class="table-wrap">
+              <table id="webhook-table"><tr><th>이벤트</th><th>URL</th><th>상태 코드</th><th>성공</th><th>시도</th><th>시간</th></tr></table>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>계정 관리</h2>
+            <p class="desc">관리자만 계정을 만들고 역할을 바꿀 수 있습니다. 새로 만든 계정은 초기 비밀번호 변경이 강제됩니다. 자기 계정은 삭제할 수 없습니다.</p>
+            <div class="table-wrap">
+              <table id="users-table"><tr><th>사용자명</th><th>역할</th><th>비밀번호 변경 필요</th><th>생성</th><th>관리</th></tr></table>
+            </div>
+            <h3>계정 생성</h3>
+            <div class="form-row">
+              <label>사용자명 <input id="usr-name" type="text"></label>
+              <label>비밀번호 (8자 이상) <input id="usr-pass" type="password"></label>
+              <label>역할
+                <select id="usr-role"><option value="viewer">조회자 viewer</option><option value="operator">운영자 operator</option><option value="admin">관리자 admin</option></select>
+              </label>
+              <button class="btn-primary" onclick="createUser()">계정 생성</button>
+              <span id="user-status" class="hint"></span>
+            </div>
+          </section>
+        </section>
+      </div><!-- /.views -->
+    </div><!-- /.console-layout -->
+  </div><!-- /#console -->
+
+  <footer>PerimeterProof PP-3.1 · 대상은 로컬 목업뿐입니다 · 실금융망·제3자 시스템에는 절대 적용하지 마세요</footer>
 </main>
 
 <script>
@@ -312,6 +729,113 @@ const approved = () => document.getElementById("approve").checked;
 let assetFilter = "전체";
 let allAssets = [];
 let reportDone = false;
+let remediationData = null;
+let currentFindings = [];
+let currentUser = null;
+let currentView = "overview";
+let targetsCache = [];
+let scansCache = [];
+
+// --- 뷰 전환 ---
+function showView(name) {
+  currentView = name;
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "targets") loadTargets();
+  if (name === "scans") { loadSchedules(); loadScans(); }
+  if (name === "findings") loadFindingsBoard();
+  if (name === "rules") { loadRules(); loadRuleTargets(); }
+  if (name === "audit") loadAudit();
+  if (name === "settings") { loadSettings(); loadWebhookDeliveries(); loadUsers(); }
+  if (name === "overview") refresh();
+}
+
+// --- 역할별 뷰 (TRENDS.md 방향 4): viewer는 읽기만, operator는 스캔·승인, admin은 전부 + 계정 관리 ---
+function applyRoleUI() {
+  const role = currentUser ? currentUser.role : null;
+  document.querySelectorAll("[data-need]").forEach(el => {
+    const need = el.dataset.need;
+    let show = true;
+    if (need === "operator") show = (role === "operator" || role === "admin");
+    if (need === "admin") show = (role === "admin");
+    if (need === "viewer-note") show = (role === "viewer");
+    el.style.display = show ? "" : "none";
+  });
+  // 조회자는 승인 체크박스도 쓸 수 없다.
+  const ap = document.getElementById("approve");
+  if (ap) ap.disabled = !(role === "operator" || role === "admin");
+}
+
+// --- 인증 (v3.0 A단계): 세션 쿠키 기반. 로그인 전에는 콘솔이 보이지 않는다.
+async function checkAuth() {
+  try {
+    const r = await fetch("/api/auth/me");
+    if (!r.ok) { showLogin(); return false; }
+    currentUser = await r.json();
+    document.getElementById("login-card").style.display = "none";
+    document.getElementById("console").style.display = "";
+    const pill = document.getElementById("user-pill");
+    pill.style.display = "";
+    pill.textContent = currentUser.username + " (" + currentUser.role + ")";
+    document.getElementById("logout-btn").style.display = "";
+    if (currentUser.must_change_password) {
+      document.getElementById("change-pw-card").style.display = "";
+      document.getElementById("change-pw-status").textContent = "초기 비밀번호입니다. 변경해야 다른 기능을 쓸 수 있습니다.";
+    } else {
+      document.getElementById("change-pw-card").style.display = "none";
+    }
+    applyRoleUI();
+    return true;
+  } catch (e) { showLogin(); return false; }
+}
+function showLogin() {
+  currentUser = null;
+  document.getElementById("login-card").style.display = "";
+  document.getElementById("console").style.display = "none";
+  document.getElementById("change-pw-card").style.display = "none";
+  document.getElementById("user-pill").style.display = "none";
+  document.getElementById("logout-btn").style.display = "none";
+}
+async function login() {
+  const r = await fetch("/api/auth/login", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({username: document.getElementById("login-user").value,
+                          password: document.getElementById("login-pass").value})});
+  const data = await r.json();
+  if (!r.ok) { document.getElementById("login-status").textContent = "로그인 실패: " + (data.detail || r.status); return; }
+  document.getElementById("login-status").textContent = "";
+  const ok = await checkAuth();
+  if (ok) { refresh(); loadAll(); maybeShowOnboarding(); }
+}
+async function changePassword() {
+  const r = await fetch("/api/auth/change-password", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({current_password: document.getElementById("pw-current").value,
+                          new_password: document.getElementById("pw-new").value})});
+  const data = await r.json();
+  document.getElementById("change-pw-status").textContent = r.ok ? data.detail : "변경 실패: " + (data.detail || r.status);
+  if (r.ok) showLogin();
+}
+async function logout() {
+  await fetch("/api/auth/logout", {method: "POST"});
+  showLogin();
+}
+
+// 다크 모드: SOC 콘솔 트렌드(중립 다크 그레이). 선택은 브라우저에 저장한다.
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("theme-toggle").textContent = t === "dark" ? "라이트 모드" : "다크 모드";
+  try { localStorage.setItem("pp-theme", t); } catch (e) {}
+}
+function toggleTheme() {
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+}
+(function initTheme() {
+  let t = "light";
+  try { t = localStorage.getItem("pp-theme") || "light"; } catch (e) {}
+  applyTheme(t);
+})();
+
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function fmtTime(iso) { if (!iso) return "-"; try { return iso.slice(0, 19).replace("T", " "); } catch (e) { return iso; } }
 
 const STEP_FOR_PATH = {
   "/api/discover": "step1-status",
@@ -338,6 +862,13 @@ function sevClass(sev) {
 function sevColor(sev) {
   return {"심각": "#b00020", "높음": "#c2410c", "보통": "#92400e", "낮음": "#475569"}[sev] || "#475569";
 }
+// 색맹 대응: 심각도마다 도형 + 글자를 함께 쓴다 (TRENDS.md 방향 5).
+function sevShape(sev) {
+  return {"심각": "◆", "높음": "▲", "보통": "●", "낮음": "–"}[sev] || "●";
+}
+function sevChip(sev) {
+  return `<span class="chip ${sevClass(sev)}">${sevShape(sev)} ${esc(sev)}</span>`;
+}
 function httpClass(status) {
   if (status >= 200 && status < 300) return "http-2xx";
   if (status >= 400 && status < 500) return "http-4xx";
@@ -363,9 +894,66 @@ function renderAssets() {
   document.getElementById("assets").innerHTML = "<tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr>" +
     list.map(a => `<tr><td class="mono">${a.asset}</td><td>${a.kind}</td><td>${a.method}</td><td><span class="http ${httpClass(a.status)}">${a.status}</span></td></tr>`).join("");
 }
+function renderSevDist(findings) {
+  const order = ["심각", "높음", "보통", "낮음"];
+  const counts = {};
+  findings.forEach(f => { if (f.vulnerable) counts[f.severity] = (counts[f.severity] || 0) + 1; });
+  const total = order.reduce((n, s) => n + (counts[s] || 0), 0);
+  const el = document.getElementById("sev-dist");
+  if (!total) { el.innerHTML = '<span class="count">취약 없음 — 모두 양호</span>'; return; }
+  const bar = order.map(s => {
+    const n = counts[s] || 0;
+    const pct = (n / total) * 100;
+    return `<i style="width:${n ? Math.max(pct, 4) : 0}%;background:${sevColor(s)}" title="${s} ${n}건"></i>`;
+  }).join("");
+  const legend = order.map(s => `<span>${sevChip(s)} <span class="count">${counts[s] || 0}</span></span>`).join(" ");
+  el.innerHTML = `<div class="bar">${bar}</div>` + legend;
+}
+
+async function loadRemediation() {
+  if (remediationData) return remediationData;
+  try {
+    const r = await fetch("/api/remediation");
+    remediationData = r.ok ? await r.json() : {rules: {}};
+  } catch (e) { remediationData = {rules: {}}; }
+  return remediationData;
+}
+function toggleRemediation(rule, btn) {
+  const row = document.getElementById("rem-" + rule);
+  if (!row) return;
+  const open = row.style.display === "none";
+  row.style.display = open ? "" : "none";
+  btn.textContent = open ? "닫기" : "조치 보기";
+}
+
 function renderFindings(findings) {
-  document.getElementById("findings").innerHTML = "<tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th></tr>" +
-    findings.map(f => `<tr><td class="mono">${f.rule}</td><td>${f.title}</td><td><span class="chip ${sevClass(f.severity)}">${f.severity}</span></td><td><span class="scorebar"><span class="bar"><i style="width:${f.score}%;background:${sevColor(f.severity)}"></i></span><span class="num">${f.score}</span></span></td><td class="${f.vulnerable ? "vuln" : "ok"}"><span class="chip ${f.vulnerable ? "chip-vuln" : "chip-ok"}">${f.status}</span></td><td>${f.evidence}</td></tr>`).join("");
+  currentFindings = findings || [];
+  renderSevDist(currentFindings);
+  document.getElementById("findings").innerHTML = "<tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th><th>조치</th></tr>" +
+    currentFindings.map(f => {
+      const g = remediationData && remediationData.rules ? remediationData.rules[f.rule] : null;
+      const guide = g
+        ? `<div style="font-size:0.85rem"><b>원인:</b> ${esc(g.cause)}<br><b>조치:</b><ol style="margin:4px 0 4px 18px;padding:0">${g.fix.map(s => `<li>${esc(s)}</li>`).join("")}</ol><pre style="max-height:120px">${esc(g.code)}</pre><b>검증:</b> ${esc(g.verify)}<br><span style="color:var(--muted)">${esc(g.ref)}</span></div>`
+        : "조치 가이드를 불러오는 중입니다.";
+      return `<tr class="sev-rail-${{"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low"}"><td class="mono">${f.rule}</td><td>${f.title}</td><td>${sevChip(f.severity)}</td><td><span class="scorebar"><span class="bar"><i style="width:${f.score}%;background:${sevColor(f.severity)}"></i></span><span class="num">${f.score}</span></span></td><td class="${f.vulnerable ? "vuln" : "ok"}"><span class="chip ${f.vulnerable ? "chip-vuln" : "chip-ok"}">${f.status}</span></td><td>${f.evidence}</td><td><button class="btn-ghost" style="padding:4px 10px" onclick="toggleRemediation('${f.rule}', this)">조치 보기</button></td></tr>` +
+        `<tr id="rem-${f.rule}" style="display:none"><td colspan="7">${guide}</td></tr>`;
+    }).join("");
+  if (!remediationData) loadRemediation().then(() => renderFindings(currentFindings));
+}
+
+async function historyRefresh() {
+  const r = await fetch("/api/history");
+  const data = await r.json();
+  renderHistory(data);
+}
+function renderHistory(h) {
+  if (!h) return;
+  const d = h.delta_single;
+  document.getElementById("history-delta").innerHTML = d
+    ? `이전 실행 대비 — 신규 <b class="vuln">${d.new_count}건</b> · 해결 <b class="ok">${d.fixed_count}건</b> · 지속 ${d.persisted_count}건 (이전 ${d.before_vuln}건 → 이번 ${d.after_vuln}건)`
+    : "비교할 이전 스냅샷이 아직 없습니다. 점검을 두 번 이상 실행하면 추세가 표시됩니다.";
+  document.getElementById("history").innerHTML = "<tr><th>시간</th><th>범위</th><th>자산</th><th>취약</th></tr>" +
+    (h.snapshots || []).map(s => `<tr><td class="mono">${s.timestamp.slice(0, 19).replace("T", " ")}</td><td>${s.scope}</td><td>${s.assets_count}</td><td>${s.vuln_count}</td></tr>`).join("");
 }
 
 async function call(path, body) {
@@ -376,9 +964,14 @@ async function call(path, body) {
   document.getElementById("status").textContent = r.ok ? path + " 완료" : "오류: " + (data.detail || r.status);
   if (stepId) setStep(stepId, r.ok ? "완료" : "오류: " + (data.detail || r.status), r.ok ? "done" : "error");
   refresh();
+  loadAll();
 }
 async function refresh() {
-  const s = await (await fetch("/api/state")).json();
+  let s = {};
+  try {
+    const r = await fetch("/api/state");
+    s = await r.json();
+  } catch (e) { return; }
   allAssets = s.assets || [];
   renderAssets();
   renderFindings(s.findings || []);
@@ -432,6 +1025,7 @@ async function refresh() {
         return `<tr><td>${st.name}</td><td>${st.reasoning}</td><td>${st.requires_approval ? "필요" : "불필요"}</td><td>${rr ? rr.status : "대기"}</td><td>${rr ? rr.evidence : "-"}</td></tr>`;
       }).join("");
   }
+  if (s.history) renderHistory(s.history);
   // 현재 모드 표시 (목업 /health의 patched 플래그)
   fetch(BASE + "/health").then(r => r.json()).then(h => {
     const pill = document.getElementById("mode-pill");
@@ -440,6 +1034,7 @@ async function refresh() {
   }).catch(() => {
     document.getElementById("mode-pill").textContent = "모드: 알 수 없음";
   });
+  updateBands(s);
 }
 async function report() {
   setStep("step4-status", "실행 중…", "running");
@@ -449,6 +1044,7 @@ async function report() {
   if (r.ok) { reportDone = true; setStep("step4-status", "완료", "done"); }
   else { setStep("step4-status", "오류: HTTP " + r.status, "error"); }
   refresh();
+  maybeShowOnboarding();
 }
 async function agentPlan() {
   const r = await fetch("/api/agent/plan", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({base_url: BASE})});
@@ -467,8 +1063,390 @@ async function multiCall(path, body) {
   const data = await r.json();
   document.getElementById("multi-status").textContent = r.ok ? path + " 완료" : "오류: " + (data.detail || r.status);
   refresh();
+  loadAll();
 }
-refresh();
+
+// ================= C단계 운영 콘솔 함수 =================
+async function apiGet(path) {
+  try { const r = await fetch(path); if (!r.ok) return null; return await r.json(); }
+  catch (e) { return null; }
+}
+async function apiSend(path, method, body) {
+  const r = await fetch(path, {method, headers: {"Content-Type": "application/json"},
+    body: body === undefined ? undefined : JSON.stringify(body)});
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  return {ok: r.ok, status: r.status, data};
+}
+function loadAll() {
+  loadTargets(); loadScans(); loadFindingsBoard(); loadSchedules();
+}
+
+// --- 대상 관리 ---
+async function loadTargets() {
+  const data = await apiGet("/api/targets");
+  targetsCache = data ? data.targets || [] : [];
+  const canOp = currentUser && (currentUser.role === "operator" || currentUser.role === "admin");
+  const canAdmin = currentUser && currentUser.role === "admin";
+  document.getElementById("targets-table").innerHTML =
+    "<tr><th>이름</th><th>URL</th><th>시스템</th><th>소유자</th><th>유형</th><th>활성화</th><th>관리</th></tr>" +
+    targetsCache.map(t => `<tr><td><b>${esc(t.name)}</b><br><span class="hint">${esc(t.description || "")}</span></td>` +
+      `<td class="mono">${esc(t.base_url)}</td><td>${esc(t.system)}</td><td>${esc(t.owner || "-")}</td><td>${esc(t.type || "-")}</td>` +
+      `<td>${t.enabled ? '<span class="chip chip-ok">활성</span>' : '<span class="chip">비활성</span>'}</td>` +
+      `<td>${canOp ? `<button class="btn-ghost" style="padding:4px 10px" onclick="toggleTarget('${esc(t.name)}', ${t.enabled ? "false" : "true"})">${t.enabled ? "비활성화" : "활성화"}</button>` : ""}` +
+      `${canAdmin ? ` <button class="btn-danger" style="padding:4px 10px" onclick="deleteTarget('${esc(t.name)}')">삭제</button>` : ""}</td></tr>`).join("");
+  const sel = document.getElementById("sch-target");
+  if (sel) sel.innerHTML = targetsCache.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("");
+  const rsel = document.getElementById("rule-target");
+  if (rsel) rsel.innerHTML = targetsCache.filter(t => t.enabled).map(t => `<option value="${esc(t.base_url)}">${esc(t.name)} (${esc(t.base_url)})</option>`).join("");
+}
+async function createTarget() {
+  const body = {name: document.getElementById("tgt-name").value.trim(),
+    base_url: document.getElementById("tgt-url").value.trim(),
+    system: document.getElementById("tgt-system").value.trim(),
+    owner: document.getElementById("tgt-owner").value.trim(),
+    type: document.getElementById("tgt-type").value.trim(),
+    description: document.getElementById("tgt-desc").value.trim()};
+  const r = await apiSend("/api/targets", "POST", body);
+  document.getElementById("target-status").textContent = r.ok ? "등록 완료" : "등록 실패: " + (r.data.detail || r.status);
+  if (r.ok) { loadTargets(); maybeShowOnboarding(); }
+}
+async function toggleTarget(name, enabled) {
+  const r = await apiSend("/api/targets/" + encodeURIComponent(name), "PATCH", {enabled});
+  document.getElementById("target-status").textContent = r.ok ? "변경 완료" : "변경 실패: " + (r.data.detail || r.status);
+  if (r.ok) loadTargets();
+}
+async function deleteTarget(name) {
+  if (!confirm("대상 '" + name + "'을(를) 삭제할까요?")) return;
+  const r = await apiSend("/api/targets/" + encodeURIComponent(name), "DELETE");
+  document.getElementById("target-status").textContent = r.ok ? "삭제 완료" : "삭제 실패: " + (r.data.detail || r.status);
+  if (r.ok) loadTargets();
+}
+
+// --- 예약 스캔 ---
+async function loadSchedules() {
+  const data = await apiGet("/api/schedules");
+  const list = data ? data.schedules || [] : [];
+  const canOp = currentUser && (currentUser.role === "operator" || currentUser.role === "admin");
+  const canAdmin = currentUser && currentUser.role === "admin";
+  document.getElementById("schedules-table").innerHTML =
+    "<tr><th>대상</th><th>주기</th><th>활성화</th><th>마지막 실행</th><th>다음 실행</th><th>관리</th></tr>" +
+    list.map(s => `<tr><td>${esc(s.target_name)}</td><td>${esc(s.frequency)}</td><td>${s.enabled ? "활성" : "비활성"}</td>` +
+      `<td class="mono">${fmtTime(s.last_run_at)}</td><td class="mono">${fmtTime(s.next_run_at)}</td><td>` +
+      `${canOp ? `<button class="btn-ghost" style="padding:4px 10px" onclick="runSchedule(${s.id})">지금 실행</button> ` : ""}` +
+      `${canOp ? `<button class="btn-ghost" style="padding:4px 10px" onclick="toggleSchedule(${s.id}, ${s.enabled ? "false" : "true"})">${s.enabled ? "끄기" : "켜기"}</button> ` : ""}` +
+      `${canAdmin ? `<button class="btn-danger" style="padding:4px 10px" onclick="deleteSchedule(${s.id})">삭제</button>` : ""}</td></tr>`).join("");
+}
+async function createSchedule() {
+  const r = await apiSend("/api/schedules", "POST",
+    {target_name: document.getElementById("sch-target").value,
+     frequency: document.getElementById("sch-freq").value});
+  document.getElementById("schedule-status").textContent = r.ok ? "예약 추가 완료" : "추가 실패: " + (r.data.detail || r.status);
+  if (r.ok) loadSchedules();
+}
+async function toggleSchedule(id, enabled) {
+  const r = await apiSend("/api/schedules/" + id, "PATCH", {enabled});
+  if (r.ok) loadSchedules();
+}
+async function deleteSchedule(id) {
+  if (!confirm("예약 " + id + "을(를) 삭제할까요?")) return;
+  const r = await apiSend("/api/schedules/" + id, "DELETE");
+  if (r.ok) loadSchedules();
+}
+async function runSchedule(id) {
+  const r = await apiSend("/api/schedules/" + id + "/run", "POST", {});
+  document.getElementById("schedule-status").textContent = r.ok ? "수동 실행 완료: " + JSON.stringify(r.data) : "실행 실패: " + (r.data.detail || r.status);
+  if (r.ok) { loadSchedules(); loadScans(); }
+}
+
+// --- 스캔 이력 ---
+async function loadScans() {
+  const data = await apiGet("/api/scans?limit=20");
+  scansCache = data ? data.scans || [] : [];
+  document.getElementById("scans-table").innerHTML =
+    "<tr><th>ID</th><th>범위</th><th>시스템</th><th>자산</th><th>취약</th><th>실행자</th><th>시작</th><th>상세</th></tr>" +
+    scansCache.map(s => `<tr><td>${s.id}</td><td>${esc(s.scope)}</td><td>${esc(s.system || "-")}</td><td>${s.assets_count}</td><td>${s.vuln_count}</td><td>${esc(s.created_by || "-")}</td><td class="mono">${fmtTime(s.started_at)}</td><td><button class="btn-ghost" style="padding:4px 10px" onclick="showScanDetail(${s.id})">보기</button></td></tr>`).join("");
+}
+async function showScanDetail(id) {
+  const s = await apiGet("/api/scans/" + id);
+  const el = document.getElementById("scan-detail");
+  if (!s) { el.innerHTML = "<p>스캔 기록을 불러오지 못했습니다.</p>"; return; }
+  el.innerHTML = `<h3>스캔 #${s.id} 상세 — ${esc(s.scope)} · ${esc(s.system || "")} · 취약 ${s.vuln_count}건</h3>` +
+    `<div class="table-wrap"><table><tr><th>룰</th><th>항목</th><th>심각도</th><th>점수</th><th>판정</th><th>근거</th></tr>` +
+    (s.findings || []).map(f => `<tr class="sev-rail-${{"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low"}"><td class="mono">${esc(f.rule)}</td><td>${esc(f.title)}</td><td>${sevChip(f.severity)}</td><td>${f.score}</td><td class="${f.vulnerable ? "vuln" : "ok"}">${esc(f.status)}</td><td>${esc(f.evidence)}</td></tr>`).join("") +
+    `</table></div><p class="hint">자산 ${s.assets.length}개</p>`;
+}
+
+// --- 발견 lifecycle 보드 ---
+const TRANSITIONS = {
+  "신규": ["담당자 지정", "조치 중", "종료"],
+  "담당자 지정": ["조치 중", "신규", "종료"],
+  "조치 중": ["해결", "담당자 지정", "종료"],
+  "해결": ["재스캔 검증", "조치 중", "종료"],
+  "재스캔 검증": ["종료", "조치 중"],
+  "종료": ["신규"],
+};
+async function loadFindingsBoard() {
+  const st = document.getElementById("f-filter-status").value;
+  const sev = document.getElementById("f-filter-severity").value;
+  const sys = document.getElementById("f-filter-system").value;
+  const q = new URLSearchParams();
+  if (st) q.set("status", st);
+  if (sev) q.set("severity", sev);
+  if (sys) q.set("system", sys);
+  const data = await apiGet("/api/findings?" + q.toString());
+  const list = data ? data.findings || [] : [];
+  const m = await apiGet("/api/findings/metrics");
+  if (m) {
+    document.getElementById("fm-total").textContent = m.total;
+    document.getElementById("fm-open").textContent = m.open;
+    document.getElementById("fm-open-sub").textContent = "상태별: " + Object.entries(m.by_status || {}).map(([k, v]) => k + " " + v).join(" · ");
+    document.getElementById("fm-bysev-sub").textContent = "심각도별: " + Object.entries(m.open_by_severity || {}).map(([k, v]) => k + " " + v).join(" · ");
+    document.getElementById("fm-overdue").textContent = m.sla_overdue;
+    document.getElementById("fm-mttr").textContent = m.mttr_hours_avg == null ? "-" : m.mttr_hours_avg + "h";
+    const badge = document.getElementById("nav-findings-badge");
+    badge.style.display = m.open ? "" : "none";
+    badge.textContent = m.open;
+  }
+  const sysSel = document.getElementById("f-filter-system");
+  const systems = [...new Set(list.map(f => f.system))];
+  const cur = sysSel.value;
+  sysSel.innerHTML = '<option value="">전체</option>' + systems.map(s => `<option ${s === cur ? "selected" : ""}>${esc(s)}</option>`).join("");
+  const canOp = currentUser && (currentUser.role === "operator" || currentUser.role === "admin");
+  const now = new Date();
+  document.getElementById("findings-board").innerHTML =
+    "<tr><th>룰</th><th>시스템</th><th>제목</th><th>심각도</th><th>상태</th><th>담당자</th><th>SLA 기한</th><th>MTTR</th></tr>" +
+    list.map(f => {
+      const overdue = f.status !== "종료" && f.sla_due && new Date(f.sla_due) < now;
+      const opts = [f.status].concat(TRANSITIONS[f.status] || []);
+      return `<tr class="sev-rail-${{"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low"}">` +
+        `<td class="mono">${esc(f.rule)}</td><td>${esc(f.system)}</td><td>${esc(f.title)}</td><td>${sevChip(f.severity)}</td>` +
+        `<td>${canOp ? `<select onchange="patchFinding(${f.id}, {status: this.value})">${opts.map(o => `<option ${o === f.status ? "selected" : ""}>${o}</option>`).join("")}</select>` : esc(f.status)}</td>` +
+        `<td>${canOp ? `<input type="text" size="8" value="${esc(f.assignee || "")}" placeholder="담당자" onchange="patchFinding(${f.id}, {assignee: this.value})">` : esc(f.assignee || "-")}</td>` +
+        `<td class="mono" ${overdue ? 'style="color:var(--red);font-weight:700"' : ""}>${fmtTime(f.sla_due)}${overdue ? " (초과)" : ""}</td>` +
+        `<td>${f.mttr_hours == null ? "-" : Math.round(f.mttr_hours * 10) / 10 + "h"}</td></tr>`;
+    }).join("");
+}
+async function patchFinding(id, body) {
+  const r = await apiSend("/api/findings/" + id, "PATCH", body);
+  document.getElementById("finding-status").textContent = r.ok ? "케이스 " + id + " 변경 완료" : "변경 실패: " + (r.data.detail || r.status);
+  if (r.ok) loadFindingsBoard();
+}
+
+// --- 커스텀 룰 ---
+async function loadRules() {
+  const data = await apiGet("/api/custom-rules");
+  const list = data ? data.rules || [] : [];
+  const canAdmin = currentUser && currentUser.role === "admin";
+  document.getElementById("rules-table").innerHTML =
+    "<tr><th>ID</th><th>제목</th><th>심각도</th><th>설명</th><th>관리</th></tr>" +
+    list.map(r => `<tr><td class="mono">${esc(r.id)}</td><td>${esc(r.title)}</td><td>${sevChip(r.severity)}</td><td>${esc(r.description || "")}</td><td>${canAdmin ? `<button class="btn-danger" style="padding:4px 10px" onclick="deleteRule('${esc(r.id)}')">삭제</button>` : "-"}</td></tr>`).join("");
+}
+async function loadRuleTargets() {
+  if (!targetsCache.length) await loadTargets();
+  const rsel = document.getElementById("rule-target");
+  if (rsel) rsel.innerHTML = targetsCache.filter(t => t.enabled).map(t => `<option value="${esc(t.base_url)}">${esc(t.name)} (${esc(t.base_url)})</option>`).join("");
+}
+async function createRule() {
+  const r = await apiSend("/api/custom-rules", "POST",
+    {id: document.getElementById("rule-id").value.trim(),
+     yaml: document.getElementById("rule-yaml").value});
+  document.getElementById("rule-status").textContent = r.ok ? "룰 저장 완료" : "저장 실패: " + (r.data.detail || r.status);
+  if (r.ok) loadRules();
+}
+async function deleteRule(id) {
+  if (!confirm("커스텀 룰 '" + id + "'을(를) 삭제할까요?")) return;
+  const r = await apiSend("/api/custom-rules/" + encodeURIComponent(id), "DELETE");
+  if (r.ok) loadRules();
+}
+async function runRules() {
+  const r = await apiSend("/api/custom-rules/run", "POST", {base_url: document.getElementById("rule-target").value});
+  document.getElementById("rule-run-status").textContent = r.ok ? "실행 완료: 취약 " + r.data.vuln_count + "건" : "실행 실패: " + (r.data.detail || r.status);
+  if (r.ok) {
+    document.getElementById("rules-run-table").innerHTML =
+      "<tr><th>룰</th><th>항목</th><th>심각도</th><th>판정</th><th>근거</th></tr>" +
+      (r.data.findings || []).map(f => `<tr><td class="mono">${esc(f.rule)}</td><td>${esc(f.title)}</td><td>${sevChip(f.severity)}</td><td class="${f.vulnerable ? "vuln" : "ok"}">${esc(f.status)}</td><td>${esc(f.evidence)}</td></tr>`).join("");
+  }
+}
+
+// --- 감사 로그 ---
+async function verifyAudit() {
+  const data = await apiGet("/api/audit/verify");
+  const el = document.getElementById("audit-verify-status");
+  if (!data) { el.textContent = "검증 실패 (관리자 권한 필요)"; return; }
+  el.textContent = data.ok
+    ? "해시 체인 정상 — " + data.checked + "/" + data.total + "개 항목 검증 완료"
+    : "해시 체인 깨짐! 항목 " + data.broken_id + "에서 불일치 (" + data.checked + "/" + data.total + "까지 정상)";
+  el.style.color = data.ok ? "var(--green)" : "var(--red)";
+}
+async function loadAudit() {
+  const data = await apiGet("/api/audit?limit=50");
+  const list = data ? data.entries || [] : [];
+  document.getElementById("audit-table").innerHTML =
+    "<tr><th>ID</th><th>사용자</th><th>동작</th><th>상세</th><th>시간</th><th>해시</th></tr>" +
+    list.map(e => `<tr><td>${e.id}</td><td>${esc(e.username)}</td><td>${esc(e.action)}</td><td>${esc(e.detail || "")}</td><td class="mono">${fmtTime(e.created_at)}</td><td class="mono">${esc((e.entry_hash || "").slice(0, 12))}</td></tr>`).join("");
+}
+
+// --- 설정·웹훅·계정 ---
+async function loadSettings() {
+  const data = await apiGet("/api/settings");
+  if (!data) return;
+  const s = data.settings || {};
+  document.getElementById("set-webhook").value = s.webhook_url || "";
+  document.getElementById("set-email-enabled").value = s.email_enabled === "1" ? "1" : "0";
+  document.getElementById("set-smtp-host").value = s.smtp_host || "";
+  document.getElementById("set-smtp-port").value = s.smtp_port || "";
+  document.getElementById("set-smtp-user").value = s.smtp_user || "";
+  document.getElementById("set-email-from").value = s.email_from || "";
+}
+async function saveSettings() {
+  const body = {webhook_url: document.getElementById("set-webhook").value.trim(),
+    email_enabled: document.getElementById("set-email-enabled").value === "1",
+    smtp_host: document.getElementById("set-smtp-host").value.trim(),
+    smtp_port: document.getElementById("set-smtp-port").value.trim(),
+    smtp_user: document.getElementById("set-smtp-user").value.trim(),
+    email_from: document.getElementById("set-email-from").value.trim()};
+  const r = await apiSend("/api/settings", "PATCH", body);
+  document.getElementById("settings-status").textContent = r.ok ? "설정 저장 완료" : "저장 실패: " + (r.data.detail || r.status);
+}
+async function loadWebhookDeliveries() {
+  const data = await apiGet("/api/webhooks/deliveries?limit=20");
+  const list = data ? data.deliveries || [] : [];
+  document.getElementById("webhook-table").innerHTML =
+    "<tr><th>이벤트</th><th>URL</th><th>상태 코드</th><th>성공</th><th>시도</th><th>시간</th></tr>" +
+    list.map(d => `<tr><td>${esc(d.event)}</td><td class="mono">${esc(d.url)}</td><td>${d.status_code == null ? "-" : d.status_code}</td><td>${d.success ? "성공" : "실패"}</td><td>${d.attempts}</td><td class="mono">${fmtTime(d.created_at)}</td></tr>`).join("");
+}
+async function loadUsers() {
+  const data = await apiGet("/api/auth/users");
+  const list = data ? data.users || [] : [];
+  document.getElementById("users-table").innerHTML =
+    "<tr><th>사용자명</th><th>역할</th><th>비밀번호 변경 필요</th><th>생성</th><th>관리</th></tr>" +
+    list.map(u => `<tr><td>${esc(u.username)}</td><td><select onchange="patchUser('${esc(u.username)}', {role: this.value})">${["viewer", "operator", "admin"].map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></td><td>${u.must_change_password ? "필요" : "아니오"}</td><td class="mono">${fmtTime(u.created_at)}</td><td>${u.username !== (currentUser && currentUser.username) ? `<button class="btn-danger" style="padding:4px 10px" onclick="deleteUser('${esc(u.username)}')">삭제</button>` : "-"}</td></tr>`).join("");
+}
+async function createUser() {
+  const r = await apiSend("/api/auth/users", "POST",
+    {username: document.getElementById("usr-name").value.trim(),
+     password: document.getElementById("usr-pass").value,
+     role: document.getElementById("usr-role").value});
+  document.getElementById("user-status").textContent = r.ok ? "계정 생성 완료 (초기 비밀번호 변경 강제)" : "생성 실패: " + (r.data.detail || r.status);
+  if (r.ok) loadUsers();
+}
+async function patchUser(username, body) {
+  const r = await apiSend("/api/auth/users/" + encodeURIComponent(username), "PATCH", body);
+  if (r.ok) loadUsers();
+}
+async function deleteUser(username) {
+  if (!confirm("계정 '" + username + "'을(를) 삭제할까요?")) return;
+  const r = await apiSend("/api/auth/users/" + encodeURIComponent(username), "DELETE");
+  if (r.ok) loadUsers();
+}
+
+// --- 4밴드: 신뢰 → 변화 → 다음 할 일 → 추세 (TRENDS.md 방향 1) ---
+async function updateBands(s) {
+  // 시간
+  document.getElementById("strip-time").textContent = new Date().toLocaleString("ko-KR", {timeZone: "Asia/Seoul"});
+  // 스캔 상태
+  const last = scansCache.length ? scansCache[0] : null;
+  const scanEl = document.getElementById("strip-scan");
+  if (last) {
+    scanEl.textContent = "최근 스캔 #" + last.id + " · 취약 " + last.vuln_count + "건";
+    scanEl.className = "value " + (last.vuln_count ? "warn" : "good");
+    document.getElementById("strip-scan-sub").textContent = fmtTime(last.started_at) + " · " + last.scope;
+    document.getElementById("trust-note").textContent = "마지막 스캔 #" + last.id + " (" + fmtTime(last.started_at) + ", " + last.scope + ", 실행자 " + (last.created_by || "-") + ") 기준입니다. 대상 " + targetsCache.length + "개 중 활성화 " + targetsCache.filter(t => t.enabled).length + "개.";
+  } else {
+    scanEl.textContent = "스캔 없음";
+    scanEl.className = "value warn";
+    document.getElementById("strip-scan-sub").textContent = "첫 스캔을 실행하세요";
+  }
+  // 승인 대기: 에이전트 미실행 악용 단계 + 미검증
+  const plan = s.agent_plan, run = s.agent_run;
+  let pending = 0; const pendingItems = [];
+  if (plan) {
+    const doneIds = new Set((run ? run.results : []).map(x => x.id));
+    plan.steps.filter(st => st.requires_approval && !doneIds.has(st.id)).forEach(st => { pending++; pendingItems.push("에이전트 단계 승인 대기: " + st.name); });
+  }
+  if (!s.verify) { pending++; pendingItems.push("패치 전후 검증 미실행 — 승인 후 검증 실행"); }
+  const apEl = document.getElementById("strip-approval");
+  apEl.textContent = pending ? pending + "건 대기" : "대기 없음";
+  apEl.className = "value " + (pending ? "warn" : "good");
+  document.getElementById("strip-approval-sub").textContent = pending ? "승인 센터에서 확인" : "모든 승인 처리됨";
+  const badge = document.getElementById("nav-approval-badge");
+  badge.style.display = pending ? "" : "none";
+  badge.textContent = pending;
+  // 수집 건강: 대상 활성화 + 감사 체인(관리자만)
+  const enabledCount = targetsCache.filter(t => t.enabled).length;
+  const healthEl = document.getElementById("strip-health");
+  let healthNote = "활성 대상 " + enabledCount + "/" + targetsCache.length + "개";
+  if (currentUser && currentUser.role === "admin") {
+    const v = await apiGet("/api/audit/verify");
+    if (v) healthNote += " · 감사 체인 " + (v.ok ? "정상(" + v.checked + "건)" : "깨짐!");
+    healthEl.className = "value " + (v && v.ok ? "good" : "warn");
+  } else {
+    healthEl.className = "value good";
+  }
+  healthEl.textContent = enabledCount === targetsCache.length && targetsCache.length ? "정상" : "확인 필요";
+  document.getElementById("strip-health-sub").textContent = healthNote;
+  // 변화: 신규 케이스 목록
+  const fc = await apiGet("/api/findings?status=신규");
+  const news = fc ? fc.findings || [] : [];
+  document.getElementById("change-list").innerHTML = news.length
+    ? news.slice(0, 5).map(f => `<div class="queue-item">${sevChip(f.severity)}<span><b>${esc(f.rule)}</b> ${esc(f.title)} <span class="hint">(${esc(f.system)} · ${fmtTime(f.first_seen_at)})</span></span></div>`).join("") +
+      (news.length > 5 ? `<p class="hint">외 ${news.length - 5}건 — 발견 lifecycle 보드에서 확인</p>` : "")
+    : '<p class="desc">신규 발견이 없습니다.</p>';
+  // 다음 할 일 큐
+  const m = await apiGet("/api/findings/metrics");
+  const queue = [];
+  pendingItems.forEach(p => queue.push({sev: "높음", text: p, go: "approval"}));
+  if (m && m.sla_overdue) queue.push({sev: "심각", text: "SLA 초과 케이스 " + m.sla_overdue + "건 — 기한이 지난 미종료 발견을 처리하세요.", go: "findings"});
+  if (m) {
+    const crit = (m.open_by_severity || {})["심각"] || 0;
+    if (crit) queue.push({sev: "심각", text: "미종료 심각 발견 " + crit + "건이 있습니다.", go: "findings"});
+  }
+  if (!last) queue.push({sev: "보통", text: "아직 스캔 이력이 없습니다. 빠른 시작 2단계에서 첫 스캔을 실행하세요.", go: "scans"});
+  document.getElementById("action-queue").innerHTML = queue.length
+    ? queue.map(q => `<div class="queue-item">${sevChip(q.sev)}<span>${esc(q.text)}</span><button class="btn-ghost" style="margin-left:auto;padding:4px 10px" onclick="showView('${q.go}')">이동</button></div>`).join("")
+    : '<p class="desc">처리할 항목이 없습니다.</p>';
+  maybeShowOnboarding();
+}
+
+// --- 온보딩 (TRENDS.md 방향 6) ---
+function onboardingDone() {
+  try { return localStorage.getItem("pp-onboarded") === "1"; } catch (e) { return false; }
+}
+function dismissOnboarding() {
+  try { localStorage.setItem("pp-onboarded", "1"); } catch (e) {}
+  document.getElementById("onboarding").style.display = "none";
+}
+async function maybeShowOnboarding() {
+  const card = document.getElementById("onboarding");
+  if (onboardingDone() || !currentUser) { card.style.display = "none"; return; }
+  const step1 = targetsCache.length > 0;
+  const step2 = scansCache.length > 0;
+  let step3 = false;
+  try {
+    const s = await (await fetch("/api/state")).json();
+    step3 = !!s.verify || reportDone;
+  } catch (e) {}
+  const set = (id, stateId, done) => {
+    document.getElementById(id).classList.toggle("done", done);
+    document.getElementById(stateId).textContent = done ? "완료" : "진행 중";
+  };
+  set("ob-step1", "ob-state1", step1);
+  set("ob-step2", "ob-state2", step2);
+  set("ob-step3", "ob-state3", step3);
+  card.style.display = (step1 && step2 && step3) ? "none" : "";
+}
+async function onboardingScan() {
+  setStep("step2-status", "실행 중…", "running");
+  await call("/api/scan", {base_url: BASE});
+  showView("overview");
+}
+
+(async function init() {
+  const ok = await checkAuth();
+  if (ok) { refresh(); loadAll(); historyRefresh(); maybeShowOnboarding(); }
+  else { refresh(); }
+})();
 </script>
 </body>
 </html>
