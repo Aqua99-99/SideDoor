@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sys
 import os
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -84,6 +85,9 @@ async def lifespan(app: FastAPI):
         print("[perimeterproof] 관리자 계정이 없습니다. PERIMETERPROOF_ADMIN_USER / "
               "PERIMETERPROOF_ADMIN_PASSWORD 환경변수를 지정하고 다시 시작하세요 "
               "(또는 .env 파일을 만드세요. .env.example 참고).")
+    # H-14: 데모 대상 시드는 app/store.py의 Store._init()이 신규 DB에
+    # INSERT OR IGNORE로 자동 수행한다(COMPOSE_MODE 대응). main.py는
+    # 시드 로직을 두지 않는다.
     if not settings._SECRET_FROM_ENV:
         print("[perimeterproof] 경고: PERIMETERPROOF_SECRET_KEY가 없어 임시 키를 사용합니다. "
               "재시작하면 모든 세션이 무효화됩니다.")
@@ -98,7 +102,7 @@ async def lifespan(app: FastAPI):
     SCHEDULER.stop()
 
 
-app = FastAPI(title="SideDoor", lifespan=lifespan)
+app = FastAPI(title="SideDoor", version=settings.APP_VERSION, lifespan=lifespan)
 # 외부 엔진(Nuclei 호환 러너) 라우터 연결
 app.include_router(engines_router)
 BASE_URL = settings.BASE_URL
@@ -228,14 +232,112 @@ def _require_allowed_target(base_url: str) -> dict:
     return target
 
 
+# ---------------------------------------------------------------- H-02 로그인 속도 제한
+# 프로세스 내 메모리로 (사용자명, 클라이언트 IP)별 연속 실패 횟수를 추적한다.
+# 한계: 단일 워커 전제. dict가 프로세스 안에 있어 멀티 워커/멀티 프로세스
+# 환경에서는 워커마다 카운터가 따로 돌아 잠금이 공유되지 않는다.
+# uvicorn 단일 워커(run.sh·docker-compose 기본 구성)에서는 동작한다.
+_LOGIN_MAX_FAILURES = 5  # 연속 실패 임계값 (E2E는 틀린 비밀번호 로그인을 1회만 한다)
+try:
+    _LOGIN_LOCKOUT_SECONDS = max(
+        1, int(os.environ.get("PERIMETERPROOF_LOGIN_LOCKOUT_SECONDS", "900") or 900))
+except ValueError:
+    _LOGIN_LOCKOUT_SECONDS = 900
+_LOGIN_FAILURES: dict[tuple[str, str], dict] = {}
+
+
+def _login_failure_key(username: str, request: Request) -> tuple[str, str]:
+    ip = request.client.host if request.client else "unknown"
+    return (username, ip)
+
+
+def _check_login_lockout(key: tuple[str, str]) -> int:
+    """잠금 중이면 남은 잠금 시간(초)을, 아니면 0을 반환한다."""
+    entry = _LOGIN_FAILURES.get(key)
+    if not entry or not entry.get("locked_until"):
+        return 0
+    remaining = entry["locked_until"] - time.monotonic()
+    if remaining <= 0:
+        _LOGIN_FAILURES.pop(key, None)
+        return 0
+    return int(remaining) + 1
+
+
+def _record_login_failure(key: tuple[str, str]) -> int:
+    """연속 실패 횟수를 1 올리고 현재 횟수를 반환한다. 임계값 도달 시 잠금을 건다."""
+    entry = _LOGIN_FAILURES.setdefault(key, {"failures": 0, "locked_until": 0.0})
+    entry["failures"] += 1
+    if entry["failures"] >= _LOGIN_MAX_FAILURES:
+        entry["locked_until"] = time.monotonic() + _LOGIN_LOCKOUT_SECONDS
+    return entry["failures"]
+
+
+# ---------------------------------------------------------------- M-4 비밀번호 정책
+def _validate_new_password(new_password: str,
+                           current_password: str | None = None) -> None:
+    """새 비밀번호 정책 검증. 위반 시 400을 낸다.
+
+    규칙: 최소 12자, 최대 72바이트(bcrypt가 72바이트를 초과하면 조용히
+    자르므로 초과분은 무시돼 서로 다른 비밀번호가 같아진다),
+    대문자·소문자·숫자·특수문자 중 3종 이상 포함.
+    특수문자는 영숫자 외의 문자(하이픈 등 포함)다.
+    변경 시 현재 비밀번호와 동일하면 거부한다(current_password를 줄 때만 검사).
+    """
+    if len(new_password) < 12:
+        raise HTTPException(status_code=400,
+                            detail="새 비밀번호는 12자 이상이어야 합니다.")
+    if len(new_password.encode("utf-8")) > 72:
+        raise HTTPException(
+            status_code=400,
+            detail="새 비밀번호는 72바이트를 초과할 수 없습니다 (bcrypt 제한).")
+    has_upper = any("A" <= c <= "Z" for c in new_password)
+    has_lower = any("a" <= c <= "z" for c in new_password)
+    has_digit = any("0" <= c <= "9" for c in new_password)
+    has_special = any(not c.isalnum() for c in new_password)
+    if sum((has_upper, has_lower, has_digit, has_special)) < 3:
+        raise HTTPException(
+            status_code=400,
+            detail="새 비밀번호는 대문자·소문자·숫자·특수문자 중 3종 이상을 "
+                   "포함해야 합니다.")
+    if current_password is not None and new_password == current_password:
+        raise HTTPException(status_code=400,
+                            detail="새 비밀번호는 현재 비밀번호와 달라야 합니다.")
+
+
+# ---------------------------------------------------------------- B-01 예약 시각 정규화
+def _normalize_next_run_at(value: str) -> str:
+    """next_run_at을 UTC '+00:00' ISO 형식으로 정규화한다 (B-01).
+
+    app/store.py의 normalize_next_run_at(value: str) -> str를 호출한다
+    (다른 작업자가 store.py에 추가하는 계약 함수). 파싱 실패 시
+    ValueError를 낸다. 함수 수준 import라 store.py에 함수가 아직 없어도
+    앱 기동에는 영향이 없고, 예약 생성·수정 호출 시에만 실패한다.
+    """
+    from app.store import normalize_next_run_at
+    return normalize_next_run_at(value)
+
+
 # ---------------------------------------------------------------- 인증
 @app.post("/api/auth/login")
-def api_login(body: LoginIn, response: Response):
+def api_login(body: LoginIn, request: Request, response: Response):
     store = get_store()
+    key = _login_failure_key(body.username, request)
+    remaining = _check_login_lockout(key)
+    if remaining:
+        store.record_audit(body.username, "login_blocked",
+                           f"로그인 잠금 중 (남은 {remaining}초)")
+        raise HTTPException(status_code=429, detail="로그인 시도가 너무 많습니다. "
+                            f"{remaining}초 후에 다시 시도하세요.",
+                            headers={"Retry-After": str(remaining)})
     user = store.get_user(body.username)
     if not user or not verify_password(body.password, user["password_hash"]):
-        store.record_audit(body.username, "login_failed", "로그인 실패 (자격 증명 불일치)")
+        failures = _record_login_failure(key)
+        detail = f"로그인 실패 (자격 증명 불일치, {failures}회 연속 실패)"
+        if failures >= _LOGIN_MAX_FAILURES:
+            detail += f" — {_LOGIN_LOCKOUT_SECONDS}초간 잠금"
+        store.record_audit(body.username, "login_failed", detail)
         raise HTTPException(status_code=401, detail="사용자명 또는 비밀번호가 올바르지 않습니다.")
+    _LOGIN_FAILURES.pop(key, None)
     token = store.create_session(user["username"], settings.SESSION_TTL_HOURS)
     response.set_cookie(settings.SESSION_COOKIE, token, httponly=True,
                         samesite="lax", path="/",
@@ -267,8 +369,7 @@ def api_change_password(body: ChangePasswordIn, user: dict = Depends(get_current
     db_user = store.get_user(user["username"])
     if not db_user or not verify_password(body.current_password, db_user["password_hash"]):
         raise HTTPException(status_code=401, detail="현재 비밀번호가 올바르지 않습니다.")
-    if len(body.new_password) < 8:
-        raise HTTPException(status_code=400, detail="새 비밀번호는 8자 이상이어야 합니다.")
+    _validate_new_password(body.new_password, current_password=body.current_password)
     store.update_user(user["username"], password_hash=hash_password(body.new_password),
                       must_change_password=False)
     store.delete_user_sessions(user["username"])
@@ -285,8 +386,7 @@ def api_list_users(user: dict = Depends(require_admin)):
 def api_create_user(body: CreateUserIn, user: dict = Depends(require_admin)):
     if body.role not in ("admin", "operator", "viewer"):
         raise HTTPException(status_code=400, detail="role은 admin/operator/viewer 중 하나여야 합니다.")
-    if len(body.password) < 8:
-        raise HTTPException(status_code=400, detail="비밀번호는 8자 이상이어야 합니다.")
+    _validate_new_password(body.password)
     created = get_store().create_user(body.username, hash_password(body.password),
                                       body.role, must_change_password=True)
     if not created:
@@ -303,8 +403,8 @@ def api_update_user(username: str, body: UpdateUserIn, user: dict = Depends(requ
         raise HTTPException(status_code=404, detail="계정을 찾을 수 없습니다.")
     if body.role is not None and body.role not in ("admin", "operator", "viewer"):
         raise HTTPException(status_code=400, detail="role은 admin/operator/viewer 중 하나여야 합니다.")
-    if body.password is not None and len(body.password) < 8:
-        raise HTTPException(status_code=400, detail="비밀번호는 8자 이상이어야 합니다.")
+    if body.password is not None:
+        _validate_new_password(body.password)
     store.update_user(username,
                       password_hash=hash_password(body.password) if body.password else None,
                       role=body.role, must_change_password=body.must_change_password)
@@ -443,7 +543,7 @@ def api_create_schedule(body: ScheduleIn, user: dict = Depends(require_operator)
         raise HTTPException(status_code=404, detail="대상을 찾을 수 없습니다.")
     if body.next_run_at is not None:
         try:
-            datetime.fromisoformat(body.next_run_at)
+            body.next_run_at = _normalize_next_run_at(body.next_run_at)
         except ValueError:
             raise HTTPException(status_code=400, detail="next_run_at은 ISO 8601 형식이어야 합니다.")
     sched = store.create_schedule(body.target_name, body.frequency,
@@ -462,7 +562,7 @@ def api_update_schedule(schedule_id: int, body: SchedulePatchIn,
                             detail="frequency는 hourly/daily/weekly 중 하나여야 합니다.")
     if body.next_run_at is not None:
         try:
-            datetime.fromisoformat(body.next_run_at)
+            body.next_run_at = _normalize_next_run_at(body.next_run_at)
         except ValueError:
             raise HTTPException(status_code=400, detail="next_run_at은 ISO 8601 형식이어야 합니다.")
     sched = get_store().update_schedule(schedule_id, frequency=body.frequency,
@@ -584,7 +684,11 @@ def api_create_custom_rule(body: CustomRuleIn, user: dict = Depends(require_oper
 
 @app.delete("/api/custom-rules/{rule_id}")
 def api_delete_custom_rule(rule_id: str, user: dict = Depends(require_admin)):
-    if not delete_rule(rule_id):
+    try:
+        deleted = delete_rule(rule_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not deleted:
         raise HTTPException(status_code=404, detail="커스텀 룰을 찾을 수 없습니다.")
     _audit(user, "custom_rule_deleted", rule_id)
     return {"ok": True}
@@ -633,7 +737,9 @@ def index():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "base_url": BASE_URL, "assets": len(STATE["assets"]),
+    return {"status": "ok", "version": settings.APP_VERSION,
+            "ruleset": RULESET_VERSION, "base_url": BASE_URL,
+            "assets": len(STATE["assets"]),
             "findings": len(STATE["findings"])}
 
 

@@ -55,14 +55,15 @@ FRAMEWORK_METADATA_PATHS = {"/docs", "/openapi.json", "/redoc", "/openapi.yaml"}
 SUBDOMAIN_CANDIDATES = ["recruiter", "ods", "staff", "admin", "api", "partner", "external"]
 
 # 재귀 탐색(깊이 2)에서 디렉터리 접두사 아래에 훑을 하위 경로 단어.
-# 목업의 실제 하위 라우트(/admin/mode, /recruiter/uploads)와 겹치는 단어는
-# 넣지 않았다. 재귀는 이미 알려진 자산을 다시 세는 게 아니라 숨은 하위
-# 경로를 찾는 용도이며, 이 단어들로는 목업에서 새 200이 나오지 않는다.
+# 목업의 실제 하위 라우트(/admin/mode, /recruiter/uploads)를 찾는 것이
+# 목적이라 mode, uploads를 포함한다. 이 단어들은 워드리스트에도 있어
+# 목업에서는 깊이 1에서 먼저 발견되고, 재귀는 그 외 숨은 하위 경로를
+# 찾는 용도이다 (가짜 서버 긍정 테스트는 tests/test_discovery.py 참고).
 RECURSION_WORDS = [
     "admin", "login", "config", "backup", "status", "health",
     "api", "v1", "v2", "docs", "search", "users",
     "settings", "dashboard", "internal", "debug", "test", "public",
-    "data", "files",
+    "data", "files", "mode", "uploads",
 ]
 
 # 재귀 깊이 상한. 1단계=워드리스트 열거, 2단계=접두사 아래 한 번 더 훑기.
@@ -139,7 +140,8 @@ def discover(base_url: str, timeout: float = 5.0) -> list[dict]:
     base = validate_base_url(base_url)
     assets: dict[str, dict] = {}
     visited: set[str] = set()
-    with httpx.Client(timeout=timeout, follow_redirects=True, trust_env=False) as client:
+    # follow_redirects=False (H-06): 리다이렉트를 추종하지 않는다.
+    with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False) as client:
         # 0) soft-404 보정 — 발견 전에 기준 응답을 잡는다.
         baseline = _calibrate_soft404(client, base)
 

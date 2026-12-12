@@ -88,20 +88,36 @@ def set_mode(patched: bool) -> bool:
 
 # 패턴 단위 테스트용 합성 샘플 (실제 비밀정보 아님).
 # AKIA 샘플은 AWS 문서 예시 키(AKIAIOSFODNN7EXAMPLE)이다. 실제 키가 아니다.
+# clean 샘플은 실제 JS에 가깝게 강화했다: password 입력 필드, getToken,
+# csrf_token 같은 식별자가 있어도 "키워드 + 할당 + 따옴표 값" 형태가
+# 아니면 미매치여야 한다 (H-04 오탐 방지).
 PATTERN_SAMPLES: dict[str, tuple[str, str]] = {
     "api_key": ('const API_KEY = "SYNTHETIC-KEY-2026";',
-                'const apiUrl = "https://example.local";'),
+                'const apiUrl = "https://example.local/api"; fetch(apiUrl);'),
     "secret": ('const CLIENT_SECRET = "SYNTHETIC-SECRET-2026";',
-               'the report describes the incident'),
+               'const note = "the secret is to keep it simple";'),
     "token": ('const SLACK_TOKEN = "xoxb-SYNTHETIC-2026";',
-              'CSRF protection is enabled'),
+              'function getToken() { return sessionStorage.getItem("csrf_token"); } '
+              'const csrf_token = getToken();'),
     "password": ('const DB_PASSWORD = "SYNTHETIC-PASS-2026";',
-                 'the user passed the check'),
+                 '<input type="password" name="password" '
+                 'placeholder="Enter your password">'),
     "private_key": ("-----BEGIN RSA PRIVATE KEY-----\nSYNTHETIC-KEY-MATERIAL-NOT-REAL",
                     "-----BEGIN PUBLIC KEY-----\nSYNTHETIC-PUBLIC-MATERIAL"),
     "aws_access_key": ("AKIAIOSFODNN7EXAMPLE", "AKIA123"),
     "slack_token": ("xoxb-SYNTHETIC-2026", "xoxo-hugs"),
 }
+
+# 현실적인 로그인 JS 전체 샘플: 입력 필드·getToken·csrf_token·apiUrl이
+# 있어도 비밀정보 할당 형태가 없으므로 어떤 패턴도 매치하면 안 된다.
+REALISTIC_CLEAN_JS = (
+    'function getToken() { return sessionStorage.getItem("csrf_token"); }\n'
+    'const csrf_token = getToken();\n'
+    'const passwordField = document.querySelector(\'input[type="password"]\');\n'
+    '<input type="password" name="password" placeholder="Enter your password">\n'
+    'const apiUrl = "https://example.local/api";\n'
+    '// the secret is to keep the login simple\n'
+)
 
 
 def main() -> int:
@@ -164,9 +180,9 @@ def main() -> int:
                     findings.get("PP-01", {}).get("vulnerable") is True,
                     f"PP-01={findings.get('PP-01', {}).get('vulnerable')}")
         scored = {f["rule"]: f for f in score_all(run_checks(MOCK))}
-        ok &= check("PP-11 위험도 산정: score 60 / 보통 밴드",
+        ok &= check("PP-11 위험도 산정: score 60 / 높음 밴드 (밴드는 심각도 라벨에서 파생)",
                     scored.get("PP-11", {}).get("score") == 60
-                    and scored.get("PP-11", {}).get("band") == "보통",
+                    and scored.get("PP-11", {}).get("band") == "높음",
                     f"score={scored.get('PP-11', {}).get('score')}, "
                     f"band={scored.get('PP-11', {}).get('band')}")
 
@@ -205,6 +221,9 @@ def main() -> int:
         ok &= check("패턴: 깨끗한 일반 텍스트 전체 미매치",
                     find_secret_patterns("hello world, this is a normal config file") == [],
                     str(find_secret_patterns("hello world, this is a normal config file")))
+        ok &= check("패턴: 현실적인 JS(입력 필드·getToken·csrf_token) 전체 미매치",
+                    find_secret_patterns(REALISTIC_CLEAN_JS) == [],
+                    str(find_secret_patterns(REALISTIC_CLEAN_JS)))
     finally:
         mock.terminate()
         try:

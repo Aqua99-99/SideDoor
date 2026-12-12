@@ -15,7 +15,10 @@
   (scanner.config.validate_base_url).
 - 결과는 PP 룰과 같은 finding dict 형식이지만, rule은 NU-<id>이고
   detail에 외부 엔진(호환 러너) 결과임을 명시한다. PP 룰셋
-  (PP-01~PP-10)에는 영향을 주지 않는다.
+  (PP-01~PP-11)에는 영향을 주지 않는다.
+- {{변수}} 보간을 지원하지 않는다. path에 {{를 포함한 템플릿은
+  로드 단계에서 거부하고, 거부 사유는 load_templates_with_rejected()
+  와 /api/engines/nuclei/status의 rejected 목록으로 노출한다 (N2).
 """
 from __future__ import annotations
 
@@ -129,6 +132,12 @@ def validate_template(data: dict) -> dict:
             p = str(p).strip()
             if not p.startswith("/") or ".." in p:
                 raise ValueError("http.path는 / 로 시작하는 상대 경로여야 합니다.")
+            if "{{" in p or "}}" in p:
+                # N2: {{변수}} 보간을 지원하지 않으므로, 보간 없이 문자 그대로의
+                # 중괄호 URL을 요청해 미탐지되는 일을 막으려고 로드 단계에서 거부한다.
+                raise ValueError(
+                    "템플릿 " + template_id + ": http.path에 {{변수}} 보간이 포함돼 있다 — "
+                    "이 러너는 변수 보간을 지원하지 않으므로 로드 거부한다.")
             clean_paths.append(p)
         if not clean_paths:
             raise ValueError("http.path가 하나 이상 필요합니다.")
@@ -155,25 +164,40 @@ def validate_template(data: dict) -> dict:
     }
 
 
-def load_templates(templates_dir: Path | None = None) -> list[dict]:
-    """rules/nuclei/*.yaml을 읽어 검증된 템플릿 목록을 반환한다.
+def load_templates_with_rejected(templates_dir: Path | None = None) -> tuple[list[dict], list[dict]]:
+    """rules/nuclei/*.yaml을 읽어 (검증된 템플릿, 거부된 템플릿) 목록을 반환한다.
 
-    깨진 파일·거부된 템플릿(POST 등)은 건너뛰고 기록한다.
+    거부된 템플릿은 {"file": 파일명, "reason": 거부 사유} 형태이며,
+    /api/engines/nuclei/status 응답의 rejected 목록으로 노출한다 (N2).
+    깨진 파일·거부된 템플릿(POST, {{변수}} 등)은 건너뛰고 기록한다.
     """
     directory = Path(templates_dir) if templates_dir else TEMPLATES_DIR
     if not directory.exists():
-        return []
+        return [], []
     templates = []
+    rejected = []
     for path in sorted(directory.glob("*.y*ml")):
         try:
             data = yaml.safe_load(path.read_text(encoding="utf-8"))
         except Exception as e:  # noqa: BLE001 — 깨진 파일은 건너뛰고 기록한다
             print(f"[perimeterproof] Nuclei 템플릿 로드 실패 {path.name}: {e}", flush=True)
+            rejected.append({"file": path.name, "reason": f"YAML 파싱 실패: {e}"})
             continue
         try:
             templates.append(validate_template(data))
         except ValueError as e:
             print(f"[perimeterproof] Nuclei 템플릿 검증 실패 {path.name}: {e}", flush=True)
+            rejected.append({"file": path.name, "reason": str(e)})
+    return templates, rejected
+
+
+def load_templates(templates_dir: Path | None = None) -> list[dict]:
+    """rules/nuclei/*.yaml을 읽어 검증된 템플릿 목록을 반환한다.
+
+    깨진 파일·거부된 템플릿(POST, {{변수}} 등)은 건너뛰고 기록한다.
+    거부 사유까지 필요하면 load_templates_with_rejected()를 쓴다.
+    """
+    templates, _ = load_templates_with_rejected(templates_dir)
     return templates
 
 
@@ -219,7 +243,8 @@ def run_nuclei_templates(base_url: str, templates: list[dict] | None = None,
     base = validate_base_url(base_url)
     templates = templates if templates is not None else load_templates()
     findings: list[dict] = []
-    with httpx.Client(timeout=timeout, follow_redirects=True, trust_env=False) as client:
+    # follow_redirects=False (H-06): 리다이렉트를 추종하지 않는다.
+    with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False) as client:
         for template in templates:
             rule = f"NU-{template['id']}"
             detail = (f"Nuclei 템플릿 {template['id']} 탐지. "

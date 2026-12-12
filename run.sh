@@ -28,6 +28,8 @@ if [ "$1" = "compose" ]; then
   echo "발표 환경에서 Docker가 있으면 'docker compose up --build'로 같은 구성을 띄울 수 있습니다."
 fi
 echo "목업(대출모집인): http://127.0.0.1:8001/health"
+# 데모 대상 3종 자동 시드 (app/store.py _init의 DEFAULT_TARGETS).
+# Compose 모드에서는 시드 URL이 서비스 이름으로 바뀐다.
 echo "내부 서비스:       http://127.0.0.1:8002/health"
 echo "목업(ODS):         http://127.0.0.1:8003/health"
 echo "목업(외주 파트너): http://127.0.0.1:8004/health"

@@ -1,12 +1,12 @@
 """YAML 커스텀 룰 템플릿 (B단계, TRENDS.md P1 — Nuclei식 선언형 룰).
 
-- PP-01~PP-10은 건드리지 않는다. 커스텀 룰은 탐지 단계에만 쓰고,
+- PP-01~PP-11은 건드리지 않는다. 커스텀 룰은 탐지 단계에만 쓰고,
   실제 재현·검증은 기존 사람 승인 게이트를 유지한다.
 - 룰 하나 = YAML 파일 하나 (rules/custom/CU-*.yaml).
   요청은 GET만 허용하고, 대상은 로컬 목업으로만 제한한다.
 - 판정: match 조건(상태 코드·본문 포함·정규식)이 맞으면 취약.
 - 스캔 API와는 분리된 전용 엔드포인트(/api/custom-rules/*)로 실행한다.
-  기본 스캔 결과(PP-01~PP-10 전종 10건)에는 영향을 주지 않는다.
+  기본 스캔 결과(PP-01~PP-11 전종 11건)에는 영향을 주지 않는다.
 """
 from __future__ import annotations
 
@@ -107,7 +107,15 @@ def save_rule(rule_id: str, yaml_text: str) -> dict:
 
 
 def delete_rule(rule_id: str) -> bool:
-    path = RULES_DIR / f"{rule_id}.yaml"
+    # M-6: ID 형식을 먼저 검증하고, 삭제 전에 resolve() 결과가
+    # RULES_DIR 안에 있는지 확인한다. "../nuclei/<템플릿>" 같은 경로
+    # 순회로 rules/custom 밖의 YAML을 지우지 못하게 한다.
+    if not ID_RE.match(rule_id):
+        raise ValueError("id는 CU-01 같은 형식이어야 합니다.")
+    rules_dir = RULES_DIR.resolve()
+    path = (RULES_DIR / f"{rule_id}.yaml").resolve()
+    if path.parent != rules_dir:
+        raise ValueError("룰 파일이 rules/custom 디렉터리 안에 있어야 합니다.")
     if not path.exists():
         return False
     path.unlink()
@@ -123,7 +131,8 @@ def run_custom_rules(base_url: str, rules: list[dict] | None = None,
     base = validate_base_url(base_url)
     rules = rules if rules is not None else load_rules()
     findings: list[dict] = []
-    with httpx.Client(timeout=timeout, follow_redirects=True, trust_env=False) as client:
+    # follow_redirects=False (H-06): 리다이렉트를 추종하지 않는다.
+    with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False) as client:
         for rule in rules:
             req = rule["request"]
             match = rule["match"]

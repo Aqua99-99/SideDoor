@@ -887,7 +887,7 @@ function toggleTheme() {
   applyTheme(t);
 })();
 
-function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;"); }
 function fmtTime(iso) { if (!iso) return "-"; try { return iso.slice(0, 19).replace("T", " "); } catch (e) { return iso; } }
 
 const STEP_FOR_PATH = {
@@ -950,7 +950,7 @@ function renderAssets() {
     ? `미등재 자산 <b class="vuln">${unreg}건</b> / 전체 ${allAssets.length}건 — 미등재 자산은 등록 대상 목록에 없어 점검 대상에서 빠질 수 있는 자산입니다.`
     : "";
   document.getElementById("assets").innerHTML = "<tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th><th>등재</th></tr>" +
-    list.map(a => `<tr><td class="mono">${a.asset}</td><td>${a.kind}</td><td>${a.method}</td><td><span class="http ${httpClass(a.status)}">${a.status}</span></td><td>${a.registered === false ? '<span class="chip chip-vuln">미등재</span>' : (a.registered === true ? '<span class="chip chip-ok">등재</span>' : "-")}</td></tr>`).join("");
+    list.map(a => `<tr><td class="mono">${esc(a.asset)}</td><td>${esc(a.kind)}</td><td>${esc(a.method)}</td><td><span class="http ${httpClass(a.status)}">${esc(a.status)}</span></td><td>${a.registered === false ? '<span class="chip chip-vuln">미등재</span>' : (a.registered === true ? '<span class="chip chip-ok">등재</span>' : "-")}</td></tr>`).join("");
 }
 function renderSevDist(findings) {
   const order = ["심각", "높음", "보통", "낮음"];
@@ -993,8 +993,8 @@ function renderFindings(findings) {
       const guide = g
         ? `<div style="font-size:0.85rem"><b>원인:</b> ${esc(g.cause)}<br><b>조치:</b><ol style="margin:4px 0 4px 18px;padding:0">${g.fix.map(s => `<li>${esc(s)}</li>`).join("")}</ol><pre style="max-height:120px">${esc(g.code)}</pre><b>검증:</b> ${esc(g.verify)}<br><span style="color:var(--muted)">${esc(g.ref)}</span></div>`
         : "조치 가이드를 불러오는 중입니다.";
-      return `<tr class="sev-rail-${{"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low"}"><td class="mono">${f.rule}</td><td>${f.title}</td><td>${sevChip(f.severity)}</td><td><span class="scorebar"><span class="bar"><i style="width:${f.score}%;background:${sevColor(f.severity)}"></i></span><span class="num">${f.score}</span></span></td><td class="${f.vulnerable ? "vuln" : "ok"}"><span class="chip ${f.vulnerable ? "chip-vuln" : "chip-ok"}">${f.status}</span></td><td>${f.evidence}</td><td><button class="btn-ghost" style="padding:4px 10px" onclick="toggleRemediation('${f.rule}', this)">조치 보기</button></td></tr>` +
-        `<tr id="rem-${f.rule}" style="display:none"><td colspan="7">${guide}</td></tr>`;
+      return `<tr class="sev-rail-${{"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low"}"><td class="mono">${esc(f.rule)}</td><td>${esc(f.title)}</td><td>${sevChip(f.severity)}</td><td><span class="scorebar"><span class="bar"><i style="width:${f.score}%;background:${sevColor(f.severity)}"></i></span><span class="num">${f.score}</span></span></td><td class="${f.vulnerable ? "vuln" : "ok"}"><span class="chip ${f.vulnerable ? "chip-vuln" : "chip-ok"}">${esc(f.status)}</span></td><td>${esc(f.evidence)}</td><td><button class="btn-ghost" style="padding:4px 10px" onclick="toggleRemediation('${esc(f.rule)}', this)">조치 보기</button></td></tr>` +
+        `<tr id="rem-${esc(f.rule)}" style="display:none"><td colspan="7">${guide}</td></tr>`;
     }).join("");
   if (!remediationData) loadRemediation().then(() => renderFindings(currentFindings));
 }
@@ -1011,7 +1011,7 @@ function renderHistory(h) {
     ? `이전 실행 대비 — 신규 <b class="vuln">${d.new_count}건</b> · 해결 <b class="ok">${d.fixed_count}건</b> · 지속 ${d.persisted_count}건 (이전 ${d.before_vuln}건 → 이번 ${d.after_vuln}건)`
     : "비교할 이전 스냅샷이 아직 없습니다. 점검을 두 번 이상 실행하면 추세가 표시됩니다.";
   document.getElementById("history").innerHTML = "<tr><th>시간</th><th>범위</th><th>자산</th><th>취약</th></tr>" +
-    (h.snapshots || []).map(s => `<tr><td class="mono">${s.timestamp.slice(0, 19).replace("T", " ")}</td><td>${s.scope}</td><td>${s.assets_count}</td><td>${s.vuln_count}</td></tr>`).join("");
+    (h.snapshots || []).map(s => `<tr><td class="mono">${esc(s.timestamp.slice(0, 19).replace("T", " "))}</td><td>${esc(s.scope)}</td><td>${s.assets_count}</td><td>${s.vuln_count}</td></tr>`).join("");
 }
 
 async function call(path, body) {
@@ -1060,8 +1060,8 @@ function renderAttackGraph(plan, runById) {
     if (!st) note = "현재 계획에 없음";
     const name = st ? st.name : APG_LABEL[id];
     const attack = st ? (st.attack || ATTACK_BY_STEP[id] || "-") : (ATTACK_BY_STEP[id] || "-");
-    return `<div class="apg-node ${cls}" data-step="${id}"><div class="apg-name">${name}</div>` +
-      `<div class="apg-attack">${attack}</div><span class="apg-status">${label}</span>` +
+    return `<div class="apg-node ${cls}" data-step="${id}"><div class="apg-name">${esc(name)}</div>` +
+      `<div class="apg-attack">${esc(attack)}</div><span class="apg-status">${label}</span>` +
       (note ? `<div class="apg-note">${note}</div>` : "") + `</div>`;
   }).join("");
 }
@@ -1121,7 +1121,7 @@ async function refresh() {
     document.getElementById("agent").innerHTML = "<tr><th>단계</th><th>ATT&CK</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr>" +
       plan.steps.map(st => {
         const rr = runById[st.id];
-        return `<tr><td>${st.name}</td><td>${st.attack || ATTACK_BY_STEP[st.id] || "-"}</td><td>${st.reasoning}</td><td>${st.requires_approval ? "필요" : "불필요"}</td><td>${rr ? rr.status : "대기"}</td><td>${rr ? rr.evidence : "-"}</td></tr>`;
+        return `<tr><td>${esc(st.name)}</td><td>${esc(st.attack || ATTACK_BY_STEP[st.id] || "-")}</td><td>${esc(st.reasoning)}</td><td>${st.requires_approval ? "필요" : "불필요"}</td><td>${rr ? esc(rr.status) : "대기"}</td><td>${rr ? esc(rr.evidence) : "-"}</td></tr>`;
       }).join("");
     renderAttackGraph(plan, runById);
   }
@@ -1329,7 +1329,7 @@ async function loadFindingsBoard() {
       const opts = [f.status].concat(TRANSITIONS[f.status] || []);
       return `<tr class="sev-rail-${{"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low"}">` +
         `<td class="mono">${esc(f.rule)}</td><td>${esc(f.system)}</td><td>${esc(f.title)}</td><td>${sevChip(f.severity)}</td>` +
-        `<td>${canOp ? `<select onchange="patchFinding(${f.id}, {status: this.value})">${opts.map(o => `<option ${o === f.status ? "selected" : ""}>${o}</option>`).join("")}</select>` : esc(f.status)}</td>` +
+        `<td>${canOp ? `<select onchange="patchFinding(${f.id}, {status: this.value})">${opts.map(o => `<option ${o === f.status ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>` : esc(f.status)}</td>` +
         `<td>${canOp ? `<input type="text" size="8" value="${esc(f.assignee || "")}" placeholder="담당자" onchange="patchFinding(${f.id}, {assignee: this.value})">` : esc(f.assignee || "-")}</td>` +
         `<td class="mono" ${overdue ? 'style="color:var(--red);font-weight:700"' : ""}>${fmtTime(f.sla_due)}${overdue ? " (초과)" : ""}</td>` +
         `<td>${f.mttr_hours == null ? "-" : Math.round(f.mttr_hours * 10) / 10 + "h"}</td></tr>`;

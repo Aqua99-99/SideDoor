@@ -60,9 +60,14 @@ class Scheduler:
         sid = sched["id"]
         target = self.store.get_target(sched["target_name"])
         if not target:
-            self.store.mark_schedule_run(sid)
+            # A-04: 대상이 없으면 next_run_at을 미루지 않고 예약을 비활성화한다.
+            # (대상을 지울 때 예약도 함께 지우므로 이 분기는 직접 DB를 건드린
+            # 경우 등의 안전망이다. 비활성화하면 매 tick "건너뜀" 감사가
+            # 영원히 쌓이지 않는다.)
+            self.store.update_schedule(sid, enabled=False)
             self.store.record_audit("scheduler", "schedule_skipped",
-                                    f"예약 {sid}: 대상 '{sched['target_name']}' 없음")
+                                    f"예약 {sid}: 대상 '{sched['target_name']}' 없음"
+                                    " — 예약 비활성화")
             return {"schedule_id": sid, "status": "skipped", "reason": "대상 없음"}
         if not target.get("enabled"):
             self.store.mark_schedule_run(sid)

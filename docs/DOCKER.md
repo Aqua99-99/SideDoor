@@ -36,7 +36,7 @@
 발표 당일, 발표용 노트북·서버에서 순서대로 확인한다.
 
 ```bash
-cd perimeterproof
+cd SideDoor
 # 1) Docker / Compose 확인
 docker --version && docker compose version
 # 2) 비밀키·관리자 계정 지정 (없으면 임시 키로 뜨고 계정이 안 만들어진다)
@@ -47,9 +47,9 @@ docker compose up --build -d
 docker compose ps
 #    dashboard(8000), recruiter(8001), ods(8003), partner(8004), internal(8002)
 # 5) 네트워크 분리 확인
-docker network inspect perimeterproof_edge     # dashboard, recruiter, ods, partner
-docker network inspect perimeterproof_internal # internal, recruiter, ods, partner (dashboard 없음)
-docker network inspect perimeterproof_internal | grep -i internal  # "internal": true
+docker network inspect sidedoor_edge     # dashboard, recruiter, ods, partner
+docker network inspect sidedoor_internal # internal, recruiter, ods, partner (dashboard 없음)
+docker network inspect sidedoor_internal | grep -i internal  # "internal": true
 # 6) 대시보드 접속 + 로그인 (초기 비밀번호 변경 화면이 뜨는지 확인)
 curl -s http://127.0.0.1:8000/api/health
 # 7) 대시보드에서 발견 → 점검 → 검증 → 보고서 흐름 확인

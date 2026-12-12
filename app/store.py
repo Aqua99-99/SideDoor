@@ -17,8 +17,14 @@ import hashlib
 import json
 import secrets
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+# H-14: Compose 모드에서는 시드 대상 URL에 서비스 이름을 쓴다.
+# scanner/config.py는 app/settings만 import하므로 순환 참조가 없다
+# (app/settings는 표준 라이브러리만 import한다).
+from scanner.config import COMPOSE_MODE
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -147,9 +153,43 @@ DEFAULT_TARGETS = [
     ("partner", "http://127.0.0.1:8004", "partner"),
 ]
 
+# H-14: Compose 모드 시드 대상 URL (서비스 이름). 로컬 모드는 127.0.0.1 유지.
+COMPOSE_TARGETS = [
+    ("recruiter", "http://recruiter:8001", "recruiter"),
+    ("ods", "http://ods:8003", "ods"),
+    ("partner", "http://partner:8004", "partner"),
+]
+
+# H-09: 감사 체인 체크포인트 settings 키. 값은 JSON {"count": N, "last_hash": ...}.
+AUDIT_CHECKPOINT_KEY = "audit_checkpoint"
+
+# A-06: 스키마 버전 (PRAGMA user_version). 신규 DB는 1로 만든다.
+SCHEMA_VERSION = 1
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def normalize_next_run_at(value: str) -> str:
+    """next_run_at을 UTC '+00:00' ISO 8601 형식으로 정규화한다.
+
+    B-01 계약 함수: 'Z' 접미사, '+09:00' 같은 오프셋, 타임존 없는 naive
+    표기(UTC로 간주)를 모두 받아들인다. 파싱에 실패하면 ValueError를 낸다.
+    app/main.py의 예약 생성·수정 핸들러에서 저장 전에 호출한다.
+    """
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"next_run_at 형식이 아닙니다: {value!r}")
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        raise ValueError(f"next_run_at 형식이 아닙니다: {value!r}") from None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
 
 
 # B단계: SLA 기본 기한 (TRENDS.md 1.2(2) 인용 가이드 — 한국 금융권 권고값은 미확인)
@@ -187,6 +227,8 @@ class Store:
     def __init__(self, db_path: str | Path):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        # H-08: 감사 기록 직렬화 락. record_audit() 전체를 한 스레드씩 수행한다.
+        self._audit_lock = threading.Lock()
         self._init()
 
     def _connect(self) -> sqlite3.Connection:
@@ -198,7 +240,10 @@ class Store:
     def _init(self) -> None:
         with self._connect() as conn:
             conn.executescript(SCHEMA)
-            for name, url, system in DEFAULT_TARGETS:
+            # H-14: 시드는 이미 있었다(INSERT OR IGNORE). Compose 모드에서는
+            # 서비스 이름 URL을, 로컬 모드에서는 127.0.0.1 URL을 심는다.
+            seed_targets = COMPOSE_TARGETS if COMPOSE_MODE else DEFAULT_TARGETS
+            for name, url, system in seed_targets:
                 conn.execute(
                     "INSERT OR IGNORE INTO targets (name, base_url, system, created_at, updated_at)"
                     " VALUES (?, ?, ?, ?, ?)",
@@ -207,7 +252,21 @@ class Store:
             self._migrate(conn)
 
     def _migrate(self, conn: sqlite3.Connection) -> None:
-        """기존 DB에 B단계 컬럼이 없으면 추가하고, 해시 없는 감사 행을 체인으로 채운다."""
+        """A-06: PRAGMA user_version 기반 버전별 마이그레이션.
+
+        _init()의 `with conn:` 블록 안에서 실행되므로 마이그레이션 전체가
+        하나의 트랜잭션으로 커밋/롤백된다. 버전이 스키마 버전보다 높은
+        DB(미래 버전)는 건드리지 않는다.
+        """
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        if version < 1:
+            self._migrate_to_v1(conn)
+        if version < SCHEMA_VERSION:
+            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+    def _migrate_to_v1(self, conn: sqlite3.Connection) -> None:
+        """v1 마이그레이션: 기존 DB에 B단계 컬럼이 없으면 추가하고,
+        해시 없는 감사 행을 체인으로 채운다."""
         cols = _table_columns(conn, "targets")
         for col, ddl in (
             ("owner", "ALTER TABLE targets ADD COLUMN owner TEXT NOT NULL DEFAULT ''"),
@@ -429,7 +488,10 @@ class Store:
         return self.update_target(name, last_verified_at=_now())
 
     def delete_target(self, name: str) -> bool:
+        # A-04: 대상 삭제 시 해당 대상의 예약도 함께 삭제한다.
+        # 두지 않으면 고아 예약이 남아 스케줄러가 매 tick "건너뜀" 감사를 쌓는다.
         with self._connect() as conn:
+            conn.execute("DELETE FROM schedules WHERE target_name = ?", (name,))
             cur = conn.execute("DELETE FROM targets WHERE name = ?", (name,))
             return cur.rowcount > 0
 
@@ -490,14 +552,29 @@ class Store:
     def record_audit(self, username: str, action: str, detail: str = "") -> None:
         now = _now()
         detail = detail[:1000]
-        with self._connect() as conn:
-            last = conn.execute("SELECT entry_hash FROM audit_log"
-                                " WHERE entry_hash != '' ORDER BY id DESC LIMIT 1").fetchone()
-            prev = last[0] if last else GENESIS_HASH
-            h = _audit_entry_hash(prev, username or "", action, detail, now)
-            conn.execute("INSERT INTO audit_log (username, action, detail, prev_hash,"
-                         " entry_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                         (username or "", action, detail, prev, h, now))
+        # H-08: 락 + BEGIN IMMEDIATE. 마지막 해시 SELECT → INSERT →
+        # 체크포인트 갱신을 하나의 쓰기 트랜잭션으로 묶어 동시 쓰기 시
+        # 체인 분기를 막는다.
+        with self._audit_lock:
+            with self._connect() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                last = conn.execute("SELECT entry_hash FROM audit_log"
+                                    " WHERE entry_hash != '' ORDER BY id DESC LIMIT 1").fetchone()
+                prev = last[0] if last else GENESIS_HASH
+                h = _audit_entry_hash(prev, username or "", action, detail, now)
+                conn.execute("INSERT INTO audit_log (username, action, detail, prev_hash,"
+                             " entry_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                             (username or "", action, detail, prev, h, now))
+                # H-09: 같은 트랜잭션 안에서 체크포인트(행 수·마지막 해시) 갱신.
+                count = conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0]
+                conn.execute(
+                    "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)"
+                    " ON CONFLICT(key) DO UPDATE SET value=excluded.value,"
+                    " updated_at=excluded.updated_at",
+                    (AUDIT_CHECKPOINT_KEY,
+                     json.dumps({"count": count, "last_hash": h}, ensure_ascii=False),
+                     now),
+                )
 
     def list_audit(self, limit: int = 50) -> list[dict]:
         with self._connect() as conn:
@@ -506,11 +583,26 @@ class Store:
             return [dict(r) for r in rows]
 
     def verify_audit_chain(self) -> dict:
-        """감사 로그 해시 체인을 처음부터 다시 계산해 위변조를 검증한다."""
+        """감사 로그 해시 체인을 처음부터 다시 계산해 위변조를 검증한다.
+
+        H-09: 체인 재계산에 더해 settings 체크포인트(행 수·마지막 해시)와
+        대조해 꼬리 삭제도 검출한다. 행 수가 체크포인트보다 줄었거나
+        마지막 해시가 다르면 ok=False + reason을 반환한다.
+        체크포인트가 없는 구버전 DB에서는 체인만 검증하고
+        checkpoint=None을 반환한다(다음 record_audit부터 체크포인트가 생긴다).
+        """
         with self._connect() as conn:
             rows = conn.execute(
                 "SELECT id, username, action, detail, prev_hash, entry_hash, created_at"
                 " FROM audit_log ORDER BY id").fetchall()
+            cp_row = conn.execute("SELECT value FROM settings WHERE key = ?",
+                                  (AUDIT_CHECKPOINT_KEY,)).fetchone()
+        checkpoint = None
+        if cp_row:
+            try:
+                checkpoint = json.loads(cp_row[0])
+            except (ValueError, TypeError):
+                checkpoint = None
         prev = GENESIS_HASH
         checked = 0
         for r in rows:
@@ -518,10 +610,27 @@ class Store:
                                          r["detail"], r["created_at"])
             if r["prev_hash"] != prev or r["entry_hash"] != expected:
                 return {"ok": False, "checked": checked, "total": len(rows),
-                        "broken_id": r["id"]}
+                        "broken_id": r["id"],
+                        "reason": f"감사 체인 불일치 (id={r['id']})",
+                        "checkpoint": checkpoint}
             prev = r["entry_hash"]
             checked += 1
-        return {"ok": True, "checked": checked, "total": len(rows), "broken_id": None}
+        if checkpoint is not None:
+            cp_count = checkpoint.get("count", 0)
+            if len(rows) < cp_count:
+                return {"ok": False, "checked": checked, "total": len(rows),
+                        "broken_id": None,
+                        "reason": f"감사 행 수 감소: 체크포인트 {cp_count}건 → 현재 {len(rows)}건"
+                                  " (꼬리 삭제 의심)",
+                        "checkpoint": checkpoint}
+            last_hash = rows[-1]["entry_hash"] if rows else GENESIS_HASH
+            if last_hash != checkpoint.get("last_hash"):
+                return {"ok": False, "checked": checked, "total": len(rows),
+                        "broken_id": None,
+                        "reason": "마지막 감사 해시가 체크포인트와 다름 (꼬리 삭제·변조 의심)",
+                        "checkpoint": checkpoint}
+        return {"ok": True, "checked": checked, "total": len(rows),
+                "broken_id": None, "reason": None, "checkpoint": checkpoint}
 
     # --- 설정 (B단계: 웹훅 URL + 이메일 설정 항목만) ---
     SETTING_KEYS = ("webhook_url", "email_enabled", "smtp_host", "smtp_port",
@@ -630,14 +739,26 @@ class Store:
         return self.get_schedule(schedule_id)
 
     def due_schedules(self) -> list[dict]:
-        """실행 시각이 지난 활성화 예약 목록 (스케줄러가 주기적으로 본다)."""
-        now = datetime.now(timezone.utc).isoformat()
+        """실행 시각이 지난 활성화 예약 목록 (스케줄러가 주기적으로 본다).
+
+        B-01: next_run_at은 'Z'·오프셋·naive 등 여러 표기로 저장될 수 있어
+        문자열 비교가 아니라 normalize_next_run_at()으로 파싱한 UTC 시각으로
+        비교한다. 파싱이 안 되는 행은 due에서 제외한다.
+        """
+        now = datetime.now(timezone.utc)
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM schedules WHERE enabled = 1 AND next_run_at <= ?"
-                " ORDER BY next_run_at",
-                (now,)).fetchall()
-            return [dict(r) for r in rows]
+                "SELECT * FROM schedules WHERE enabled = 1").fetchall()
+        parsed: list[tuple[datetime, dict]] = []
+        for r in rows:
+            try:
+                run_dt = datetime.fromisoformat(normalize_next_run_at(r["next_run_at"]))
+            except ValueError:
+                continue
+            if run_dt <= now:
+                parsed.append((run_dt, dict(r)))
+        parsed.sort(key=lambda p: p[0])
+        return [d for _, d in parsed]
 
     # --- 웹훅 발송 기록 (B단계) ---
     def record_webhook(self, event: str, url: str, status_code: int, success: bool,
@@ -707,10 +828,26 @@ class Store:
                 row = conn.execute("SELECT * FROM finding_cases WHERE id = ?",
                                    (cur.lastrowid,)).fetchone()
                 return dict(row)
+            # A-11: 재오픈(종료/재스캔 검증 → 신규) 시 sla_due를 현재 심각도
+            # 기준으로 다시 계산하고 resolved_at·mttr_hours를 비운다.
+            # 심각도가 바뀌어도 sla_due를 다시 계산한다.
+            # resolved_at은 NOT NULL 컬럼이라 ''(미종료 표기)로 비운다.
+            old_status = row["status"]
+            old_severity = row["severity"]
+            reopened = old_status in ("종료", "재스캔 검증") and status == "신규"
+            severity_changed = severity != old_severity
+            sets = ["status = ?", "title = ?", "severity = ?",
+                    "last_scan_id = ?", "updated_at = ?"]
+            params: list = [status, title, severity, scan_id, now]
+            if reopened or severity_changed:
+                sets.append("sla_due = ?")
+                params.append(sla_due)
+            if reopened:
+                sets.append("resolved_at = ''")
+                sets.append("mttr_hours = NULL")
             conn.execute(
-                "UPDATE finding_cases SET status = ?, title = ?, severity = ?,"
-                " last_scan_id = ?, updated_at = ? WHERE id = ?",
-                (status, title, severity, scan_id, now, row["id"]),
+                f"UPDATE finding_cases SET {', '.join(sets)} WHERE id = ?",
+                (*params, row["id"]),
             )
             row = conn.execute("SELECT * FROM finding_cases WHERE id = ?",
                                (row["id"],)).fetchone()

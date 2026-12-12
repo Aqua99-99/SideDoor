@@ -38,7 +38,7 @@ def notify_critical_findings(store: Store, scan_id: int, base_url: str,
         return {"skipped": True, "reason": str(e)}
     payload = {
         "event": "critical_findings",
-        "tool": "PerimeterProof",
+        "tool": "SideDoor",
         "scan_id": scan_id,
         "base_url": base_url,
         "generated_at": datetime.now(timezone.utc).isoformat(),

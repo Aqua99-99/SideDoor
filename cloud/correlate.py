@@ -79,9 +79,9 @@ def correlate(findings: list[dict], events: list[dict],
         if "MaliciousIPCaller" in gtype:
             add("PP-10", system, f"GuardDuty {g['id']}",
                 "외부 악성 IP의 관리자 접근 시도 — 관리 경로 노출과 일치")
-        if "RootCredentialUsage" in gtype:
-            add("PP-04", system, f"GuardDuty {g['id']}",
-                "외부 IP 업로드 발생 — 업로드 검증 누락과 일치")
+        # RootCredentialUsage는 PP-04(파일 업로드)와 무관하다. 루트 자격증명
+        # 오용을 다루는 PP 룰이 없으므로 상관 대상에서 제외한다 (C-02 정정).
+        # 이전에는 finding title("업로드 발생")을 따라 PP-04에 잘못 연결했다.
 
     return {
         "synthetic": True,

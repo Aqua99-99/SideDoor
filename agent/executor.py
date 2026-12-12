@@ -21,14 +21,26 @@
   응답의 필드 수만 세어 경로 존재 여부만 확인한다.
 - probe_sqli는 읽기 전용 SELECT 검색(GET /recruiter/search)만 실행하고
   반환 건수만 확인한다. DB에 쓰지 않고, 레코드 내용은 저장하지 않는다.
+  판정은 scanner/checks.py의 베이스라인 비교와 동일하다
+  (is_sqli_vulnerable + BASELINE_QUERY — 양쪽 임계값이 어긋나지 않게
+  checks.py의 헬퍼를 그대로 쓴다).
 - probe_bulk는 대량 조회(GET /recruiter/loans?limit=1000)의 반환 건수만
   센다. 레코드는 저장하지 않는다.
+- recon은 대시보드 HTTP(/api/discover)를 경유하지 않고
+  scanner.discovery.discover()를 프로세스 안에서 직접 호출한다 (H-03).
+  /api/discover는 require_operator 인증을 요구하므로 인증 없는 내부
+  호출은 항상 401이 돼 자산 0건을 거짓으로 기록했었다. 인증을 풀지 않고
+  직접 호출로 바꾼다. 자산이 0개면 executed가 아니라 failed로 기록한다.
 """
 from __future__ import annotations
 
+from urllib.parse import urlparse
+
 import httpx
 
-from scanner.config import internal_metadata_url, validate_base_url
+from scanner.checks import BASELINE_QUERY, is_sqli_vulnerable
+from scanner.config import ALLOWED_HOSTS, internal_metadata_url, validate_base_url
+from scanner.discovery import discover as discover_assets
 from .planner import STEP_META
 
 # 신뢰 경계: 기본 거부(default-deny). 이 목록에 없는 행동은 실행하지
@@ -73,7 +85,14 @@ def _result(step: dict, status: str, evidence: str) -> dict:
 def run_plan(plan: dict, base_url: str, dashboard_url: str,
              approved: bool = False, timeout: float = 10.0) -> dict:
     base = validate_base_url(base_url)
-    dashboard = validate_base_url(dashboard_url)
+    # dashboard_url은 스캔 대상이 아니다. H-03 수정으로 recon이 대시보드
+    # HTTP를 경유하지 않으므로(발견 모듈 직접 호출), 대시보드 포트 8000에
+    # 대한 validate_base_url의 포트 제한을 적용하지 않고 스킴·호스트만
+    # 확인한다. 대시보드 주소 자체가 로컬이 아니면 실행을 막는다.
+    _dash = urlparse(dashboard_url)
+    if _dash.scheme not in {"http", "https"} \
+            or (_dash.hostname or "").lower() not in ALLOWED_HOSTS:
+        raise ValueError(f"허용되지 않은 대시보드 주소: {dashboard_url}")
     results: list[dict] = []
     context: dict = {}
     with httpx.Client(timeout=timeout, trust_env=False) as client:
@@ -91,13 +110,26 @@ def run_plan(plan: dict, base_url: str, dashboard_url: str,
                 continue
             try:
                 if action == "discover":
-                    r = client.post(f"{dashboard}/api/discover",
-                                    json={"base_url": base})
-                    data = r.json() if r.status_code == 200 else {}
-                    context["assets"] = data.get("count", 0)
-                    results.append(_result(
-                        step, "executed",
-                        f"발견 자산 {context['assets']}개 확인"))
+                    # H-03: 대시보드 HTTP 경유 대신 발견 모듈을 직접 호출한다.
+                    # /api/discover는 require_operator 인증을 요구하므로 인증
+                    # 없는 내부 호출은 항상 401이 돼 자산 0건을 기록했다.
+                    # /api/discover의 인증은 절대 풀지 않는다.
+                    try:
+                        assets = discover_assets(base)
+                    except Exception as e:
+                        context["assets"] = 0
+                        results.append(_result(
+                            step, "failed", f"정찰 실패: {e}"))
+                    else:
+                        context["assets"] = len(assets)
+                        if context["assets"] > 0:
+                            results.append(_result(
+                                step, "executed",
+                                f"발견 자산 {context['assets']}개 확인"))
+                        else:
+                            results.append(_result(
+                                step, "failed",
+                                "발견 자산 0개 — 정찰 실패 (자산을 찾지 못함)"))
                 elif action == "probe_pp01":
                     r = client.get(f"{base}/recruiter/loans/75",
                                    headers={"X-Recruiter-Token": TOKEN_A})
@@ -109,20 +141,34 @@ def run_plan(plan: dict, base_url: str, dashboard_url: str,
                 elif action == "probe_sqli":
                     # 읽기 전용 SELECT 검색. 반환 건수만 확인하고,
                     # 레코드 내용은 저장하지 않는다. DB에 쓰지 않는다.
+                    # 판정은 checks.py와 같은 베이스라인 비교
+                    # (is_sqli_vulnerable)이다 — count >= 100 고정을 쓰지 않는다.
+                    rb = client.get(f"{base}/recruiter/search",
+                                    params={"q": BASELINE_QUERY},
+                                    headers={"X-Recruiter-Token": TOKEN_A})
                     r = client.get(f"{base}/recruiter/search",
                                    params={"q": SQLI_PAYLOAD},
                                    headers={"X-Recruiter-Token": TOKEN_A})
                     count = -1
+                    base_count = -1
+                    if rb.status_code == 200:
+                        try:
+                            base_count = int(rb.json().get("count", -1))
+                        except Exception:
+                            base_count = -1
                     if r.status_code == 200:
                         try:
                             count = int(r.json().get("count", -1))
                         except Exception:
                             count = -1
                     context["sqli_count"] = count
+                    context["sqli_baseline"] = base_count
+                    _sqli_vuln = is_sqli_vulnerable(count, base_count)
                     results.append(_result(
                         step, "executed",
-                        f"SQLi 검색 q=\"' OR '1'='1\" -> count={count} — "
-                        f"{'전체 100건 반환, SQLi 가능 확인' if count >= 100 else '주입 차단됨'}"
+                        f"SQLi 검색 q=\"' OR '1'='1\" -> count={count} "
+                        f"(baseline={base_count}) — "
+                        f"{'주입 가능 확인' if _sqli_vuln else '주입 차단됨'}"
                         " (건수만 확인, 레코드 저장 없음)"))
                 elif action == "ssrf_pivot":
                     from urllib.parse import quote

@@ -210,10 +210,10 @@ def main() -> int:
                     f"HTTP {s}")
         # 조회자(viewer)는 읽기만 가능, 스캔은 403
         s, body = post(f"{APP}/api/auth/users",
-                       {"username": "viewer1", "password": "viewer-1234", "role": "viewer"})
+                       {"username": "viewer1", "password": "viewer-12345", "role": "viewer"})
         ok &= check("인증: 관리자 계정 생성 (viewer)",
                     s == 200, f"HTTP {s}")
-        s, data = login_req("viewer1", "viewer-1234")
+        s, data = login_req("viewer1", "viewer-12345")
         ok &= check("인증: 조회자 로그인 + 비밀번호 변경 필요",
                     s == 200 and data.get("role") == "viewer"
                     and data.get("must_change_password") is True,
@@ -222,8 +222,8 @@ def main() -> int:
         ok &= check("인증: 초기 비밀번호 미변경 조회자는 스캔 403",
                     s == 403, f"HTTP {s}")
         s, body = post(f"{APP}/api/auth/change-password",
-                       {"current_password": "viewer-1234", "new_password": "viewer-5678"})
-        s, data = login_req("viewer1", "viewer-5678")
+                       {"current_password": "viewer-12345", "new_password": "viewer-56789"})
+        s, data = login_req("viewer1", "viewer-56789")
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
         ok &= check("인증: 조회자 스캔 403 거부 (읽기 전용)",
                     s == 403, f"HTTP {s}")
@@ -397,6 +397,9 @@ def main() -> int:
         ok &= check("에이전트: 승인 후 6단계 전부 실행",
                     run.get("executed") == 6 and run.get("blocked") == 0,
                     f"executed={run.get('executed')}, blocked={run.get('blocked')}")
+        ok &= check("에이전트: recon 실제 자산 24개 확인",
+                    "발견 자산 24개" in by_id.get("recon", {}).get("evidence", ""),
+                    by_id.get("recon", {}).get("evidence", ""))
         ok &= check("에이전트: PP-01·SSRF 피벗 증거 확인",
                     "200" in by_id.get("pp01-probe", {}).get("evidence", "")
                     and "200" in by_id.get("ssrf-pivot", {}).get("evidence", ""),
@@ -458,12 +461,12 @@ def main() -> int:
                     and "internal" not in dash_nets,
                     f"services={sorted(services)}, dashboard networks={dash_nets}")
         ok &= check("compose: 호스트 게시 포트 127.0.0.1 전용", ports_ok, "전부 127.0.0.1")
-        # 3개 시스템 전체 발견: 21개 x 3 = 63개
+        # 3개 시스템 전체 발견: 24개 x 3 = 72개
         s, body = post(f"{APP}/api/discover-all", {})
         data = json.loads(body) if s == 200 else {}
         per = {n: v.get("count") for n, v in data.get("systems", {}).items()}
-        ok &= check("멀티: 전체 발견 63개 (시스템당 21개)",
-                    s == 200 and data.get("total") == 63 and all(c == 21 for c in per.values()),
+        ok &= check("멀티: 전체 발견 72개 (시스템당 24개)",
+                    s == 200 and data.get("total") == 72 and all(c == 24 for c in per.values()),
                     f"total={data.get('total')}, per={per}")
         # 3개 시스템 전체 점검: 11건 x 3 = 33건 취약
         s, body = post(f"{APP}/api/scan-all", {})
@@ -619,7 +622,7 @@ def main() -> int:
         s, body = delete(f"{APP}/api/targets/test-target")
         ok &= check("B 대상: 없는 대상 삭제 404", s == 404, f"HTTP {s}")
         # 조회자는 대상 등록 불가
-        s, data = login_req("viewer1", "viewer-5678")
+        s, data = login_req("viewer1", "viewer-56789")
         s, body = post(f"{APP}/api/targets",
                        {"name": "viewer-target", "base_url": "http://127.0.0.1:8998"})
         ok &= check("B 대상: 조회자 등록 403", s == 403, f"HTTP {s}")
@@ -1055,14 +1058,16 @@ def main() -> int:
                     _mode_ok and s == 200 and data.get("vuln_count") == 0,
                     f"mode_ok={_mode_ok}, vuln={data.get('vuln_count')}")
         s, body = post(f"{APP}/api/mode", {"patched": False, "approved": True})
-        # 12e) 발견 강화: 외부 워드리스트 49개 + 기존 16경로 포함
+        # 12e) 발견 강화: 외부 워드리스트 52개 + 기존 16경로 포함
         # (파일은 `#` 주석·빈 줄 포함 — 경로만 센다)
         _wl = [w.strip() for w in
                (ROOT / "wordlists" / "paths.txt").read_text(encoding="utf-8").splitlines()
                if w.strip() and not w.strip().startswith("#")]
-        ok &= check("발견: 워드리스트 49개 + 기존 16경로 포함",
-                    len(_wl) == 49 and len(set(_wl)) == 49
-                    and "/recruiter/search" in _wl and "/admin" in _wl,
+        ok &= check("발견: 워드리스트 52개 + 기존 16경로 포함",
+                    len(_wl) == 52 and len(set(_wl)) == 52
+                    and "/recruiter/search" in _wl and "/admin" in _wl
+                    and "/admin/mode" in _wl and "/recruiter/uploads" in _wl
+                    and "/static/app.js" in _wl,
                     f"paths={len(_wl)}")
         # 12f) 대시보드: AI 에이전트 6단계 체인 문구 (ARTEX P0+P1 이후 실제 구조)
         s, body = get(f"{APP}/")

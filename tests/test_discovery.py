@@ -11,9 +11,13 @@
 
 검사:
 1. soft-404 보정: 모든 경로에 200을 돌려주는 가짜 서버에서 발견 0개
-2. 워드리스트 파일 존재, 40~60개, 기존 16개 경로 포함, 문서 경로 포함
-3. 단일 시스템 발견 21개 회귀 (프레임워크 문서 경로 제외, 재귀 신규 0개)
-4. 3개 시스템 발견 63개 회귀 (multisystem.discover_all 사용)
+2. 워드리스트 파일 존재, 40~60개, 기존 16개 경로 포함, 문서 경로 포함,
+   실제 목업 경로(/admin/mode, /recruiter/uploads, /static/app.js) 포함
+3. 단일 시스템 발견 24개 회귀 (프레임워크 문서 경로 제외)
+   — 실경로 3개 추가로 21개에서 24개로 늘었다 (D3 실측)
+4. 3개 시스템 발견 72개 회귀 (multisystem.discover_all 사용)
+5. 재귀 긍정 케이스: 숨은 하위 경로(/api/mode)만 있는 가짜 서버에서
+   재귀(ffuf)가 찾는지 확인 (D2)
 """
 from __future__ import annotations
 
@@ -32,6 +36,7 @@ PY = ROOT / ".venv" / "bin" / "python"
 MOCK = "http://127.0.0.1:8001"
 MOCK_PORTS = (8001, 8003, 8004)
 FAKE_PORT = 8897
+RECURSION_FAKE_PORT = 8898
 # 기존 고정 경로 16개 — 워드리스트에 반드시 포함되어야 한다.
 ORIGINAL_16 = [
     "/", "/recruiter/loans", "/recruiter", "/recruiter/search",
@@ -40,6 +45,8 @@ ORIGINAL_16 = [
     "/admin", "/debug", "/partner", "/login", "/health",
 ]
 DOC_PATHS = ["/docs", "/openapi.json", "/redoc", "/openapi.yaml"]
+# 실제 목업 라우트 — 워드리스트에 반드시 포함되어야 한다 (D3 정정).
+REAL_PATHS = ["/admin/mode", "/recruiter/uploads", "/static/app.js"]
 
 results: list[str] = []
 
@@ -100,6 +107,30 @@ class _Soft404Handler(BaseHTTPRequestHandler):
         pass
 
 
+class _RecursionHandler(BaseHTTPRequestHandler):
+    """숨은 하위 경로(/api/mode)만 있는 가짜 서버 — 재귀 긍정 케이스용.
+
+    / 와 /api/fetch는 워드리스트(깊이 1)로 발견되고, /api/mode는
+    워드리스트에 없어 재귀(깊이 2, 접두사 /api/ + 단어 mode)로만
+    찾을 수 있다. 그 외 경로는 404이다.
+    """
+
+    def do_GET(self):
+        if self.path in ("/", "/api/fetch", "/api/mode"):
+            body = b"{}"
+            self.send_response(200)
+        else:
+            body = b'{"detail":"not found"}'
+            self.send_response(404)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
 def main() -> int:
     ok = True
     sys.path.insert(0, str(ROOT))
@@ -123,6 +154,11 @@ def main() -> int:
     missing_doc = [p for p in DOC_PATHS if p not in entries]
     ok &= check("워드리스트: FastAPI 문서 경로 포함 (탐색 대상)",
                 not missing_doc, f"누락: {missing_doc}" if missing_doc else "4개 전부 포함")
+    missing_real = [p for p in REAL_PATHS if p not in entries]
+    ok &= check("워드리스트: 실제 목업 경로 3개 포함 (D3)",
+                not missing_real, f"누락: {missing_real}" if missing_real else "3개 전부 포함")
+    ok &= check("워드리스트: 52개",
+                len(entries) == 52, f"{len(entries)}개")
 
     # 2) soft-404 보정 단위 테스트 (가짜 로컬 HTTP 서버)
     fake_srv = ThreadingHTTPServer(("127.0.0.1", FAKE_PORT), _Soft404Handler)
@@ -136,6 +172,23 @@ def main() -> int:
     finally:
         fake_srv.shutdown()
         fake_srv.server_close()
+
+    # 2b) 재귀 긍정 케이스 (가짜 로컬 HTTP 서버, D2)
+    rec_srv = ThreadingHTTPServer(("127.0.0.1", RECURSION_FAKE_PORT), _RecursionHandler)
+    threading.Thread(target=rec_srv.serve_forever, daemon=True).start()
+    try:
+        from scanner.discovery import discover
+
+        assets = discover(f"http://127.0.0.1:{RECURSION_FAKE_PORT}")
+        names = [a["asset"] for a in assets]
+        ffuf = [a["asset"] for a in assets if a.get("method") == "ffuf"]
+        ok &= check("재귀 긍정: 숨은 하위 경로 /api/mode를 재귀(ffuf)가 찾음",
+                    "/api/mode" in ffuf, f"발견 {names}, ffuf={ffuf}")
+        ok &= check("재귀 긍정: 워드리스트 경로 /api/fetch는 path-enum으로 발견",
+                    "/api/fetch" in names, f"발견 {names}")
+    finally:
+        rec_srv.shutdown()
+        rec_srv.server_close()
 
     # 3) 목업 포트 확인 (크론·다른 에이전트와 충돌 방지: 최대 3회 재시도)
     if not wait_for_ports_free():
@@ -180,16 +233,19 @@ def main() -> int:
         from scanner.discovery import discover
         from scanner.multisystem import discover_all
 
-        # 4) 단일 시스템 발견 21개 회귀
+        # 4) 단일 시스템 발견 24개 회귀 (실측: 취약 모드)
         assets = discover(MOCK)
         names = [a["asset"] for a in assets]
-        ok &= check("발견 회귀: 단일 시스템 21개", len(assets) == 21,
+        ok &= check("발견 회귀: 단일 시스템 24개", len(assets) == 24,
                     f"{len(assets)}개: {names}")
         doc_leaked = [a for a in names if a in DOC_PATHS]
         ok &= check("발견 회귀: 문서 경로(/docs 등) 자산 제외",
                     not doc_leaked, f"포함됨: {doc_leaked}" if doc_leaked else "제외됨")
+        missing_real = [p for p in REAL_PATHS if p not in names]
+        ok &= check("발견 회귀: 실제 목업 경로 3개 발견됨 (D3)",
+                    not missing_real, f"누락: {missing_real}" if missing_real else "3개 전부 발견")
         ffuf_found = [a["asset"] for a in assets if a.get("method") == "ffuf"]
-        ok &= check("발견 회귀: 재귀 신규 자산 0개 (목업 기준)",
+        ok &= check("발견 회귀: 목업 재귀 신규 0개 (실경로는 워드리스트에서 발견)",
                     not ffuf_found, f"재귀 발견: {ffuf_found}" if ffuf_found else "없음")
         methods = sorted({a.get("method") for a in assets})
         ok &= check("발견 회귀: method는 path-enum/host-header만",
@@ -201,11 +257,11 @@ def main() -> int:
                         set(a) >= {"asset", "kind", "method", "status"} for a in assets),
                     f"{len(assets)}개 형식 확인")
 
-        # 5) 3개 시스템 발견 63개 회귀 (multisystem.discover_all)
+        # 5) 3개 시스템 발견 72개 회귀 (multisystem.discover_all, 실측)
         result = discover_all()
         per = {n: v.get("count") for n, v in result.get("systems", {}).items()}
-        ok &= check("발견 회귀: 3개 시스템 63개 (시스템당 21개)",
-                    result.get("total") == 63 and all(c == 21 for c in per.values()),
+        ok &= check("발견 회귀: 3개 시스템 72개 (시스템당 24개)",
+                    result.get("total") == 72 and all(c == 24 for c in per.values()),
                     f"total={result.get('total')}, per={per}")
     finally:
         for p in procs:

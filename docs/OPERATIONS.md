@@ -45,8 +45,10 @@
 검증·모드 전환·AI 에이전트 악용 단계는 모두 사람 승인이 필요하다.
 
 - 승인 체크를 하지 않으면 해당 작업은 400으로 거부된다.
-- AI 에이전트는 4단계 체인(정찰→PP-01 타인 조회→PP-07 피벗→유출 경로 확인)만 실행하며,
-  읽기 전용이고 데이터를 반출하지 않는다.
+- AI 에이전트는 6단계 조건부 체인(정찰 → PP-01 타인 조회 → PP-06 SQLi →
+  PP-07 피벗 → PP-09 대량 조회 → 유출 경로 확인)만 실행하며, 읽기 전용이고
+  데이터를 반출하지 않는다. 체인은 조건부다: 점검 결과에서 취약한 룰에
+  해당하는 단계만 포함하며, 패치 모드에서는 정찰 + 유출 경로 확인만 실행한다.
 
 ## 6. 발견 lifecycle (조치 워크플로)
 
@@ -90,10 +92,30 @@
 ## 10. 커스텀 룰
 
 - YAML로 탐지 룰을 추가할 수 있다(`CU-숫자` 형식, GET 요청만).
-- PP-01~PP-10 기본 룰에는 영향을 주지 않으며, 실제 재현·검증은 기존 승인 게이트를 거친다.
+- PP-01~PP-11 기본 룰에는 영향을 주지 않으며, 실제 재현·검증은 기존 승인 게이트를 거친다.
 
 ## 11. 백업·복구
 
 - 백업 대상은 `data/perimeterproof.db` 파일 1개다(스캔 이력·대상·결과·감사로그 전부 포함).
 - 복구는 DB 파일을 되돌리고 서버를 재기동하면 된다.
 - `.env` 파일도 별도로 보관한다(분실 시 관리자 계정 복구가 어렵다).
+
+### Compose 모드 백업 (권장 설치 방식)
+
+Compose에서는 DB가 `pp-data` 볼륨(`/app/data/perimeterproof.db`) 안에 있어
+호스트의 `data/` 경로에는 없다. 아래 중 하나로 백업한다.
+
+```bash
+# 방법 A: 실행 중인 dashboard 컨테이너에서 DB 파일 복사
+docker compose exec dashboard cat /app/data/perimeterproof.db > perimeterproof-backup.db
+
+# 방법 B: 볼륨 전체를 tar로 백업 (컨테이너를 내린 뒤)
+docker compose down
+docker run --rm -v sidedoor_pp-data:/data -v "$PWD":/backup \
+  busybox tar czf /backup/pp-data-backup.tar.gz -C /data .
+docker compose up -d
+```
+
+- 복구: 백업한 DB 파일을 볼륨에 되돌린 뒤(`docker compose down` → 볼륨에 복사 →
+  `docker compose up -d`) 서버를 재기동한다. `docker compose down -v`는
+  볼륨까지 지우니 백업이 없는 상태에서는 쓰지 않는다.

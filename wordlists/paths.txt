@@ -62,10 +62,19 @@
 /api/docs
 
 # --- FastAPI 자동 문서 (탐색은 하되 자산으로 세지 않음) ---
+# /openapi.yaml은 FastAPI가 서빙하지 않으므로 404가 정상이다
+# (/openapi.json만 서빙한다). 탐색 대상에는 넣어두되 자산으로 세지 않는다.
 /docs
 /openapi.json
 /redoc
 /openapi.yaml
+
+# --- 실제 목업 라우트 (발견 누락 정정: D3) ---
+# PP-11이 점검하는 /static/app.js, 모드 조회 /admin/mode,
+# 업로드 목록 /recruiter/uploads는 실제 존재하는 경로라 워드리스트에 넣는다.
+/admin/mode
+/recruiter/uploads
+/static/app.js
 
 # --- 일반 웹 경로 ---
 /test

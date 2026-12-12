@@ -46,13 +46,17 @@ def _require_allowed_target(base_url: str) -> dict:
 
 @router.get("/status")
 def nuclei_status(user: dict = Depends(require_viewer)):
-    """Nuclei 호환 러너 상태. 바이너리 연동이 아니라 내장 실행기다."""
-    templates = nuclei_runner.load_templates()
+    """Nuclei 호환 러너 상태. 바이너리 연동이 아니라 내장 실행기다.
+
+    rejected에는 로드 단계에서 거부된 템플릿의 파일명과 사유가 들어간다 (N2).
+    """
+    templates, rejected = nuclei_runner.load_templates_with_rejected()
     return {
         "runner": nuclei_runner.RUNNER_NAME,
         "binary_installed": False,
         "templates": len(templates),
         "version": nuclei_runner.RUNNER_VERSION,
+        "rejected": rejected,
     }
 
 

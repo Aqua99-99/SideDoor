@@ -278,17 +278,17 @@ def main() -> int:
 
         # 6) viewer 권한 — status는 조회 가능, run은 403
         s, body = post(f"{APP}/api/auth/users",
-                       {"username": "viewer1", "password": "viewer-1234",
+                       {"username": "viewer1", "password": "viewer-12345",
                         "role": "viewer"})
         ok &= check("viewer 계정 생성", s == 200, f"HTTP {s}")
-        s, data = login_req("viewer1", "viewer-1234")
+        s, data = login_req("viewer1", "viewer-12345")
         ok &= check("viewer 로그인 + 초기 비밀번호 변경 필요",
                     s == 200 and data.get("role") == "viewer"
                     and data.get("must_change_password") is True,
                     f"HTTP {s}")
         s, _ = post(f"{APP}/api/auth/change-password",
-                    {"current_password": "viewer-1234", "new_password": "viewer-5678"})
-        s, data = login_req("viewer1", "viewer-5678")
+                    {"current_password": "viewer-12345", "new_password": "viewer-56789"})
+        s, data = login_req("viewer1", "viewer-56789")
         s, body = get(f"{APP}/api/engines/nuclei/status")
         ok &= check("viewer status 조회 가능",
                     s == 200 and json.loads(body).get("templates") == 5,
