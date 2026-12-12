@@ -29,7 +29,7 @@
 
 - `.dockerignore` 신규: `.venv/`, `data/`, `outputs/`, `.env`, `*.db`를 빌드 컨텍스트에서 제외 (비밀·생성 데이터가 이미지에 안 들어간다).
 - `Dockerfile`: `EXPOSE`를 5개 포트(8000~8004)로 확장, `/app/data` 디렉토리 생성, 주석 정리. `CMD`는 그대로 (compose가 서비스별 command로 덮어쓴다).
-- `docker-compose.yml`: dashboard에 `PERIMETERPROOF_SECRET_KEY`·`PERIMETERPROOF_ADMIN_USER`·`PERIMETERPROOF_ADMIN_PASSWORD` 환경변수 전달 (`.env` 또는 셸 환경변수, 미지정 시 임시 키 + 계정 미생성), DB 영속 볼륨 `pp-data:/app/data`, dashboard `healthcheck`(`/api/health`를 python urllib로 확인) 추가.
+- `docker-compose.yml`: dashboard에 `PERIMETERPROOF_ADMIN_USER`·`PERIMETERPROOF_ADMIN_PASSWORD` 환경변수 전달 (`.env` 또는 셸 환경변수, 미지정 시 계정 미생성), DB 영속 볼륨 `pp-data:/app/data`, dashboard `healthcheck`(`/api/health`를 python urllib로 확인) 추가.
 
 ## 4. 발표 환경 체크리스트
 
@@ -39,8 +39,8 @@
 cd SideDoor
 # 1) Docker / Compose 확인
 docker --version && docker compose version
-# 2) 비밀키·관리자 계정 지정 (없으면 임시 키로 뜨고 계정이 안 만들어진다)
-cp .env.example .env   # SECRET_KEY와 ADMIN_PASSWORD를 채운다
+# 2) 관리자 계정 지정 (없으면 계정이 안 만들어진다)
+cp .env.example .env   # ADMIN_PASSWORD를 채운다
 # 3) 빌드 + 기동
 docker compose up --build -d
 # 4) 5개 서비스 확인

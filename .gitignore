@@ -8,3 +8,4 @@ cloud/logs/*.json
 outputs/reports/*.md
 outputs/history/*.json
 !outputs/reports/.gitkeep
+data/audit_checkpoint.json

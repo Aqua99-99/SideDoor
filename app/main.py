@@ -10,9 +10,12 @@
 """
 from __future__ import annotations
 
+import io
+import json
 import sys
 import os
 import time
+import zipfile
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -46,7 +49,7 @@ from scanner.multisystem import discover_all, scan_all, verify_all  # noqa: E402
 from scanner.pdf_report import build_pdf_report  # noqa: E402
 from scanner.report import build_report  # noqa: E402
 from scanner.risk import score_all  # noqa: E402
-from scanner.verify import verify  # noqa: E402
+from scanner.verify import _set_mode, verify  # noqa: E402
 from agent.executor import run_plan  # noqa: E402
 from agent.planner import build_plan  # noqa: E402
 from cloud.correlate import correlate as correlate_cloud  # noqa: E402
@@ -54,6 +57,7 @@ from cloud.synth import write_logs as write_cloud_logs  # noqa: E402
 from scanner.history import history_overview, save_snapshot  # noqa: E402
 from scanner.remediation import get_all as get_remediation_all  # noqa: E402
 from app.routers_engines import router as engines_router  # noqa: E402
+from app.routers_core import router as core_router  # noqa: E402
 
 
 def _run_scheduled_scan(target_name: str, base_url: str) -> int:
@@ -88,9 +92,8 @@ async def lifespan(app: FastAPI):
     # H-14: 데모 대상 시드는 app/store.py의 Store._init()이 신규 DB에
     # INSERT OR IGNORE로 자동 수행한다(COMPOSE_MODE 대응). main.py는
     # 시드 로직을 두지 않는다.
-    if not settings._SECRET_FROM_ENV:
-        print("[perimeterproof] 경고: PERIMETERPROOF_SECRET_KEY가 없어 임시 키를 사용합니다. "
-              "재시작하면 모든 세션이 무효화됩니다.")
+    # L-2: SECRET_KEY 데드 설정은 settings.py에서 제거됐다. 세션은 DB 저장
+    # 무작위 토큰이라 키가 없어도 재시작 시 세션이 무효화되지 않는다.
     # B단계: 웹훅 URL 환경변수가 있으면 DB 설정의 초기값으로 쓴다 (DB가 기준).
     if settings.WEBHOOK_URL and not store.get_setting("webhook_url"):
         store.set_setting("webhook_url", settings.WEBHOOK_URL)
@@ -105,12 +108,15 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="SideDoor", version=settings.APP_VERSION, lifespan=lifespan)
 # 외부 엔진(Nuclei 호환 러너) 라우터 연결
 app.include_router(engines_router)
+# P2 핵심 기능(사고 재현·인가 지도·패치 증명서) 라우터 연결
+app.include_router(core_router)
 BASE_URL = settings.BASE_URL
 STATE: dict = {"assets": [], "findings": [], "verify": None, "report_path": None,
                "agent_plan": None, "agent_run": None,
                "multi_assets": None, "multi_findings": None, "multi_verify": None,
                "cloud": None, "history": None,
-               "unregistered": None, "multi_unregistered": None}
+               "unregistered": None, "multi_unregistered": None,
+               "evidence_package": None}
 
 
 class BaseUrlIn(BaseModel):
@@ -190,6 +196,7 @@ class SettingsPatchIn(BaseModel):
     smtp_port: str | None = None
     smtp_user: str | None = None
     email_from: str | None = None
+    email_to: str | None = None  # P2: 심각 finding 알림 메일 수신자
 
 
 class FindingPatchIn(BaseModel):
@@ -205,6 +212,17 @@ class CustomRuleIn(BaseModel):
 
 def _audit(user: dict, action: str, detail: str = "") -> None:
     get_store().record_audit(user.get("username", ""), action, detail)
+
+
+def _validate_limit(limit: int) -> None:
+    """P2 T-07: limit 경계값 검증 — 1 미만이면 400.
+
+    SQLite LIMIT -1은 전체 반환, LIMIT 0은 빈 반환이라, 경계값을
+    검증하지 않으면 호출자가 의도와 다른 결과를 조용히 받는다.
+    대시보드는 limit=20/50만 쓰므로 기존 호출에는 영향이 없다.
+    """
+    if limit < 1:
+        raise HTTPException(status_code=400, detail="limit은 1 이상이어야 합니다.")
 
 
 def _enabled_target_names() -> list[str]:
@@ -230,6 +248,18 @@ def _require_allowed_target(base_url: str) -> dict:
         raise HTTPException(status_code=403,
                             detail=f"대상 '{target['name']}'이(가) 비활성화됐습니다.")
     return target
+
+
+class TheaterIn(BaseModel):
+    approved: bool = False
+    target: str = "recruiter"
+
+
+# ---------------------------------------------------------------- L-1 세션 쿠키 Secure 플래그
+# PERIMETERPROOF_COOKIE_SECURE=1일 때만 Secure를 켠다. 기본 off:
+# 로컬 HTTP 환경에서는 Secure를 켜면 쿠키가 동작하지 않는다.
+# settings.py를 거치지 않고 main.py 안에서 os.environ으로 직접 읽는다.
+_COOKIE_SECURE = os.environ.get("PERIMETERPROOF_COOKIE_SECURE", "0") == "1"
 
 
 # ---------------------------------------------------------------- H-02 로그인 속도 제한
@@ -338,11 +368,15 @@ def api_login(body: LoginIn, request: Request, response: Response):
         store.record_audit(body.username, "login_failed", detail)
         raise HTTPException(status_code=401, detail="사용자명 또는 비밀번호가 올바르지 않습니다.")
     _LOGIN_FAILURES.pop(key, None)
+    # M-5: 단일 세션 정책 — 로그인 성공 시 같은 사용자의 기존 세션을
+    # 모두 무효화한다. 탈취된 이전 토큰이 TTL까지 살아 있는 것을 막는다.
+    # (비밀번호 변경·재설정 시에는 이미 무효화하고 있다.)
+    store.delete_user_sessions(user["username"])
     token = store.create_session(user["username"], settings.SESSION_TTL_HOURS)
     response.set_cookie(settings.SESSION_COOKIE, token, httponly=True,
-                        samesite="lax", path="/",
+                        samesite="lax", path="/", secure=_COOKIE_SECURE,
                         max_age=settings.SESSION_TTL_HOURS * 3600)
-    store.record_audit(user["username"], "login", "로그인")
+    store.record_audit(user["username"], "login", "로그인 (기존 세션 무효화)")
     return {"username": user["username"], "role": user["role"],
             "must_change_password": bool(user["must_change_password"])}
 
@@ -403,6 +437,20 @@ def api_update_user(username: str, body: UpdateUserIn, user: dict = Depends(requ
         raise HTTPException(status_code=404, detail="계정을 찾을 수 없습니다.")
     if body.role is not None and body.role not in ("admin", "operator", "viewer"):
         raise HTTPException(status_code=400, detail="role은 admin/operator/viewer 중 하나여야 합니다.")
+    # L-4: 마지막 admin의 자기 강등 방지. 자기 역할을 admin이 아닌 것으로
+    # 바꿀 때 admin이 1명도 남지 않으면 400으로 거부한다. 다른 admin이
+    # 있으면 강등을 허용한다. (자기 삭제는 api_delete_user에서 이미 차단.)
+    if (body.role is not None and body.role != "admin"
+            and username == user["username"]):
+        current = store.get_user(username)
+        if current and current["role"] == "admin":
+            admin_count = sum(1 for u in store.list_users()
+                              if u["role"] == "admin")
+            if admin_count <= 1:
+                raise HTTPException(
+                    status_code=400,
+                    detail="마지막 관리자 계정은 역할을 강등할 수 없습니다. "
+                           "다른 관리자를 먼저 지정하세요.")
     if body.password is not None:
         _validate_new_password(body.password)
     store.update_user(username,
@@ -589,6 +637,12 @@ def api_run_schedule(schedule_id: int, user: dict = Depends(require_operator)):
     if not sched:
         raise HTTPException(status_code=404, detail="예약을 찾을 수 없습니다.")
     result = SCHEDULER.run_now(sched)
+    if result.get("status") == "blocked":
+        # B-04: 비활성화된 예약의 수동 실행은 403으로 반환한다.
+        # run_now 반환값의 http_status(403) 힌트를 그대로 쓴다.
+        raise HTTPException(
+            status_code=result.get("http_status", 403),
+            detail=result.get("reason", "예약 실행이 차단됐습니다."))
     if result.get("status") == "failed":
         raise HTTPException(status_code=500, detail=result.get("reason", "예약 실행 실패"))
     _audit(user, "schedule_manual_run", f"예약 {schedule_id} 수동 실행: {result}")
@@ -598,7 +652,9 @@ def api_run_schedule(schedule_id: int, user: dict = Depends(require_operator)):
 @app.get("/api/settings")
 def api_get_settings(user: dict = Depends(require_admin)):
     return {"settings": get_store().list_settings(),
-            "note": "email_* 항목은 설정만 존재하고 발송은 미구현이다."}
+            "note": "email_* 항목은 심각 finding 발생 시 메일 알림 설정이다. "
+                    "EMAIL_ENABLED=1이고 SMTP_HOST·EMAIL_FROM·EMAIL_TO가 "
+                    "모두 설정돼 있을 때만 발송한다."}
 
 
 @app.patch("/api/settings")
@@ -613,7 +669,7 @@ def api_update_settings(body: SettingsPatchIn, user: dict = Depends(require_admi
         store.set_setting("webhook_url", body.webhook_url)
     if body.email_enabled is not None:
         store.set_setting("email_enabled", "1" if body.email_enabled else "0")
-    for key in ("smtp_host", "smtp_port", "smtp_user", "email_from"):
+    for key in ("smtp_host", "smtp_port", "smtp_user", "email_from", "email_to"):
         val = getattr(body, key)
         if val is not None:
             store.set_setting(key, val)
@@ -623,6 +679,7 @@ def api_update_settings(body: SettingsPatchIn, user: dict = Depends(require_admi
 
 @app.get("/api/webhooks/deliveries")
 def api_webhook_deliveries(limit: int = 20, user: dict = Depends(require_admin)):
+    _validate_limit(limit)
     return {"deliveries": get_store().list_webhook_deliveries(limit)}
 
 
@@ -707,6 +764,7 @@ def api_run_custom_rules(body: BaseUrlIn, user: dict = Depends(require_operator)
 
 @app.get("/api/scans")
 def api_list_scans(limit: int = 20, user: dict = Depends(require_viewer)):
+    _validate_limit(limit)
     return {"scans": get_store().list_scans(limit)}
 
 
@@ -720,6 +778,7 @@ def api_get_scan(scan_id: int, user: dict = Depends(require_viewer)):
 
 @app.get("/api/audit")
 def api_audit(limit: int = 50, user: dict = Depends(require_admin)):
+    _validate_limit(limit)
     return {"entries": get_store().list_audit(limit)}
 
 
@@ -737,8 +796,11 @@ def index():
 
 @app.get("/api/health")
 def health():
+    # L-6: 인증 없이 노출되는 상세 정보를 축소한다. 기본 대상 URL(base_url)은
+    # 빼고, 상태·버전·룰셋·자산/점검 건수만 남긴다. /api/health를 쓰는 곳은
+    # 기동 확인(wait)·docker-compose healthcheck뿐이라 필드 의존성이 없다.
     return {"status": "ok", "version": settings.APP_VERSION,
-            "ruleset": RULESET_VERSION, "base_url": BASE_URL,
+            "ruleset": RULESET_VERSION,
             "assets": len(STATE["assets"]),
             "findings": len(STATE["findings"])}
 
@@ -944,6 +1006,14 @@ def api_export(format: str = "json", user: dict = Depends(require_viewer)):
                                  media_type="text/csv",
                                  headers={"Content-Disposition":
                                           "attachment; filename=sidedoor-eval.csv"})
+    if format == "sarif":
+        # P2: SARIF 2.1.0 증거 내보내기.
+        from scanner.sarif import build_sarif_json
+        return PlainTextResponse(
+            build_sarif_json(report_findings, {"base_url": BASE_URL}),
+            media_type="application/json",
+            headers={"Content-Disposition":
+                     "attachment; filename=sidedoor-findings.sarif"})
     if format == "md":
         md = build_report(BASE_URL, STATE["assets"], report_findings, verify,
                           cloud=STATE.get("cloud"), targets=targets,
@@ -1053,7 +1123,13 @@ def api_agent_plan(body: BaseUrlIn, user: dict = Depends(require_operator)):
     _require_allowed_target(body.base_url)
     assets = discover(base)
     findings = score_all(run_checks(base))
-    STATE["assets"] = assets
+    # 스캔 엔드포인트와 같은 분류를 적용한다. 생 발견 결과를 그대로 넣으면
+    # STATE["assets"]에서 "registered" 플래그가 사라져 대시보드의 등재 열이
+    # "-"가 된다 (디자인 적용 중 발견 — 프론트 classifyAssetsClient()가
+    # 같은 규칙으로 보완하고 있으나, 근본 수정은 여기서 한다).
+    STATE["unregistered"] = classify_assets(assets, get_store().list_targets())
+    STATE["assets"] = (STATE["unregistered"]["registered"]
+                       + STATE["unregistered"]["unregistered"])
     STATE["findings"] = findings
     plan = build_plan(assets, findings)
     STATE["agent_plan"] = plan
@@ -1077,3 +1153,224 @@ def api_agent_run(body: ApproveIn, user: dict = Depends(require_operator)):
     STATE["agent_run"] = result
     _audit(user, "agent_run", f"에이전트 실행 executed={result.get('executed')} blocked={result.get('blocked')}")
     return result
+
+
+# ---------------------------------------------------------------- P2 신규 기능: 타임라인·증적 패키지·라이브 극장
+# (대시보드 파트와 테스트 파트가 이 계약대로 프론트·검사를 만든다.)
+
+@app.get("/api/history/timeline")
+def api_history_timeline(limit: int = 50, user: dict = Depends(require_viewer)):
+    """공격면 타임랩스: 스캔 이력의 시계열 포인트 (started_at 오름차순).
+
+    patch_rate = 해당 스캔의 양호/(양호+취약) 비율
+               = (전체 finding 수 - 취약 수) / 전체 finding 수.
+    DB에 저장된 스캔 행·finding 행으로 계산한다. finding이 0건이면 0.0.
+    mode 필드는 생략한다: scans 테이블에 mode 컬럼이 없어 스캔 행에서
+    모드를 도출할 수 없다 (필요 시 store.py에 scans.mode 컬럼 +
+    record_scan(mode) 파라미터 추가가 필요하다 — 코디네이터 참고).
+    """
+    store = get_store()
+    points = []
+    for s in reversed(store.list_scans(limit)):
+        detail = store.get_scan(s["id"])
+        findings = detail["findings"] if detail else []
+        total = len(findings)
+        vuln = sum(1 for f in findings if f.get("vulnerable"))
+        patch_rate = round((total - vuln) / total, 3) if total else 0.0
+        points.append({"scan_id": s["id"], "started_at": s["started_at"],
+                       "assets": s["assets_count"], "vuln": vuln,
+                       "patch_rate": patch_rate})
+    return {"points": points}
+
+
+def _evidence_before_after(store) -> tuple[dict, dict]:
+    """증적 패키지용 패치 전후 비교.
+
+    1순위: /api/verify 흐름의 최근 before/after (STATE["verify"]).
+    scans 테이블에 mode 컬럼이 없어 스캔 행만으로는 취약 모드 스캔과
+    패치 모드 스캔을 구분할 수 없기 때문이다. verify 흐름은 스캔을
+    DB에 기록하지 않으므로 scan_id는 None, 자산 수는 verify 시점의
+    스냅샷이 없어 현재 발견 자산 수(STATE["assets"])를 양쪽에 쓴다.
+    2순위: verify 기록이 없으면 스캔 이력 휴리스틱 — 최근 취약 스캔
+    (vuln_count > 0)을 before, 최근 양호 스캔(vuln_count == 0)을 after로
+    쓴다 (assets_count·scan_id는 스캔 행 값 그대로).
+    둘 다 없으면 0/None으로 채운다.
+    """
+    verify = STATE.get("verify")
+    if verify:
+        assets_n = len(STATE.get("assets", []))
+        return ({"vuln": int(verify.get("before_vuln", 0)),
+                 "assets": assets_n, "scan_id": None},
+                {"vuln": int(verify.get("after_vuln", 0)),
+                 "assets": assets_n, "scan_id": None})
+    before = {"vuln": 0, "assets": 0, "scan_id": None}
+    after = {"vuln": 0, "assets": 0, "scan_id": None}
+    for s in store.list_scans(50):  # id DESC (최신순)
+        if s["vuln_count"] > 0 and before["scan_id"] is None:
+            before = {"vuln": s["vuln_count"], "assets": s["assets_count"],
+                      "scan_id": s["id"]}
+        if s["vuln_count"] == 0 and after["scan_id"] is None:
+            after = {"vuln": 0, "assets": s["assets_count"], "scan_id": s["id"]}
+        if before["scan_id"] is not None and after["scan_id"] is not None:
+            break
+    return before, after
+
+
+def _build_evidence_manifest(store) -> dict:
+    """증적 패키지 manifest를 만든다 (POST·download 공용)."""
+    now = datetime.now(timezone.utc)
+    audit = store.verify_audit_chain()
+    before, after = _evidence_before_after(store)
+    files = ["evidence.json", "sidedoor-report.pdf"]
+    sarif_note = None
+    try:
+        from scanner.sarif import build_sarif  # noqa: F401
+        files.append("findings.sarif")
+    except Exception as e:  # noqa: BLE001 — SARIF 모듈 미존재 시 제외
+        sarif_note = (f"SARIF 모듈을 가져올 수 없어 findings.sarif를 제외한다: "
+                      f"{type(e).__name__}: {e}")
+    manifest = {
+        "package_id": "ev-" + now.strftime("%Y%m%d-%H%M%S"),
+        "created_at": now.isoformat(),
+        "audit": {"ok": bool(audit.get("ok")),
+                  "total": int(audit.get("total", 0)),
+                  "broken_id": audit.get("broken_id")},
+        "before": before,
+        "after": after,
+        "files": files,
+        "download_url": "/api/evidence/package/download",
+    }
+    if sarif_note:
+        manifest["sarif_note"] = sarif_note
+    return manifest
+
+
+@app.post("/api/evidence/package")
+def api_evidence_package(body: ApproveIn, user: dict = Depends(require_operator)):
+    """원클릭 증적 패키지 manifest 생성. 사람 승인(approved=true)이 필요하다."""
+    if not body.approved:
+        raise HTTPException(status_code=400, detail="증적 패키지 생성은 사람 승인이 필요합니다. approved=true로 보내세요.")
+    store = get_store()
+    manifest = _build_evidence_manifest(store)
+    STATE["evidence_package"] = manifest
+    _audit(user, "evidence_package",
+           f"증적 패키지 {manifest['package_id']} 생성 "
+           f"audit_ok={manifest['audit']['ok']}")
+    return manifest
+
+
+@app.get("/api/evidence/package/download")
+def api_evidence_package_download(user: dict = Depends(require_operator)):
+    """증적 패키지를 그 자리에서 zip으로 만들어 돌려준다 (디스크 저장 없음).
+
+    zip 안: evidence.json(방금 만든 manifest + 새 audit verify),
+    sidedoor-report.pdf(/api/export?format=pdf와 같은 생성 함수),
+    findings.sarif(scanner.sarif.build_sarif — 모듈이 없으면 제외하고
+    evidence.json에 이유를 적는다. 예외를 내지 않는다).
+    """
+    store = get_store()
+    manifest = STATE.get("evidence_package") or _build_evidence_manifest(store)
+    fresh_audit = store.verify_audit_chain()
+    evidence = dict(manifest)
+    evidence["audit"] = {"ok": bool(fresh_audit.get("ok")),
+                         "total": int(fresh_audit.get("total", 0)),
+                         "broken_id": fresh_audit.get("broken_id")}
+    evidence["downloaded_at"] = datetime.now(timezone.utc).isoformat()
+    findings = STATE.get("scan_findings") or STATE.get("findings") or []
+    targets = store.list_targets()
+    assets = STATE.get("assets", [])
+    sarif_obj = None
+    try:
+        from scanner.sarif import build_sarif
+        sarif_obj = build_sarif(
+            findings,
+            {"tool": "SideDoor", "package_id": manifest["package_id"]})
+    except Exception as e:  # noqa: BLE001 — SARIF 없이 zip을 만든다
+        evidence["sarif_note"] = (f"SARIF 생성 불가로 findings.sarif를 제외한다: "
+                                  f"{type(e).__name__}: {e}")
+        evidence["files"] = [f for f in evidence.get("files", [])
+                             if f != "findings.sarif"]
+    try:
+        pdf_bytes = build_pdf_report(
+            BASE_URL, assets, findings, verify=STATE.get("verify"),
+            cloud=STATE.get("cloud"), lifecycle=store.finding_metrics(),
+            targets=targets,
+            unregistered=classify_assets(assets, targets),
+            audit=fresh_audit)
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("evidence.json",
+                   json.dumps(evidence, ensure_ascii=False, indent=2))
+        z.writestr("sidedoor-report.pdf", pdf_bytes)
+        if sarif_obj is not None:
+            z.writestr("findings.sarif",
+                       json.dumps(sarif_obj, ensure_ascii=False, indent=2))
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    from fastapi.responses import Response as FastAPIResponse
+    return FastAPIResponse(
+        content=buf.getvalue(), media_type="application/zip",
+        headers={"Content-Disposition":
+                 f"attachment; filename=sidedoor-evidence-{ts}.zip"})
+
+
+def _mock_mode(base_url: str) -> bool:
+    """목업의 현재 모드를 읽는다 (GET {base}/health의 patched 플래그)."""
+    import httpx
+    with httpx.Client(timeout=5, trust_env=False) as client:
+        r = client.get(f"{base_url}/health")
+        r.raise_for_status()
+        return bool(r.json().get("patched", False))
+
+
+def _run_theater_side(base_url: str, mode_label: str) -> dict:
+    """한쪽 모드에서 스캔 → 조건부 플랜 → 에이전트 실행(승인됨) 후 요약."""
+    assets = discover(base_url)
+    findings = score_all(run_checks(base_url))
+    plan = build_plan(assets, findings)
+    result = run_plan(plan, base_url, "http://127.0.0.1:8000", approved=True)
+    steps = [{"id": s["id"], "name": s["name"], "status": s["status"],
+              "evidence": s["evidence"], "reasoning": s["reasoning"],
+              "attack": s["attack"]} for s in result["results"]]
+    exfil_step = next((s for s in result["results"]
+                       if s["id"] == "exfil-check"), None)
+    exfil = ("success" if exfil_step
+             and "유출 가능 경로 존재" in exfil_step["evidence"]
+             else "blocked")
+    return {"mode": mode_label, "steps": steps,
+            "vuln_count": sum(1 for f in findings if f["vulnerable"]),
+            "exfil": exfil}
+
+
+@app.post("/api/theater/compare")
+def api_theater_compare(body: TheaterIn, user: dict = Depends(require_operator)):
+    """라이브 공격 극장: 같은 대상을 취약 모드와 패치 모드에서 각각
+    6단계 AI 공격 체인으로 실행해 단계별 흔적을 비교한다.
+
+    순서: 원래 모드 저장 → 취약 모드 → 스캔·플랜·실행 →
+    패치 모드 → 스캔·플랜·실행 → 원래 모드로 복원 (try/finally 필수).
+    모드 전환은 scanner/verify._set_mode를 재사용한다.
+    """
+    if not body.approved:
+        raise HTTPException(status_code=400, detail="극장 비교는 사람 승인이 필요합니다. approved=true로 보내세요.")
+    store = get_store()
+    target = store.get_target(body.target)
+    if not target:
+        raise HTTPException(status_code=404, detail="대상을 찾을 수 없습니다.")
+    base_url = _require_allowed_target(target["base_url"])["base_url"]
+    original_patched = _mock_mode(base_url)
+    try:
+        _set_mode(base_url, False)  # 취약 모드
+        vulnerable = _run_theater_side(base_url, "vulnerable")
+        _set_mode(base_url, True)  # 패치 모드
+        patched = _run_theater_side(base_url, "patched")
+    finally:
+        # 원래 모드로 복원 (성공·실패 여부와 무관하게 반드시 실행).
+        _set_mode(base_url, original_patched)
+    _audit(user, "theater_compare",
+           f"극장 비교 {body.target} 취약 {vulnerable['vuln_count']}건/"
+           f"패치 {patched['vuln_count']}건 exfil "
+           f"{vulnerable['exfil']}/{patched['exfil']}")
+    return {"target": body.target, "vulnerable": vulnerable,
+            "patched": patched}

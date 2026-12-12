@@ -38,6 +38,7 @@ def log(msg: str) -> None:
 
 
 def check(name: str, ok: bool, detail: str = "") -> bool:
+    ok = bool(ok)  # and-체인 마지막 피연산자가 문자열 등 비bool일 수 있어 bool로 강제
     log(f"{'PASS' if ok else 'FAIL'}  {name}  {detail}")
     return ok
 
@@ -64,6 +65,21 @@ def post(url: str, payload: dict):
                                  headers=h, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+    except Exception as e:
+        return 0, str(e)
+
+
+def post_raw(url: str, raw: bytes, content_type: str = "application/json"):
+    """원시 바이트 POST (P2 T-07: 잘못된 JSON 422 확인용)."""
+    h = {"Content-Type": content_type}
+    if COOKIE:
+        h["Cookie"] = COOKIE
+    req = urllib.request.Request(url, data=raw, headers=h, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
             return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()
@@ -370,6 +386,19 @@ def main() -> int:
                     and [x["id"] for x in steps] == ["recon", "pp01-probe", "sqli-probe",
                                                       "ssrf-pivot", "bulk-probe", "exfil-check"],
                     f"HTTP {s}, backend={plan.get('backend')}")
+        # 계획 생성 뒤에도 자산 등재 플래그가 유지돼야 한다 (P2 백엔드 분류).
+        # 이전에는 /api/agent/plan이 생 발견 결과를 그대로 STATE에 넣어
+        # "registered" 플래그가 사라지고 대시보드 등재 열이 "-"가 됐다.
+        s, body = get(f"{APP}/api/state")
+        _st = json.loads(body) if s == 200 else {}
+        _st_assets = _st.get("assets", [])
+        _st_unreg = _st.get("unregistered", {}) if isinstance(_st.get("unregistered"), dict) else {}
+        ok &= check("에이전트 계획 후 자산 등재 플래그 유지 (미등재 3건)",
+                    s == 200 and len(_st_assets) == 24
+                    and all(isinstance(a.get("registered"), bool) for a in _st_assets)
+                    and _st_unreg.get("unregistered_count") == 3,
+                    f"HTTP {s}, assets={len(_st_assets)}, "
+                    f"unregistered={_st_unreg.get('unregistered_count')}")
         ok &= check("에이전트: 각 단계에 ATT&CK 기법·사례 표기",
                     all(x.get("attack") and x.get("case") for x in steps),
                     str([x.get("attack") for x in steps]))
@@ -571,6 +600,21 @@ def main() -> int:
                     s == 200 and body.startswith("rule,title,severity,score,vulnerable,status,evidence")
                     and "\nPP-01," in body,
                     f"HTTP {s}, header={body.splitlines()[0] if body else ''}")
+        s, body = get(f"{APP}/api/export?format=sarif")
+        _sarif = json.loads(body) if s == 200 else {}
+        _sarif_runs = _sarif.get("runs", []) if isinstance(_sarif.get("runs"), list) else []
+        _sarif_run = _sarif_runs[0] if _sarif_runs else {}
+        _sarif_rules = _sarif_run.get("tool", {}).get("driver", {}).get("rules", [])
+        _sarif_results = _sarif_run.get("results", [])
+        # SARIF는 report_findings(멀티 스캔이 있으면 3개 시스템 합산)를
+        # 쓰므로 결과가 33건이다. JSON/CSV는 단일 시스템 STATE["findings"]
+        # 11건을 쓴다. 보고서 형식(md/pdf/sarif/eval)이 멀티를 합산하는 것은
+        # 기존 설계다 (제출용 증적은 전체 시스템을 담는다).
+        ok &= check("내보내기: SARIF 2.1.0 (규칙 11종·결과 33건)",
+                    s == 200 and _sarif.get("version") == "2.1.0"
+                    and len(_sarif_rules) == 11 and len(_sarif_results) == 33,
+                    f"HTTP {s}, version={_sarif.get('version')}, "
+                    f"rules={len(_sarif_rules)}, results={len(_sarif_results)}")
         # 대시보드: 다크 모드 토글·위험도 분포·이력 섹션·내보내기 버튼
         s, body = get(f"{APP}/")
         ok &= check("대시보드: 다크 모드 토글 + 분포 스트립 + 이력 섹션",
@@ -703,7 +747,7 @@ def main() -> int:
                     s == 200 and json.loads(body).get("settings", {}).get("webhook_url")
                     == "http://127.0.0.1:8899/hook", f"HTTP {s}")
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
-        ok &= check("B 웹훅: 스캔 실행 (심각 3건)", s == 200
+        ok &= check("B 웹훅: 스캔 실행 (취약 11건·심각 3건)", s == 200
                     and json.loads(body).get("vuln_count") == 11, f"HTTP {s}")
         hook_ok = False
         for _ in range(10):
@@ -754,6 +798,23 @@ def main() -> int:
         ok &= check("B 감사: 해시 체인 검증 통과",
                     s == 200 and data.get("ok") is True and data.get("checked", 0) > 0,
                     f"HTTP {s}, checked={data.get('checked')}")
+        # P2 T-03: 감사 체인 꼬리 삭제 — 마지막 행 삭제 후 verify 실패 (H-09)
+        # settings 체크포인트(행 수·마지막 해시)와 대조해 꼬리 삭제를 검출한다.
+        # 이후 10e 위변조 검사는 첫 행(MIN id)을 건드리므로 이 삭제와 무관하다.
+        import sqlite3 as _sql3
+        _v_total_before = data.get("total", 0)
+        _conn = _sql3.connect(str(TEST_DB))
+        _conn.execute("DELETE FROM audit_log WHERE id = (SELECT MAX(id) FROM audit_log)")
+        _conn.commit()
+        _conn.close()
+        s, body = get(f"{APP}/api/audit/verify")
+        data = json.loads(body) if s == 200 else {}
+        ok &= check("P2 T-03 감사: 꼬리 삭제 후 verify 실패 (체크포인트 대조)",
+                    s == 200 and data.get("ok") is False
+                    and data.get("total") == _v_total_before - 1
+                    and data.get("reason") is not None and "감소" in str(data.get("reason")),
+                    f"HTTP {s}, total={data.get('total')} (삭제 전 {_v_total_before}), "
+                    f"reason={data.get('reason')}")
         import sqlite3 as _sql
         _conn = _sql.connect(str(TEST_DB))
         _row = _conn.execute("SELECT MIN(id) FROM audit_log").fetchone()
@@ -1075,6 +1136,658 @@ def main() -> int:
                     s == 200 and "6단계 공격 체인" in body
                     and "PP-06 SQLi 검색" in body and "PP-09 대량 조회" in body,
                     f"HTTP {s}")
+
+        # 13) P2 테스트 커버리지 (기술 감사 T-01~T-13)
+        # 13a) T-11: PP-05·PP-08·PP-10 개별 취약 assert (지금까지 총합으로만 확인)
+        s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
+        data = json.loads(body) if s == 200 else {}
+        _f13 = {f["rule"]: f for f in data.get("findings", [])}
+        ok &= check("P2 T-11: PP-05 디버그 경로 개별 취약",
+                    s == 200 and _f13.get("PP-05", {}).get("vulnerable") is True,
+                    f"PP-05={_f13.get('PP-05', {}).get('vulnerable')}")
+        ok &= check("P2 T-11: PP-08 보안 헤더 개별 취약",
+                    _f13.get("PP-08", {}).get("vulnerable") is True,
+                    f"PP-08={_f13.get('PP-08', {}).get('vulnerable')}")
+        ok &= check("P2 T-11: PP-10 관리자 경로 개별 취약",
+                    _f13.get("PP-10", {}).get("vulnerable") is True,
+                    f"PP-10={_f13.get('PP-10', {}).get('vulnerable')}")
+
+        # 13b) T-10: lifecycle 재오픈 시 SLA·MTTR 초기화 (P1 A-11 수정 확인)
+        # 10f에서 종료됐던 PP-01/recruiter 케이스(case_id)가 취약 모드 재스캔으로
+        # 재오픈됐다. 이후 스캔은 전부 취약 모드라 케이스는 '신규' 유지다.
+        s, body = get(f"{APP}/api/findings?" + urllib.parse.urlencode({"system": "recruiter", "status": "신규"}))
+        _cases = json.loads(body).get("findings", []) if s == 200 else []
+        _reopened = next((c for c in _cases if c.get("id") == case_id), None)
+        _sla_ok = False
+        _sla_detail = "케이스를 찾지 못함"
+        if _reopened is not None:
+            try:
+                _due = datetime.fromisoformat(_reopened.get("sla_due", ""))
+                _days = (_due - datetime.now(timezone.utc)).total_seconds() / 86400
+                _sla_ok = 0 < _days <= 3  # 심각=2일 기준으로 재계산돼야 한다
+                _sla_detail = f"sla_due={_reopened.get('sla_due')}, days={_days:.2f}"
+            except ValueError:
+                _sla_detail = f"sla_due 파싱 실패: {_reopened.get('sla_due')}"
+        ok &= check("P2 T-10 lifecycle: 재오픈 후 sla_due 재계산 (심각 2일)",
+                    s == 200 and _reopened is not None and _sla_ok, _sla_detail)
+        ok &= check("P2 T-10 lifecycle: 재오픈 후 resolved_at·mttr_hours 초기화",
+                    _reopened is not None and _reopened.get("resolved_at") == ""
+                    and _reopened.get("mttr_hours") is None,
+                    f"resolved_at={_reopened.get('resolved_at') if _reopened else None}, "
+                    f"mttr={_reopened.get('mttr_hours') if _reopened else None}")
+
+        # 13c) T-02: 클라우드 상관 정확 수 — C-01 중복 제거 후 count=8, distinct=8
+        # (정정: 데이터 파트가 (rule, source, reason) 기준 중복 제거를 적용해
+        # 합치기 전 10건에서 중복 2쌍(PP-01 CloudTrail GetObject e2/e3,
+        # PP-10 CloudTrail ConsoleLogin e6/e7)을 합쳐 distinct 8건이 됐다.
+        # occurrences 필드가 있으면 중복 횟수가 남는다.)
+        s, body = post(f"{APP}/api/cloud", {})
+        data = json.loads(body) if s == 200 else {}
+        _corr = data.get("correlations", [])
+        _keys = {(c.get("rule"), c.get("source"), c.get("reason")) for c in _corr}
+        ok &= check("P2 T-02 클라우드: 상관 정확히 8건 (취약 모드, 중복 제거 후)",
+                    s == 200 and data.get("count") == 8 and len(_corr) == 8,
+                    f"count={data.get('count')}, events={data.get('events')}, "
+                    f"gd={data.get('guardduty_findings')}")
+        ok &= check("P2 T-02 클라우드: distinct(rule, source, reason) 8건",
+                    len(_keys) == 8,
+                    f"distinct={len(_keys)}, rules={sorted({c.get('rule') for c in _corr})}")
+        # 패치 모드에서는 상관 0건. /api/cloud는 STATE의 multi_findings를 쓰므로
+        # 3개 시스템 전부를 패치 모드로 바꿔 scan-all로 STATE를 먼저 갱신한다
+        # (/api/mode는 recruiter(8001)만 바꾸고, verify-all은 STATE를 안 바꾼다).
+        # 목업 모드 직접 전환은 test_pp11.py도 쓰는 테스트용 토큰 방식이다.
+        def _mock_mode_all(patched: bool) -> bool:
+            _ok_all = True
+            for _port in (8001, 8003, 8004):
+                _req = urllib.request.Request(
+                    f"http://127.0.0.1:{_port}/admin/mode",
+                    data=json.dumps({"patched": patched}).encode(),
+                    headers={"Content-Type": "application/json",
+                             "X-Admin-Token": "perimeterproof-local"},
+                    method="POST")
+                try:
+                    with urllib.request.urlopen(_req, timeout=5) as _r:
+                        _ok_all = _ok_all and _r.status == 200
+                except Exception:
+                    _ok_all = False
+            return _ok_all
+
+        _mock_patched = _mock_mode_all(True)
+        s, body = post(f"{APP}/api/scan-all", {})
+        _patched_vuln = json.loads(body).get("total_vuln") if s == 200 else -1
+        s, body = post(f"{APP}/api/cloud", {})
+        data = json.loads(body) if s == 200 else {}
+        ok &= check("P2 T-02 클라우드: 패치 모드 상관 0건",
+                    _mock_patched and _patched_vuln == 0 and s == 200
+                    and data.get("count") == 0,
+                    f"mock_patched={_mock_patched}, patched_vuln={_patched_vuln}, "
+                    f"count={data.get('count')}")
+        _mock_restored = _mock_mode_all(False)
+        s, body = post(f"{APP}/api/scan-all", {})
+        ok &= check("P2 T-02 클라우드: 취약 모드 복원 (멀티 33건)",
+                    _mock_restored and s == 200
+                    and json.loads(body).get("total_vuln") == 33,
+                    f"HTTP {s}")
+        s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
+        ok &= check("P2 T-02 클라우드: 단일 스캔 상태 복원 (취약 11건)",
+                    s == 200 and json.loads(body).get("vuln_count") == 11,
+                    f"HTTP {s}")
+
+        # 13d) T-01: operator 역할 — 스캔 가능, 계정 관리 불가, 대상 등록 가능
+        s, body = post(f"{APP}/api/auth/users",
+                       {"username": "operator1", "password": "operator-12345", "role": "operator"})
+        ok &= check("P2 T-01: operator 계정 생성",
+                    s == 200, f"HTTP {s}")
+        s, data = login_req("operator1", "operator-12345")
+        ok &= check("P2 T-01: operator 로그인 + 초기 비밀번호 변경 필요",
+                    s == 200 and data.get("role") == "operator"
+                    and data.get("must_change_password") is True,
+                    f"HTTP {s}")
+        s, body = post(f"{APP}/api/auth/change-password",
+                       {"current_password": "operator-12345", "new_password": "operator-56789"})
+        ok &= check("P2 T-01: operator 초기 비밀번호 변경",
+                    s == 200, f"HTTP {s}")
+        s, data = login_req("operator1", "operator-56789")
+        ok &= check("P2 T-01: operator 변경 비밀번호로 재로그인",
+                    s == 200 and data.get("must_change_password") is False, f"HTTP {s}")
+        s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
+        ok &= check("P2 T-01: operator 스캔 200 (operator 이상)",
+                    s == 200 and json.loads(body).get("vuln_count") == 11, f"HTTP {s}")
+        s, body = post(f"{APP}/api/auth/users",
+                       {"username": "operator-nope", "password": "operator-12345", "role": "viewer"})
+        ok &= check("P2 T-01: operator 계정 생성 403 (admin만)",
+                    s == 403, f"HTTP {s}")
+        s, body = post(f"{APP}/api/targets",
+                       {"name": "op-target", "base_url": "http://127.0.0.1:8999",
+                        "system": "test", "owner": "operator1", "type": "test"})
+        ok &= check("P2 T-01: operator 대상 등록 200 (operator 이상)",
+                    s == 200, f"HTTP {s}")
+        s, data = login_req(TEST_ADMIN, TEST_NEW_PW)
+        ok &= check("P2 T-01: 관리자 세션 복원",
+                    s == 200, f"HTTP {s}")
+        s, body = delete(f"{APP}/api/targets/op-target")
+        ok &= check("P2 T-01: 테스트 대상 삭제",
+                    s == 200, f"HTTP {s}")
+
+        # 13e) T-05: 세션 만료 — DB에 직접 만료 세션을 심어 만료 후 401 확인
+        # (TTL 환경변수를 짧게 쓰는 방법 대신, 만료 행을 직접 심는다.
+        # 세션 쿠키 이름은 app/settings.py SESSION_COOKIE = "pp_session".)
+        import hashlib as _hl5
+        import sqlite3 as _sql5
+        from datetime import timedelta as _td5
+        _exp_token = "expired-test-token-0001"
+        _exp_hash = _hl5.sha256(_exp_token.encode()).hexdigest()
+        _past = (datetime.now(timezone.utc) - _td5(hours=1)).isoformat()
+        _conn = _sql5.connect(str(TEST_DB))
+        _conn.execute("INSERT INTO sessions (token_hash, username, expires_at, created_at)"
+                      " VALUES (?, ?, ?, ?)", (_exp_hash, TEST_ADMIN, _past, _past))
+        _conn.commit()
+        _conn.close()
+        s, _ = get(f"{APP}/api/auth/me", {"Cookie": f"pp_session={_exp_token}"})
+        ok &= check("P2 T-05 세션: 만료 세션으로 /api/auth/me 401",
+                    s == 401, f"HTTP {s}")
+        _conn = _sql5.connect(str(TEST_DB))
+        _gone = _conn.execute("SELECT COUNT(*) FROM sessions WHERE token_hash = ?",
+                              (_exp_hash,)).fetchone()[0]
+        _conn.close()
+        ok &= check("P2 T-05 세션: 만료 세션은 조회 시 DB에서 삭제됨",
+                    _gone == 0, f"remaining={_gone}")
+
+        # 13f) T-06: 미테스트 엔드포인트 — me/사용자 목록·CRUD/감사 목록/404/state/logout
+        s, body = get(f"{APP}/api/auth/me")
+        _me = json.loads(body) if s == 200 else {}
+        ok &= check("P2 T-06: GET /api/auth/me (admin)",
+                    s == 200 and _me.get("username") == TEST_ADMIN and _me.get("role") == "admin",
+                    f"HTTP {s}, me={_me}")
+        s, body = get(f"{APP}/api/auth/users")
+        _users = json.loads(body).get("users", []) if s == 200 else []
+        _names = {u.get("username") for u in _users}
+        ok &= check("P2 T-06: GET /api/auth/users 목록 (admin·viewer·operator 포함)",
+                    s == 200 and {"admin", "viewer1", "operator1"} <= _names,
+                    f"HTTP {s}, users={sorted(_names)}")
+        s, body = post(f"{APP}/api/auth/users",
+                       {"username": "tmpuser1", "password": "tmpuser-12345", "role": "viewer"})
+        ok &= check("P2 T-06: 임시 사용자 생성 (PATCH/DELETE 대상)",
+                    s == 200, f"HTTP {s}")
+        s, body = patch(f"{APP}/api/auth/users/tmpuser1", {"role": "operator"})
+        ok &= check("P2 T-06: PATCH /api/auth/users/{username} 200",
+                    s == 200 and json.loads(body).get("ok") is True, f"HTTP {s}")
+        s, body = get(f"{APP}/api/auth/users")
+        _tmp = next((u for u in json.loads(body).get("users", [])
+                     if u.get("username") == "tmpuser1"), {})
+        ok &= check("P2 T-06: PATCH 후 목록에서 역할 operator 확인",
+                    _tmp.get("role") == "operator", f"role={_tmp.get('role')}")
+        s, body = patch(f"{APP}/api/auth/users/no-such-user", {"role": "viewer"})
+        ok &= check("P2 T-06: PATCH 없는 사용자 404", s == 404, f"HTTP {s}")
+        s, body = delete(f"{APP}/api/auth/users/tmpuser1")
+        ok &= check("P2 T-06: DELETE /api/auth/users/{username}",
+                    s == 200, f"HTTP {s}")
+        s, body = delete(f"{APP}/api/auth/users/tmpuser1")
+        ok &= check("P2 T-06: DELETE 없는 사용자 404", s == 404, f"HTTP {s}")
+        s, body = get(f"{APP}/api/audit")
+        _entries = json.loads(body).get("entries", []) if s == 200 else []
+        ok &= check("P2 T-06: GET /api/audit 목록 (id·entry_hash 포함)",
+                    s == 200 and len(_entries) > 0
+                    and all("id" in e and "entry_hash" in e for e in _entries[:5]),
+                    f"HTTP {s}, entries={len(_entries)}")
+        s, body = get(f"{APP}/api/scans/999999")
+        ok &= check("P2 T-06: GET /api/scans/{없는 id} 404", s == 404, f"HTTP {s}")
+        s, body = post(f"{APP}/api/schedules/999999/run", {})
+        ok &= check("P2 T-06: POST /api/schedules/{없는 id}/run 404", s == 404, f"HTTP {s}")
+        s, body = get(f"{APP}/api/state")
+        _state = json.loads(body) if s == 200 else {}
+        ok &= check("P2 T-06: GET /api/state (assets·findings 포함)",
+                    s == 200 and "assets" in _state and "findings" in _state,
+                    f"HTTP {s}, keys={sorted(_state)[:8]}")
+        s, body = post(f"{APP}/api/auth/logout", {})
+        ok &= check("P2 T-06: POST /api/auth/logout",
+                    s == 200 and json.loads(body).get("ok") is True, f"HTTP {s}")
+        s, _ = get(f"{APP}/api/auth/me")
+        ok &= check("P2 T-06: 로그아웃 후 /api/auth/me 401",
+                    s == 401, f"HTTP {s}")
+        s, data = login_req(TEST_ADMIN, TEST_NEW_PW)
+        ok &= check("P2 T-06: 로그아웃 후 관리자 재로그인",
+                    s == 200, f"HTTP {s}")
+
+        # 13g) T-12: 비밀번호 변경 실패 케이스 (정책 12자 — P1 M-4)
+        s, body = post(f"{APP}/api/auth/change-password",
+                       {"current_password": "wrong-current-1234",
+                        "new_password": "admin-e2e-9999"})
+        ok &= check("P2 T-12: 틀린 현재 비밀번호로 변경 401",
+                    s == 401, f"HTTP {s}")
+        s, body = post(f"{APP}/api/auth/change-password",
+                       {"current_password": TEST_NEW_PW, "new_password": "short-pass1"})
+        ok &= check("P2 T-12: 12자 미만 새 비밀번호 400 (정책 12자)",
+                    s == 400, f"HTTP {s}")
+        s, data = login_req("no-such-user", "whatever-1234")
+        ok &= check("P2 T-12: 존재하지 않는 사용자 로그인 401",
+                    s == 401, f"HTTP {s}")
+
+        # 13h) T-07: 에러 응답·경계값 — 422·알 수 없는 export 형식·limit 검증
+        s, body = post(f"{APP}/api/auth/users", {})
+        ok &= check("P2 T-07: 필드 누락 시 422 (사용자 생성)",
+                    s == 422, f"HTTP {s}")
+        s, body = post_raw(f"{APP}/api/auth/users", b"{invalid json")
+        ok &= check("P2 T-07: 잘못된 JSON 시 422",
+                    s == 422, f"HTTP {s}")
+        s, body = get(f"{APP}/api/export?format=unknown-format")
+        _exp = json.loads(body) if s == 200 else {}
+        ok &= check("P2 T-07: 알 수 없는 export 형식은 JSON 기본값으로 반환 (400 아님)",
+                    s == 200 and _exp.get("tool") == "SideDoor"
+                    and "findings" in _exp,
+                    f"HTTP {s}, tool={_exp.get('tool')}")
+        s, body = get(f"{APP}/api/scans?limit=0")
+        ok &= check("P2 T-07: /api/scans?limit=0 → 400",
+                    s == 400, f"HTTP {s}")
+        s, body = get(f"{APP}/api/scans?limit=-5")
+        ok &= check("P2 T-07: /api/scans?limit=음수 → 400",
+                    s == 400, f"HTTP {s}")
+        s, body = get(f"{APP}/api/audit?limit=-1")
+        ok &= check("P2 T-07: /api/audit?limit=음수 → 400",
+                    s == 400, f"HTTP {s}")
+        s, body = get(f"{APP}/api/scans?limit=5")
+        _lim = json.loads(body).get("scans", []) if s == 200 else None
+        ok &= check("P2 T-07: /api/scans?limit=5 → 200, 최대 5건",
+                    s == 200 and _lim is not None and len(_lim) <= 5,
+                    f"HTTP {s}, scans={len(_lim) if _lim is not None else None}")
+
+        # 13i) T-08: 웹훅 실패 경로 — 닫힌 포트 URL로 재시도 후 실패 기록
+        s, body = patch(f"{APP}/api/settings",
+                        {"webhook_url": "http://127.0.0.1:8998/hook"})
+        ok &= check("P2 T-08 웹훅: 닫힌 포트 URL 설정",
+                    s == 200, f"HTTP {s}")
+        s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
+        ok &= check("P2 T-08 웹훅: 실패 URL 상태에서도 스캔 200",
+                    s == 200 and json.loads(body).get("vuln_count") == 11, f"HTTP {s}")
+        s, body = get(f"{APP}/api/webhooks/deliveries")
+        _dl = json.loads(body).get("deliveries", []) if s == 200 else []
+        _fail = next((d for d in _dl
+                      if d.get("url") == "http://127.0.0.1:8998/hook"), None)
+        ok &= check("P2 T-08 웹훅: 재시도 후 실패 기록 (success=0, attempts=2)",
+                    _fail is not None and _fail.get("success") == 0
+                    and _fail.get("attempts") == 2,
+                    f"HTTP {s}, delivery={_fail}")
+        s, body = patch(f"{APP}/api/settings", {"webhook_url": ""})
+
+        # 13j) T-09: 스케줄러 시각 경계 — Z·+09:00·naive 표기 UTC 정규화 (P1 B-01)
+        from datetime import timedelta as _td9
+        _base_t = datetime.now(timezone.utc).replace(microsecond=0) + _td9(hours=2)
+        _z_str = _base_t.strftime("%Y-%m-%dT%H:%M:%SZ")
+        _k_str = _base_t.astimezone(timezone(_td9(hours=9))).isoformat()
+        _n_str = _base_t.strftime("%Y-%m-%dT%H:%M:%S")
+        _sched_ids: list[int] = []
+        for _label, _nxt in (("Z", _z_str), ("+09:00", _k_str), ("naive", _n_str)):
+            s, body = post(f"{APP}/api/schedules",
+                           {"target_name": "recruiter", "frequency": "hourly",
+                            "next_run_at": _nxt})
+            _sch = json.loads(body).get("schedule", {}) if s == 200 else {}
+            _stored = _sch.get("next_run_at", "")
+            _parsed_ok = False
+            try:
+                _parsed_ok = datetime.fromisoformat(_stored) == _base_t
+            except ValueError:
+                _parsed_ok = False
+            ok &= check(f"P2 T-09 스케줄러: next_run_at {_label} 표기 UTC 정규화",
+                        s == 200 and _stored.endswith("+00:00") and _parsed_ok,
+                        f"입력={_nxt}, 저장={_stored}")
+            if _sch.get("id"):
+                _sched_ids.append(_sch["id"])
+        # 과거 Z 시각 예약은 스케줄러 tick(5초) 안에 자동 실행돼야 한다
+        s, body = get(f"{APP}/api/scans?limit=50")
+        _scans_before = json.loads(body).get("scans", []) if s == 200 else []
+        _max_before = max([x.get("id", 0) for x in _scans_before], default=0)
+        s, body = post(f"{APP}/api/schedules",
+                       {"target_name": "recruiter", "frequency": "hourly",
+                        "next_run_at": "2026-12-12T00:00:00Z"})
+        _past_sch = json.loads(body).get("schedule", {}) if s == 200 else {}
+        if _past_sch.get("id"):
+            _sched_ids.append(_past_sch["id"])
+        _auto_ok = False
+        for _ in range(12):
+            time.sleep(5)
+            s, body = get(f"{APP}/api/scans?limit=50")
+            _scans = json.loads(body).get("scans", []) if s == 200 else []
+            if any(x.get("scope") == "scheduled" and x.get("id", 0) > _max_before
+                   for x in _scans):
+                _auto_ok = True
+                break
+        ok &= check("P2 T-09 스케줄러: 과거 Z 시각 예약 자동 실행",
+                    _past_sch.get("id") is not None and _auto_ok,
+                    "60초 내 scheduled 스캔 이력 확인")
+        for _sid in _sched_ids:
+            delete(f"{APP}/api/schedules/{_sid}")
+        s, body = get(f"{APP}/api/schedules")
+        ok &= check("P2 T-09 스케줄러: 테스트 예약 정리 후 목록 비어 있음",
+                    s == 200 and json.loads(body).get("schedules") == [],
+                    f"HTTP {s}")
+
+        # 13k) T-04: 동시성 — record_audit 동시 호출 체인 무결성 + 동시 스캔 2건
+        # (감사 체인 단위 검사는 tests/test_p0_audit.py에도 있다. 여기는 E2E
+        # 파일에서 격리 DB로 다시 확인하고, HTTP 동시 스캔까지 본다.)
+        import tempfile as _tf4
+        import threading as _th4
+        sys.path.insert(0, str(ROOT))
+        from app.store import Store as _Store4
+        with _tf4.TemporaryDirectory(prefix="sidedoor-p2-") as _td4:
+            _cs = _Store4(Path(_td4) / "concurrent.db")
+
+            def _write(n: int) -> None:
+                for j in range(25):
+                    _cs.record_audit(f"t{n}", "concurrent", f"n={j}")
+
+            _ths = [_th4.Thread(target=_write, args=(i,)) for i in range(2)]
+            for _t in _ths:
+                _t.start()
+            for _t in _ths:
+                _t.join()
+            _va = _cs.verify_audit_chain()
+            ok &= check("P2 T-04 동시성: 2스레드 x 25회 record_audit 후 체인 ok·total 50",
+                        _va["ok"] is True and _va["total"] == 50,
+                        json.dumps(_va, ensure_ascii=False))
+            import sqlite3 as _sql4
+            _conn = _sql4.connect(str(Path(_td4) / "concurrent.db"))
+            _prevs = [r[0] for r in _conn.execute("SELECT prev_hash FROM audit_log")]
+            _conn.close()
+            ok &= check("P2 T-04 동시성: prev_hash 중복(분기) 없음",
+                        len(_prevs) == 50 and len(set(_prevs)) == 50,
+                        f"rows={len(_prevs)}, distinct_prev={len(set(_prevs))}")
+        # 동시 스캔 2건: 서로 다른 시스템(recruiter·ods)으로 동시 POST
+        _scan_results: list[tuple] = []
+
+        def _scan_target(url: str) -> None:
+            try:
+                _s, _b = post(f"{APP}/api/scan", {"base_url": url})
+                _d = json.loads(_b) if _s == 200 else {}
+                _scan_results.append((_s, _d.get("scan_id"), _d.get("vuln_count")))
+            except Exception as e:  # noqa: BLE001 — 스레드 예외도 결과로 남긴다
+                _scan_results.append((0, None, str(e)))
+
+        _t1 = _th4.Thread(target=_scan_target, args=(MOCK,))
+        _t2 = _th4.Thread(target=_scan_target, args=("http://127.0.0.1:8003",))
+        _t1.start()
+        _t2.start()
+        _t1.join()
+        _t2.join()
+        _both_ok = (len(_scan_results) == 2
+                    and all(_s == 200 and _v == 11 for _s, _, _v in _scan_results))
+        _ids_ok = False
+        if _both_ok:
+            _ids_ok = True
+            for _, _sid, _ in _scan_results:
+                _ss, _ = get(f"{APP}/api/scans/{_sid}")
+                if _ss != 200:
+                    _ids_ok = False
+        ok &= check("P2 T-04 동시성: 동시 스캔 2건 모두 200·취약 11건·이력 기록",
+                    _both_ok and _ids_ok, f"results={_scan_results}")
+
+        # 13l) T-13: DB 마이그레이션 경로 — 구버전 스키마 DB 승격 (v2 기준)
+        # (tests/test_p0_audit.py의 마이그레이션 검사와 같은 경로를 E2E
+        # 파일에서도 확인한다. 스키마 버전은 v2(claimed_at/claimed_by/
+        # failed_streak 추가 + 인덱스 2개 제거)다.)
+        import sqlite3 as _sql13
+        with _tf4.TemporaryDirectory(prefix="sidedoor-p2-") as _td13:
+            _legacy = Path(_td13) / "legacy.db"
+            with _sql13.connect(_legacy) as _con:
+                _con.executescript("""
+                CREATE TABLE targets (id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT UNIQUE NOT NULL, base_url TEXT NOT NULL,
+                    system TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL);
+                CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL DEFAULT '', action TEXT NOT NULL,
+                    detail TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+                CREATE TABLE settings (key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL);
+                """)
+                _con.execute("INSERT INTO audit_log (username, action, detail, created_at)"
+                             " VALUES ('admin', 'login', 'legacy row 1', '2026-12-01T00:00:00+00:00')")
+                _con.execute("INSERT INTO audit_log (username, action, detail, created_at)"
+                             " VALUES ('admin', 'login', 'legacy row 2', '2026-12-01T01:00:00+00:00')")
+                _con.commit()
+            _lstore = _Store4(_legacy)
+            with _sql13.connect(_legacy) as _con:
+                _version = _con.execute("PRAGMA user_version").fetchone()[0]
+                _tcols = {r[1] for r in _con.execute("PRAGMA table_info(targets)")}
+                _scols = {r[1] for r in _con.execute("PRAGMA table_info(schedules)")}
+                _acol = {r[1] for r in _con.execute("PRAGMA table_info(audit_log)")}
+                _hashes = [r[0] for r in _con.execute(
+                    "SELECT entry_hash FROM audit_log ORDER BY id")]
+            ok &= check("P2 T-13 마이그레이션: 구버전 DB 승격 후 user_version=2·신규 컬럼 추가",
+                        _version == 2
+                        and {"owner", "type", "description", "enabled",
+                             "criticality", "last_verified_at"} <= _tcols
+                        and {"claimed_at", "claimed_by", "failed_streak"} <= _scols,
+                        f"user_version={_version}")
+            ok &= check("P2 T-13 마이그레이션: 감사 백필로 해시 체인 채워짐",
+                        "prev_hash" in _acol and "entry_hash" in _acol
+                        and all(h not in ("", None) for h in _hashes) and len(_hashes) == 2,
+                        f"hashes={len(_hashes)}건")
+            _vl = _lstore.verify_audit_chain()
+            ok &= check("P2 T-13 마이그레이션: 승격 DB 체인 ok + 체크포인트 없음(구버전)",
+                        _vl["ok"] is True and _vl["checkpoint"] is None and _vl["total"] == 2,
+                        json.dumps(_vl, ensure_ascii=False))
+
+        # 14) 신규 기능 1~3 — 타임랩스·증적 팩·시어터 비교 (백엔드 계약 기준)
+        # 14a) 공격 표면 타임랩스: GET /api/history/timeline
+        s, body = get(f"{APP}/api/history/timeline")
+        _tl = json.loads(body) if s == 200 else {}
+        if isinstance(_tl, dict):
+            _points = _tl.get("points") or _tl.get("timeline") or []
+        elif isinstance(_tl, list):
+            _points = _tl
+        else:
+            _points = []
+        _times = [p.get("started_at", "") for p in _points
+                  if isinstance(p, dict)]
+        ok &= check("타임랩스: 포인트 2개 이상 + started_at 오름차순",
+                    s == 200 and len(_points) >= 2 and _times == sorted(_times),
+                    f"HTTP {s}, points={len(_points)}")
+        _tl_fields_ok = (
+            len(_points) > 0
+            and all(isinstance(p, dict)
+                    and all(k in p for k in ("scan_id", "started_at", "assets",
+                                             "vuln", "patch_rate"))
+                    and isinstance(p.get("patch_rate"), (int, float))
+                    and 0 <= p["patch_rate"] <= 100
+                    for p in _points))
+        ok &= check("타임랩스: 각 포인트에 scan_id·started_at·assets·vuln·patch_rate",
+                    _tl_fields_ok,
+                    f"sample={_points[0] if _points else None}")
+
+        # 14b) 원클릭 증적 팩: POST /api/evidence/package + 다운로드
+        s, body = post(f"{APP}/api/evidence/package", {})
+        ok &= check("증적 팩: 승인 없이 호출 거부 (400)",
+                    s == 400, f"HTTP {s}")
+        s, body = post(f"{APP}/api/evidence/package", {"approved": True})
+        _man = json.loads(body) if s == 200 else {}
+        _audit_m = _man.get("audit", {}) if isinstance(_man.get("audit"), dict) else {}
+        _files = _man.get("files", [])
+        ok &= check("증적 팩: manifest 필드 (package_id·created_at·audit·before·after·files·download_url)",
+                    s == 200 and _man.get("package_id") and _man.get("created_at")
+                    and "ok" in _audit_m and "total" in _audit_m
+                    and "before" in _man and "after" in _man
+                    and bool(_man.get("download_url")),
+                    f"HTTP {s}, keys={sorted(_man)}")
+        ok &= check("증적 팩: files 3개 + download_url",
+                    len(_files) == 3
+                    and all(n in json.dumps(_files, ensure_ascii=False)
+                            for n in ("evidence.json", "sidedoor-report.pdf",
+                                      "findings.sarif")),
+                    f"files={_files}, download_url={_man.get('download_url')}")
+        s, _b, _ct = get_bytes(f"{APP}/api/evidence/package/download")
+        _zip_ok = False
+        _names: list = []
+        if s == 200 and _b[:4] == b"PK\x03\x04":
+            try:
+                import io as _io14
+                import zipfile as _zf14
+                _names = _zf14.ZipFile(_io14.BytesIO(_b)).namelist()
+                _zip_ok = set(_names) >= {"evidence.json", "sidedoor-report.pdf",
+                                          "findings.sarif"}
+            except Exception as e:  # noqa: BLE001 — zip 파싱 실패도 결과로 남긴다
+                _names = [f"zip 파싱 실패: {e}"]
+        ok &= check("증적 팩: 다운로드 zip (evidence.json·pdf·sarif 3개 포함)",
+                    s == 200 and "application/zip" in _ct and _zip_ok,
+                    f"HTTP {s}, {_ct}, names={_names}")
+
+        # 14c) 라이브 공격 시어터 비교: POST /api/theater/compare
+        # 계약: vulnerable 쪽 exfil success + 단계 6개, patched 쪽 exfil blocked +
+        # 악용 단계 제외로 단계 수 더 적음(recon + exfil-check).
+        # exfil 표기는 엔드포인트 구현에 따라 status 필드 또는 evidence 문구로
+        # 올 수 있어, 두 표현을 모두 인정한다(success ↔ "유출 가능",
+        # blocked ↔ "유출 경로 없음"/"차단").
+        def _theater_steps(side):
+            if isinstance(side, dict):
+                _st = side.get("steps") or side.get("results") or []
+                return _st if isinstance(_st, list) else []
+            return side if isinstance(side, list) else []
+
+        def _theater_exfil(side):
+            """(status, evidence) 반환. side의 exfil 필드·exfil-check 단계를 찾는다."""
+            if isinstance(side, dict):
+                for _k in ("exfil_status", "exfil", "exfil_result"):
+                    _v = side.get(_k)
+                    if isinstance(_v, str):
+                        return _v, ""
+                    if isinstance(_v, dict) and _v.get("status"):
+                        return _v.get("status"), str(_v.get("evidence", ""))
+            for _st in _theater_steps(side):
+                if isinstance(_st, dict) and _st.get("id") in ("exfil-check", "exfil"):
+                    return _st.get("status") or _st.get("result"), str(_st.get("evidence", ""))
+            return None, ""
+
+        def _exfil_is(status, evidence, want):
+            if want == "success":
+                return status == "success" or (status == "executed" and "유출 가능" in evidence)
+            return status == "blocked" or (status == "executed"
+                                           and ("유출 경로 없음" in evidence or "차단" in evidence))
+
+        s, body = post(f"{APP}/api/theater/compare", {})
+        ok &= check("시어터 비교: 승인 없이 호출 거부 (400)",
+                    s == 400, f"HTTP {s}")
+        s, body = post(f"{APP}/api/theater/compare", {"approved": True})
+        _th = json.loads(body) if s == 200 else {}
+        _vuln_side = _th.get("vulnerable", _th.get("vuln", {}))
+        _patch_side = _th.get("patched", {})
+        _v_steps = _theater_steps(_vuln_side)
+        _v_st, _v_ev = _theater_exfil(_vuln_side)
+        ok &= check("시어터 비교: vulnerable 쪽 6단계 + exfil success",
+                    s == 200 and len(_v_steps) == 6
+                    and _exfil_is(_v_st, _v_ev, "success"),
+                    f"HTTP {s}, steps={len(_v_steps)}, exfil={_v_st}, ev={_v_ev[:60]}")
+        _p_steps = _theater_steps(_patch_side)
+        _p_ids = [_st.get("id") for _st in _p_steps if isinstance(_st, dict)]
+        _p_st, _p_ev = _theater_exfil(_patch_side)
+        ok &= check("시어터 비교: patched 쪽 exfil blocked + 단계 축소 (recon+exfil-check)",
+                    len(_p_steps) < 6 and _p_ids == ["recon", "exfil-check"]
+                    and _exfil_is(_p_st, _p_ev, "blocked"),
+                    f"steps={_p_steps and len(_p_steps)}, ids={_p_ids}, "
+                    f"exfil={_p_st}, ev={_p_ev[:60]}")
+        s, body = post(f"{APP}/api/mode", {"patched": False, "approved": True})
+        ok &= check("시어터 비교: 비교 후 취약 모드 복원",
+                    s == 200, f"HTTP {s}")
+
+        # 15) 신규 기능 4~6 — 인시던트 리플레이·인가 맵·패치 인증서 (백엔드 계약 기준,
+        #    app/routers_core.py). 모드 전환은 기존 verify 흐름(/api/mode)을 쓴다.
+        # 15a) 인시던트 시나리오 목록
+        s, body = get(f"{APP}/api/incidents/scenarios")
+        _scen = json.loads(body) if s == 200 else {}
+        if isinstance(_scen, dict):
+            _scen_list = _scen.get("scenarios") or _scen.get("items") or []
+        elif isinstance(_scen, list):
+            _scen_list = _scen
+        else:
+            _scen_list = []
+        _scen_ids = {x.get("scenario_id") for x in _scen_list if isinstance(x, dict)}
+        ok &= check("인시던트: 시나리오 3개 이상 (hyundai-card 포함)",
+                    s == 200 and len(_scen_list) >= 3 and "hyundai-card" in _scen_ids,
+                    f"HTTP {s}, scenarios={len(_scen_list)}, ids={sorted(_scen_ids)}")
+        ok &= check("인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules",
+                    len(_scen_list) > 0
+                    and all(isinstance(x, dict)
+                            and all(k in x for k in ("scenario_id", "incident_name",
+                                                    "summary", "mapped_rules"))
+                            and isinstance(x.get("mapped_rules"), list)
+                            and len(x["mapped_rules"]) > 0
+                            for x in _scen_list),
+                    f"sample={_scen_list[0] if _scen_list else None}")
+
+        # 15b) 인시던트 리플레이 — 승인 거부, 취약 모드 reproduced, 패치 모드 blocked
+        s, body = post(f"{APP}/api/incidents/replay", {"scenario_id": "hyundai-card"})
+        ok &= check("인시던트 리플레이: 승인 없이 호출 거부 (400)",
+                    s == 400, f"HTTP {s}")
+        s, body = post(f"{APP}/api/mode", {"patched": False, "approved": True})
+        s, body = post(f"{APP}/api/incidents/replay",
+                       {"scenario_id": "hyundai-card", "approved": True})
+        _rep = json.loads(body) if s == 200 else {}
+        _rep_steps = _rep.get("steps", []) if isinstance(_rep, dict) else []
+        ok &= check("인시던트 리플레이: 취약 모드 verdict=reproduced",
+                    s == 200 and _rep.get("verdict") == "reproduced",
+                    f"HTTP {s}, verdict={_rep.get('verdict')}")
+        ok &= check("인시던트 리플레이: steps에 rule·status 포함",
+                    len(_rep_steps) > 0
+                    and all(isinstance(x, dict) and "rule" in x and "status" in x
+                            for x in _rep_steps),
+                    f"steps={len(_rep_steps)}, sample={_rep_steps[0] if _rep_steps else None}")
+        s, body = post(f"{APP}/api/mode", {"patched": True, "approved": True})
+        s, body = post(f"{APP}/api/incidents/replay",
+                       {"scenario_id": "hyundai-card", "approved": True})
+        _rep_p = json.loads(body) if s == 200 else {}
+        ok &= check("인시던트 리플레이: 패치 모드 verdict=blocked",
+                    s == 200 and _rep_p.get("verdict") == "blocked",
+                    f"HTTP {s}, verdict={_rep_p.get('verdict')}")
+
+        # 15c) 인가 맵
+        s, body = get(f"{APP}/api/authz/map")
+        _amap = json.loads(body) if s == 200 else {}
+        _nodes = _amap.get("nodes", []) if isinstance(_amap, dict) else []
+        _edges = _amap.get("edges", []) if isinstance(_amap, dict) else []
+        ok &= check("인가 맵: nodes·edges 비어 있지 않음",
+                    s == 200 and len(_nodes) > 0 and len(_edges) > 0,
+                    f"HTTP {s}, nodes={len(_nodes)}, edges={len(_edges)}")
+        ok &= check("인가 맵: 엣지에 from·to·rule·status 포함",
+                    len(_edges) > 0
+                    and all(isinstance(e, dict)
+                            and all(k in e for k in ("from", "to", "rule", "status"))
+                            for e in _edges),
+                    f"sample={_edges[0] if _edges else None}")
+
+        # 15d) 패치 인증서 — 패치 모드 발급 + PDF 다운로드, 취약 모드에서도 발급
+        # (패치를 임시 적용해 검증하고 원래 모드로 복원 — scanner/certificate.py
+        # 설계), 승인 거부
+        s, body = post(f"{APP}/api/certificate/issue", {})
+        ok &= check("패치 인증서: 승인 없이 호출 거부 (400)",
+                    s == 400, f"HTTP {s}")
+        # 패치 모드 유지 상태에서 발급 (15b에서 이미 패치 모드다)
+        s, body = post(f"{APP}/api/certificate/issue", {"approved": True})
+        _cert = json.loads(body) if s == 200 else {}
+        _cert_audit = _cert.get("audit", {}) if isinstance(_cert.get("audit"), dict) else {}
+        _cert_id = _cert.get("certificate_id")
+        ok &= check("패치 인증서: 패치 모드 발급 (certificate_id·steps_blocked 6·audit.entry_hash)",
+                    s == 200 and _cert.get("issued") is True and _cert_id
+                    and _cert.get("steps_blocked") == 6
+                    and bool(_cert_audit.get("entry_hash")),
+                    f"HTTP {s}, cert={_cert_id}, steps_blocked={_cert.get('steps_blocked')}, "
+                    f"audit={_cert_audit}")
+        s, _pdf, _ct = get_bytes(f"{APP}/api/certificate/{_cert_id}/download")
+        ok &= check("패치 인증서: 다운로드 PDF 200",
+                    s == 200 and _pdf.startswith(b"%PDF") and "application/pdf" in _ct,
+                    f"HTTP {s}, {_ct}, {len(_pdf)} bytes")
+        # 취약 모드에서 발급해도 증명서는 발급된다: issue_certificate는
+        # 계획을 취약 모드로 세우고 패치를 임시 적용해 검증한 뒤 원래 모드로
+        # 복원한다. 따라서 취약 모드 검사는 "발급 + 원래 모드(취약) 복원"을
+        # 확인한다. 패치 자체가 막지 못하면 issued=false다 (미발급 경로).
+        s, body = post(f"{APP}/api/mode", {"patched": False, "approved": True})
+        s, body = post(f"{APP}/api/certificate/issue", {"approved": True})
+        _cert_v = json.loads(body) if s == 200 else {}
+        _s_mode, _b_mode = get(f"{MOCK}/admin/mode")
+        _mode_v = json.loads(_b_mode).get("patched") if _s_mode == 200 else None
+        ok &= check("패치 인증서: 취약 모드에서도 발급 + 발급 후 취약 모드 복원",
+                    s == 200 and _cert_v.get("issued") is True
+                    and _cert_v.get("steps_blocked") == 6
+                    and _mode_v is False,
+                    f"HTTP {s}, issued={_cert_v.get('issued')}, "
+                    f"steps_blocked={_cert_v.get('steps_blocked')}, mode_patched={_mode_v}")
     finally:
         mock.terminate()
         internal.terminate()

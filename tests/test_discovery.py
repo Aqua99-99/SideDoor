@@ -161,22 +161,30 @@ def main() -> int:
                 len(entries) == 52, f"{len(entries)}개")
 
     # 2) soft-404 보정 단위 테스트 (가짜 로컬 HTTP 서버)
-    fake_srv = ThreadingHTTPServer(("127.0.0.1", FAKE_PORT), _Soft404Handler)
-    threading.Thread(target=fake_srv.serve_forever, daemon=True).start()
+    # D-03: 서버 생성을 try 안으로 옮겨, 포트가 사용 중이면 traceback
+    # 크래시가 아니라 FAIL 줄을 남기고 종료한다.
+    fake_srv = None
     try:
+        fake_srv = ThreadingHTTPServer(("127.0.0.1", FAKE_PORT), _Soft404Handler)
+        threading.Thread(target=fake_srv.serve_forever, daemon=True).start()
         from scanner.discovery import discover
 
         assets = discover(f"http://127.0.0.1:{FAKE_PORT}")
         ok &= check("soft-404: 200 반환 가짜 서버에서 발견 0개",
                     assets == [], f"발견 {len(assets)}개: {[a['asset'] for a in assets]}")
+    except OSError as e:
+        ok &= check("soft-404: 가짜 서버 기동 실패 (포트 충돌 등)",
+                    False, f"{FAKE_PORT}번 포트 사용 중: {e}")
     finally:
-        fake_srv.shutdown()
-        fake_srv.server_close()
+        if fake_srv is not None:
+            fake_srv.shutdown()
+            fake_srv.server_close()
 
     # 2b) 재귀 긍정 케이스 (가짜 로컬 HTTP 서버, D2)
-    rec_srv = ThreadingHTTPServer(("127.0.0.1", RECURSION_FAKE_PORT), _RecursionHandler)
-    threading.Thread(target=rec_srv.serve_forever, daemon=True).start()
+    rec_srv = None
     try:
+        rec_srv = ThreadingHTTPServer(("127.0.0.1", RECURSION_FAKE_PORT), _RecursionHandler)
+        threading.Thread(target=rec_srv.serve_forever, daemon=True).start()
         from scanner.discovery import discover
 
         assets = discover(f"http://127.0.0.1:{RECURSION_FAKE_PORT}")
@@ -186,14 +194,19 @@ def main() -> int:
                     "/api/mode" in ffuf, f"발견 {names}, ffuf={ffuf}")
         ok &= check("재귀 긍정: 워드리스트 경로 /api/fetch는 path-enum으로 발견",
                     "/api/fetch" in names, f"발견 {names}")
+    except OSError as e:
+        ok &= check("재귀 긍정: 가짜 서버 기동 실패 (포트 충돌 등)",
+                    False, f"{RECURSION_FAKE_PORT}번 포트 사용 중: {e}")
     finally:
-        rec_srv.shutdown()
-        rec_srv.server_close()
+        if rec_srv is not None:
+            rec_srv.shutdown()
+            rec_srv.server_close()
 
     # 3) 목업 포트 확인 (크론·다른 에이전트와 충돌 방지: 최대 3회 재시도)
     if not wait_for_ports_free():
         busy = [p for p in MOCK_PORTS if not port_free(p)]
-        check("포트: 목업 포트 비어 있음", False, f"여전히 사용 중: {busy}")
+        # D-04: bare check 호출에 ok &=를 적용해 집계 일관성을 맞춘다.
+        ok &= check("포트: 목업 포트 비어 있음", False, f"여전히 사용 중: {busy}")
         return 1
 
     env = dict(__import__("os").environ)
@@ -274,7 +287,9 @@ def main() -> int:
                 except Exception:
                     pass
 
-    log(f"\n{'ALL PASS' if ok else 'FAILURES PRESENT'} — {len(results)}줄")
+    # D-05: 최종 로그가 결과 줄 수가 아니라 검사 수(PASS/FAIL 줄 수)를 출력한다.
+    n_checks = sum(1 for r in results if r.startswith("PASS") or r.startswith("FAIL"))
+    log(f"\n{'ALL PASS' if ok else 'FAILURES PRESENT'} — 검사 {n_checks}개")
     return 0 if ok else 1
 
 

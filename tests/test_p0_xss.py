@@ -1,4 +1,12 @@
-"""P0 Stored XSS 회귀 테스트 — 대시보드 esc() 전수 적용 검증 (H-01).
+"""P0 Stored XSS 회귀 테스트 — 대시보드 XSS 방어 검증 (H-01).
+
+P0 당시 방식은 innerHTML + esc() 전수 적용이었으나, P2에서 렌더링을
+textContent 기반으로 전환했다 (innerHTML 대입 0곳, ${...} 삽입 0개).
+이 파일은 P2 방식을 검증한다: 위험 필드의 ${} 삽입 자체가 없고,
+서버 데이터는 el()/tdText() + textContent로만 넣는다. esc() 정의는
+남아 있어 정적 검사 1)은 유지한다 (호환용 잔존 헬퍼).
+
+실행: .venv/bin/python tests/test_p0_xss.py
 
 실행: .venv/bin/python tests/test_p0_xss.py
 - 목업(8001)과 대시보드 앱(8000)을 서브프로세스로 띄우고, 끝나면 종료한다.
@@ -176,26 +184,30 @@ def static_checks() -> bool:
     # 2) 무방비 삽입 패턴이 하나도 없어야 한다
     for pat in FORBIDDEN_RAW:
         ok &= check(f"무방비 삽입 없음: {pat}", pat not in html)
-    # 3) 위험 삽입처가 esc()로 감싸져 있는지 직접 확인
-    #    rr.*는 삼항식 안에 있어 ${esc(rr.evidence)} 형태가 아니라
-    #    ${rr ? esc(rr.evidence) : "-"} 형태이므로 부분 문자열로 확인한다.
-    for pat in ("${esc(f.title)}", "${esc(f.evidence)}", "${esc(f.status)}",
-                "${esc(st.name)}", "${esc(st.reasoning)}",
-                "${esc(st.attack", "esc(rr.evidence)", "esc(rr.status)",
-                "${esc(a.asset)}", "${esc(a.kind)}", "${esc(a.method)}",
-                "${esc(a.status)}", "${esc(s.scope)}", "${esc(o)}",
-                "toggleRemediation('${esc(f.rule)}'",
-                'id="rem-${esc(f.rule)}"'):
-        ok &= check(f"esc() 감싼 삽입: {pat}", pat in html)
-    # 4) innerHTML 사용처 개수(28곳)가 유지되는지 — 렌더링 구조가 깨지지 않았는지
-    n_inner = html.count("innerHTML")
-    ok &= check("innerHTML 사용처 28곳 유지", n_inner == 28, f"count={n_inner}")
+    # 3) P2 textContent 전환: 위험 삽입처의 ${...} 자체가 없어야 한다.
+    #    esc()로 감싸는 것이 아니라 삽입 자체를 없앤 것이 P2 방식이다.
+    #    (이전 검사는 ${esc(f.title)} 등의 존재를 확인했으나, 지금은
+    #    textContent 렌더링이라 ${} 삽입이 0개다.)
+    for pat in ("${f.title}", "${f.evidence}", "${f.status}",
+                "${st.name}", "${st.reasoning}",
+                "${st.attack", "${rr.evidence}", "${rr.status}",
+                "${a.asset}", "${a.kind}", "${a.method}",
+                "${a.status}", "${s.scope}", "${o}",
+                "${f.rule}"):
+        ok &= check(f"삽입 자체 없음: {pat}", pat not in html)
+    ok &= check("템플릿 삽입 ${} 0개 (textContent 전환)",
+                html.count("${") == 0, f"count={html.count('${')}")
+    # 4) innerHTML 대입이 없어야 한다 — 서버 데이터는 textContent로만 넣는다.
+    #    "innerHTML" 언급 2건은 주석뿐이다 (코드 대입 0건).
+    ok &= check("innerHTML 대입 없음 (textContent 전환 완료)",
+                "innerHTML =" not in html and "innerHTML+=" not in html,
+                f"mentions={html.count('innerHTML')} (주석만)")
+    ok &= check("textContent 렌더링 헬퍼 존재 (el/tdText/clearEl)",
+                "function el(" in html and "function tdText(" in html
+                and "function clearEl(" in html, "")
     # 5) ${...} 삽입 전체를 훑어 esc() 없이 들어가는 서버 문자열 필드가 없는지 확인.
-    #    균형 잡힌 ${...} 스캐너로 167개 삽입을 전수 추출한 뒤, 안전 함수 호출
-    #    (esc/sevChip/fmtTime/...)을 지우고, 문자열 리터럴·비교식 피연산자·
-    #    심각도 고정 맵 조회·선행 삼항 조건을 제거한다. 남는 위험 필드 참조가
-    #    있으면 무방비 삽입이다. 비교식 피연산자·삼항 조건은 렌더링되지 않고,
-    #    심각도 맵 조회 결과는 고정 클래스명 4종뿐이라 안전하다.
+    #    P2 이후 삽입이 0개라 스캐너는 빈 결과를 내지만, 회귀 가드로서 유지한다.
+    #    (P0 당시에는 167개 삽입을 전수 추출했다.)
     SAFE_FNS = ("esc", "sevChip", "fmtTime", "sevColor", "sevClass",
                 "sevShape", "httpClass")
     DANGEROUS = ["title", "evidence", "reasoning", "name", "asset", "kind",
@@ -373,19 +385,21 @@ def main() -> int:
         findings = {f["rule"]: f for f in data.get("findings", [])}
         xss_f = findings.get(RULE_ID, {})
         # 서버는 제목을 있는 그대로 저장한다(저장 계층은 이스케이프하지 않음).
-        # 방어는 렌더링 계층(esc())이 맡는다 — 이 둘을 분리해 검증한다.
+        # 방어는 렌더링 계층(textContent)이 맡는다 — 이 둘을 분리해 검증한다.
+        # P2 이후 렌더링은 ${} 삽입이 아니라 el()/tdText() + textContent이므로,
+        # 악성 제목이 HTML로 해석될 경로 자체가 없다.
         ok &= check("findings API에 HTML 제목 그대로 저장됨 (서버 원문 유지)",
                     s == 200 and xss_f.get("title") == XSS_TITLE,
                     f"HTTP {s}, title={xss_f.get('title')!r}")
         ok &= check("HTML 제목 룰이 취약으로 탐지됨",
                     xss_f.get("vulnerable") is True,
                     f"status={xss_f.get('status')}")
-        # 렌더링 코드는 esc()로 감싸므로, 브라우저에 그대로 삽입되지 않는다.
+        # 렌더링 코드는 textContent로 넣으므로, 브라우저에 HTML로 삽입되지 않는다.
         html = INDEX_HTML.read_text(encoding="utf-8")
-        ok &= check("렌더링 코드가 제목을 esc()로 감쌈",
-                    "${esc(f.title)}" in html and "${f.title}" not in html)
-        ok &= check("렌더링 코드가 근거를 esc()로 감쌈",
-                    "${esc(f.evidence)}" in html and "${f.evidence}" not in html)
+        ok &= check("렌더링 코드에 제목 ${} 삽입 없음 (textContent)",
+                    "${f.title}" not in html and "textContent" in html)
+        ok &= check("렌더링 코드에 근거 ${} 삽입 없음 (textContent)",
+                    "${f.evidence}" not in html and "function tdText(" in html)
 
         # 두 번째 페이로드(<script>)도 같은 경로로 저장되는지 확인 — 룰을 교체해 재실행
         rule_yaml2 = rule_yaml.replace(XSS_TITLE, XSS_TITLE2)
@@ -398,8 +412,8 @@ def main() -> int:
         ok &= check("script 제목도 findings API에 원문 그대로 저장됨",
                     findings.get(RULE_ID, {}).get("title") == XSS_TITLE2,
                     f"title={findings.get(RULE_ID, {}).get('title')!r}")
-        ok &= check("렌더링 코드는 script 제목도 esc(f.title)로만 노출",
-                    "${esc(f.title)}" in html and "${f.title}" not in html)
+        ok &= check("script 제목도 textContent 경로로만 노출",
+                    "${f.title}" not in html and "function el(" in html)
     finally:
         # 테스트 룰 정리: 관리자 세션으로 삭제 (파일 잔재 방지)
         try:

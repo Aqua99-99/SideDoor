@@ -69,9 +69,9 @@ def main() -> int:
         ok &= check("체크포인트: 첫 기록 후 count=1, last_hash=마지막 행 해시",
                     v1["ok"] is True and v1["checkpoint"] == {"count": 1, "last_hash": last["entry_hash"]},
                     json.dumps(v1["checkpoint"], ensure_ascii=False))
-        ok &= check("A-06: 신규 DB user_version=1",
+        ok &= check("A-06: 신규 DB user_version=2",
                     sqlite3.connect(td / "c.db").execute(
-                        "PRAGMA user_version").fetchone()[0] == 1,
+                        "PRAGMA user_version").fetchone()[0] == 2,
                     "user_version 확인")
 
         # ---- (a) H-08 동시 쓰기: 8스레드 x 25회 ----
@@ -150,8 +150,8 @@ def main() -> int:
             acol = {r[1] for r in con.execute("PRAGMA table_info(audit_log)")}
             hashes = [r[0] for r in con.execute(
                 "SELECT entry_hash FROM audit_log ORDER BY id")]
-        ok &= check("A-06 마이그레이션: 구버전 DB 승격 후 user_version=1",
-                    version == 1, f"user_version={version}")
+        ok &= check("A-06 마이그레이션: 구버전 DB 승격 후 user_version=2",
+                    version == 2, f"user_version={version}")
         ok &= check("A-06 마이그레이션: targets 신규 컬럼(owner/criticality 등) 추가됨",
                     {"owner", "type", "description", "enabled",
                      "criticality", "last_verified_at"} <= tcols,

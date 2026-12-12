@@ -17,8 +17,14 @@
   detail에 외부 엔진(호환 러너) 결과임을 명시한다. PP 룰셋
   (PP-01~PP-11)에는 영향을 주지 않는다.
 - {{변수}} 보간을 지원하지 않는다. path에 {{를 포함한 템플릿은
-  로드 단계에서 거부하고, 거부 사유는 load_templates_with_rejected()
-  와 /api/engines/nuclei/status의 rejected 목록으로 노출한다 (N2).
+  로드 단계에서 거부하고, headers에 {{변수}}를 참조하거나
+  variables/payloads/extractors를 쓰는 템플릿도 로드 단계에서
+  거부한다. 거부 사유는 load_templates_with_rejected()와
+  /api/engines/nuclei/status의 rejected 목록으로 노출한다 (N2).
+- 매치 없이 끝나도 모든 시도 결과가 evidence와 attempts에 남는다.
+  evidence는 모든 시도 기록을 합친 문자열, attempts는 시도별
+  {method, path, status, matched, reasons} 목록이다. finding은
+  템플릿당 1개로 유지한다 (N3).
 """
 from __future__ import annotations
 
@@ -37,6 +43,9 @@ RUNNER_VERSION = "0.1.0"
 RUNNER_NAME = "builtin"
 
 # Nuclei severity -> 사이드도어 심각도 매핑
+# A5 동기화 주의: 이 값(한국어 라벨)은 scanner/risk.py의 WEIGHT 키와
+# scanner/checks.py의 SEVERITY 라벨과 같은 어휘를 써야 한다.
+# 라벨을 바꾸면 risk.WEIGHT와 checks.SEVERITY도 함께 바꿔야 한다.
 SEVERITY_MAP = {
     "critical": "심각",
     "high": "높음",
@@ -95,19 +104,56 @@ def validate_matcher(data: dict) -> dict:
         raise ValueError(f"{mtype} 매처에는 {key}가 하나 이상 필요합니다.")
     if mtype == "regex":
         for pattern in values:
-            re.compile(pattern)  # 문법 오류를 여기서 잡는다
+            try:
+                re.compile(pattern)  # 문법 오류를 여기서 잡는다
+            except re.error as e:
+                raise ValueError(f"잘못된 정규식 {pattern!r}: {e}")
     return {"type": mtype, "part": part, key: values, "negative": negative}
+
+
+def _rejects_template_vars(data: dict, template_id: str) -> None:
+    """{{변수}} 보간·동적 기능 사용을 로드 단계에서 거부한다 (N2 확장).
+
+    이 러너는 변수 보간·페이로드·익스트랙터를 지원하지 않으므로,
+    이를 쓰는 템플릿은 통과시켜도 문자 그대로의 중괄호 URL을
+    요청하거나 헤더 없이 날아가 미탐지가 된다. 조용히 빗나가는
+    대신 로드 단계에서 거부 사유와 함께 거부한다.
+    """
+    for key in ("variables", "payloads", "extractors"):
+        if key in data:
+            raise ValueError(
+                f"템플릿 {template_id}: '{key}'를 사용한다 — "
+                "이 러너는 변수·페이로드·익스트랙터를 지원하지 않으므로 로드 거부한다.")
+    for entry in data.get("http") or []:
+        if not isinstance(entry, dict):
+            continue
+        for key in ("variables", "payloads", "extractors"):
+            if key in entry:
+                raise ValueError(
+                    f"템플릿 {template_id}: http 항목에 '{key}'를 사용한다 — "
+                    "이 러너는 변수·페이로드·익스트랙터를 지원하지 않으므로 로드 거부한다.")
+        headers = entry.get("headers")
+        if headers is not None:
+            if not isinstance(headers, dict):
+                raise ValueError(f"템플릿 {template_id}: http.headers는 매핑이어야 합니다.")
+            for hk, hv in headers.items():
+                if "{{" in str(hk) or "}}" in str(hk) or "{{" in str(hv) or "}}" in str(hv):
+                    raise ValueError(
+                        f"템플릿 {template_id}: http.headers에 {{{{변수}}}} 참조가 있다 — "
+                        "이 러너는 변수 보간을 지원하지 않으므로 로드 거부한다.")
 
 
 def validate_template(data: dict) -> dict:
     """Nuclei 형식 YAML 파싱 결과를 검증하고 정규화된 템플릿 dict를 반환한다.
 
     GET/HEAD 외 메소드가 있으면 ValueError (로드 거부).
+    {{변수}} 보간·variables/payloads/extractors 사용도 로드 거부 (N2).
     """
     data = _require_mapping(data, "템플릿 YAML")
     template_id = str(data.get("id", "")).strip()
     if not ID_RE.match(template_id):
         raise ValueError("id는 영문/숫자/_/- 로 된 Nuclei 템플릿 id여야 합니다.")
+    _rejects_template_vars(data, template_id)
     info = _require_mapping(data.get("info"), "info")
     name = str(info.get("name", "")).strip()
     if not name:
@@ -239,6 +285,11 @@ def run_nuclei_templates(base_url: str, templates: list[dict] | None = None,
 
     템플릿당 finding 하나를 반환한다. 어떤 요청의 매처라도
     matchers-condition을 만족하면 취약으로 판정한다.
+    매치 없이 끝나도 모든 시도 결과가 남는다: evidence는 모든 시도
+    기록을 합친 문자열이고, attempts는 시도별 {method, path, status,
+    matched, reasons} 목록이다 (N3). evidence를 문자열로 유지하는
+    것은 report.py/pdf_report.py/eval_export.py가 evidence를 문자열로
+    다루기 때문이다 (PDF는 Paragraph에 문자열을 요구한다).
     """
     base = validate_base_url(base_url)
     templates = templates if templates is not None else load_templates()
@@ -252,7 +303,7 @@ def run_nuclei_templates(base_url: str, templates: list[dict] | None = None,
             if template.get("description"):
                 detail += f" — {template['description']}"
             vulnerable = False
-            evidence = ""
+            attempts: list[dict] = []
             for req in template["http"]:
                 for path in req["path"]:
                     try:
@@ -263,16 +314,34 @@ def run_nuclei_templates(base_url: str, templates: list[dict] | None = None,
                         else:
                             matched = any(hit for hit, _ in results)
                         reasons = "; ".join(reason for _, reason in results)
-                        evidence = (f"{req['method']} {path} -> HTTP {r.status_code} · "
-                                    f"조건 {req['matchers_condition']} · {reasons}")
+                        attempts.append({
+                            "method": req["method"],
+                            "path": path,
+                            "status": r.status_code,
+                            "matched": matched,
+                            "reasons": reasons,
+                        })
                         if matched:
                             vulnerable = True
                             break
                     except Exception as e:  # noqa: BLE001 — 요청 실패는 양호가 아니라 오류로 기록
-                        evidence = f"{req['method']} {path} 요청 실패: {e}"
+                        attempts.append({
+                            "method": req["method"],
+                            "path": path,
+                            "status": None,
+                            "matched": False,
+                            "reasons": f"요청 실패: {e}",
+                        })
                 if vulnerable:
                     break
-            if not evidence:
+            if attempts:
+                evidence = " | ".join(
+                    f"{a['method']} {a['path']} -> "
+                    f"{'HTTP ' + str(a['status']) if a['status'] is not None else '요청 실패'} · "
+                    f"{a['reasons']}"
+                    for a in attempts
+                )
+            else:
                 evidence = "요청을 실행하지 못했다."
             findings.append({
                 "rule": rule,
@@ -281,6 +350,7 @@ def run_nuclei_templates(base_url: str, templates: list[dict] | None = None,
                 "vulnerable": vulnerable,
                 "status": "취약" if vulnerable else "양호",
                 "evidence": evidence,
+                "attempts": attempts,
                 "detail": detail,
             })
     return findings

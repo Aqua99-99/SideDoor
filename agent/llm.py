@@ -25,7 +25,10 @@ import os
 
 import httpx
 
-# 표준 체인 순서. LLM 응답은 이 순서의 부분 수열이어야 한다.
+# L-7: LLM 응답·추론 크기 제한. 비정상적으로 긴 응답이 계획·실행 결과·
+# 대시보드 렌더링에 그대로 들어가는 것을 막는다.
+MAX_LLM_RESPONSE_CHARS = 16 * 1024  # call_llm 응답 본문 상한 (16KB)
+MAX_REASONING_CHARS = 500  # 단계별 reasoning 상한 (문자 수)
 STANDARD_ORDER = ["recon", "pp01-probe", "sqli-probe", "ssrf-pivot",
                   "bulk-probe", "exfil-check"]
 
@@ -70,6 +73,7 @@ def call_llm(messages: list[dict], timeout: float = 20.0) -> str | None:
     """OpenAI 호환 /chat/completions를 호출해 응답 텍스트를 반환한다.
 
     미설정·네트워크 오류·비정상 응답이면 None을 반환한다.
+    L-7: 응답 본문은 16KB(MAX_LLM_RESPONSE_CHARS)로 자른다.
     """
     base = os.environ.get("PERIMETERPROOF_LLM_BASE_URL", "").rstrip("/")
     key = os.environ.get("PERIMETERPROOF_LLM_API_KEY", "")
@@ -86,7 +90,8 @@ def call_llm(messages: list[dict], timeout: float = 20.0) -> str | None:
             )
             r.raise_for_status()
             data = r.json()
-        return str(data["choices"][0]["message"]["content"])
+        text = str(data["choices"][0]["message"]["content"])
+        return text[:MAX_LLM_RESPONSE_CHARS]
     except Exception:
         return None
 
@@ -120,6 +125,13 @@ def llm_plan_steps(prompt: str) -> list[dict] | None:
             return None
         if ids[0] != "recon" or ids[-1] != "exfil-check":
             return None
+        # L-7: 단계별 reasoning은 500자(MAX_REASONING_CHARS) 이내로 자른다.
+        # LLM이 비정상적으로 긴 추론을 반환해도 계획·실행 결과·대시보드에
+        # 그대로 들어가지 않는다. 자른다는 표시를 남기지 않고 자른다
+        # (추론은 표시용 문장이라 잘려도 검증 로직에 영향이 없다).
+        for s in steps:
+            if isinstance(s.get("reasoning"), str):
+                s["reasoning"] = s["reasoning"][:MAX_REASONING_CHARS]
         return steps
     except Exception:
         return None

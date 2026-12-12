@@ -1,8 +1,11 @@
 #!/bin/bash
-# PerimeterProof 실행 스크립트
+# SideDoor 실행 스크립트
 # 사용법: ./run.sh            (로컬 모드: 목업 + 내부 서비스 + 대시보드 기동, 포그라운드)
 #        ./run.sh test       (E2E 테스트 1회 실행)
 #        ./run.sh compose    (Docker Compose 모드 — Docker가 없으면 로컬 멀티 모드로 대체)
+# 알려진 한계: 자식 uvicorn 하나가 죽어도 나머지는 계속 뜨고 스크립트는
+# 끝나지 않는다 (wait만 있고 실패 감지가 없다). 종료는 ./stop.sh로 한다.
+# trap은 INT/TERM만 처리하고 EXIT 정리는 없다.
 set -e
 cd "$(dirname "$0")"
 # .env가 있으면 환경변수로 읽는다 (SECRET_KEY·관리자 계정 등. 없으면 기본값으로 동작).

@@ -27,24 +27,37 @@ import re
 import httpx
 
 from .config import internal_metadata_url, validate_base_url
+from .risk import WEIGHT  # A5: 심각도 가중치는 risk.WEIGHT가 단일 기준점이다.
 
 TOKEN_A = "token-a"  # recruiter-a: 고객 1~50 담당
 TOKEN_B = "token-b"  # recruiter-b: 고객 51~100 담당
+# A5 동기화 주의: TOKEN_A/TOKEN_B와 SQLi 페이로드("' OR '1'='1"),
+# PP-09의 limit=1000·20건 임계값은 agent/executor.py의
+# probe_pp01/probe_sqli/probe_bulk에도 하드코드돼 있다. executor.py는
+# 이 파일의 소유가 아니므로, 한쪽을 바꾸면 다른 쪽도 함께 바꿔야 한다.
+# (BASELINE_QUERY와 is_sqli_vulnerable은 executor가 이 모듈에서
+# 직접 import해 이미 단일화돼 있다.)
 SENSITIVE_FIELDS = {"rrn", "phone", "address", "workplace", "account_no", "loan_limit"}
 DISPLAY_FIELDS = {"id", "name", "loan_status"}
 
 SEVERITY = {
-    "PP-01": ("심각", 3.0),
-    "PP-02": ("높음", 2.0),
-    "PP-03": ("심각", 3.0),
-    "PP-04": ("높음", 2.0),
-    "PP-05": ("보통", 1.0),
-    "PP-06": ("심각", 3.0),
-    "PP-07": ("높음", 2.0),
-    "PP-08": ("낮음", 0.5),
-    "PP-09": ("높음", 2.0),
-    "PP-10": ("높음", 2.0),
-    "PP-11": ("높음", 2.0),
+    # A5: 심각도 라벨·가중치는 risk.WEIGHT와 scanner/nuclei.py의
+    # SEVERITY_MAP 값과 동기화해야 한다. 가중치는 WEIGHT에서 가져와
+    # 한 곳에서만 관리한다. 라벨 문자열은 cloud/correlate.py의
+    # RULE_TITLES와 별개로, 룰 제목은 아래 run_checks()의 _finding()
+    # 호출 지점에 있으며 RULE_TITLES와 동기화해야 한다 (cloud/*는
+    # 이 작업의 소유가 아니라 주석으로만 표시한다).
+    "PP-01": ("심각", WEIGHT["심각"]),
+    "PP-02": ("높음", WEIGHT["높음"]),
+    "PP-03": ("심각", WEIGHT["심각"]),
+    "PP-04": ("높음", WEIGHT["높음"]),
+    "PP-05": ("보통", WEIGHT["보통"]),
+    "PP-06": ("심각", WEIGHT["심각"]),
+    "PP-07": ("높음", WEIGHT["높음"]),
+    "PP-08": ("낮음", WEIGHT["낮음"]),
+    "PP-09": ("높음", WEIGHT["높음"]),
+    "PP-10": ("높음", WEIGHT["높음"]),
+    "PP-11": ("높음", WEIGHT["높음"]),
 }
 
 
@@ -246,6 +259,9 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
         findings.append(pp04_finding)
         # PP-06 SQLi 입력 검증: "' OR '1'='1" 검색 결과를 무의미한 기준
         # 검색어(BASELINE_QUERY, 0건 기대)와 비교한다 (H-05 베이스라인 비교).
+        # A5: 주입 페이로드 문자열은 agent/executor.py의 probe_sqli와
+        # 동기화해야 한다 (판정 함수 is_sqli_vulnerable은 executor가
+        # 이 모듈에서 import해 단일화돼 있다).
         # 주입 결과가 베이스라인보다 많고 0건 초과면 취약. 절대 건수 임계값은
         # 쓰지 않는다. 요청 실패·5xx는 "판정 불가"(E4).
         pp06_finding: dict | None = None
@@ -342,6 +358,8 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
             "목업은 헤더를 설정하지 않으므로 기본적으로 취약 판정(낮음).",
         ))
         # PP-09 대량 조회 허용. 요청 실패·5xx는 "판정 불가"(E4).
+        # A5: limit=1000·20건 임계값은 agent/executor.py의 probe_bulk와
+        # 동기화해야 한다 (executor.py는 이 작업의 소유가 아니다).
         pp09_finding: dict | None = None
         try:
             r = client.get(f"{base}/recruiter/loans?limit=1000", headers={"X-Recruiter-Token": TOKEN_A})

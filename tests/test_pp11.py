@@ -224,6 +224,40 @@ def main() -> int:
         ok &= check("패턴: 현실적인 JS(입력 필드·getToken·csrf_token) 전체 미매치",
                     find_secret_patterns(REALISTIC_CLEAN_JS) == [],
                     str(find_secret_patterns(REALISTIC_CLEAN_JS)))
+
+        # 6) P-02: 다중 패턴 동시 매치 + 큰 JS 파일 동작
+        # SLACK_TOKEN 할당은 slack_token 패턴과 token 패턴(키워드+할당 형태)에
+        # 동시에 매치되므로, 3종 할당이 4개 패턴 이름으로 나온다.
+        _multi = ('const API_KEY = "SYNTHETIC-KEY-2026";\n'
+                  'const DB_PASSWORD = "SYNTHETIC-PASS-2026";\n'
+                  'const SLACK_TOKEN = "xoxb-SYNTHETIC-2026";\n')
+        ok &= check("P-02 다중 패턴: 3종 할당 동시 매치 (api_key·password·slack_token·token)",
+                    find_secret_patterns(_multi) == ["api_key", "password",
+                                                     "slack_token", "token"],
+                    str(find_secret_patterns(_multi)))
+        ok &= check("모드 복원: 취약 모드 (P-02 evidence 확인용)", set_mode(False), "patched=False")
+        _pp11_multi = next((f for f in run_checks(MOCK) if f.get("rule") == "PP-11"), {})
+        _ev = _pp11_multi.get("evidence", "")
+        ok &= check("P-02 evidence 형식: '파일 -> 패턴: 이름, 이름' + 값 미포함",
+                    _pp11_multi.get("vulnerable") is True
+                    and "/static/app.js -> 패턴: " in _ev
+                    and all(n in _ev for n in ("api_key", "password", "private_key",
+                                               "secret", "slack_token", "token"))
+                    and "SYNTHETIC" not in _ev,
+                    _ev)
+        # 큰 JS: 현실적인 clean JS를 700번 반복해 200KB를 넘기고, 맨 앞에
+        # 비밀정보 할당 1건을 붙인다. find_secret_patterns 자체에는 길이
+        # 제한이 없어 큰 파일에서도 검출돼야 한다.
+        _big_clean = REALISTIC_CLEAN_JS * 700
+        _big_secret = 'const API_KEY = "SYNTHETIC-KEY-2026";\n' + _big_clean
+        ok &= check("P-02 큰 JS: 200KB 초과 파일에서도 비밀정보 검출",
+                    len(_big_secret) > 200_000
+                    and find_secret_patterns(_big_secret) == ["api_key"],
+                    f"len={len(_big_secret)}, hits={find_secret_patterns(_big_secret)}")
+        ok &= check("P-02 큰 JS: 200KB 초과 clean JS는 미매치 (대규모 오탐 없음)",
+                    len(_big_clean) > 200_000
+                    and find_secret_patterns(_big_clean) == [],
+                    f"len={len(_big_clean)}")
     finally:
         mock.terminate()
         try:

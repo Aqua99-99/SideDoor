@@ -9,10 +9,10 @@
 > 날짜와 검사 수는 `FINAL_REPORT.md`와 `tests/test_cycle.log`에 기록된 것만 쓴다.
 > 두 기록이 어긋나는 곳은 각주로 적었다.
 
-## [Unreleased]
+## [3.3.0] - 2026-12-12
 
 종합 기술 감사(2026-12-12, Critical 0건·High 14건·Medium 약 31건·Low 약 43건)의
-P0(High 전부) + P1(문서 정정 + Medium 핵심) 수정. P2는 미룸(22장 참조).
+P0(High 전부) + P1(문서 정정 + Medium 핵심) 수정. P2 포함(24장 참조).
 
 ### 수정됨 (보안)
 
@@ -40,9 +40,45 @@ P0(High 전부) + P1(문서 정정 + Medium 핵심) 수정. P2는 미룸(22장 �
 
 ### 검증됨
 
-- E2E **168개 검사 ALL PASS** (`tests/test_cycle.log`). 독립 테스트 291개 ALL PASS
-  (`test_p0_xss` 66·`test_p0_audit` 31·`test_p0_engine` 88·`test_p0_appsec` 33·
-  `test_pp11` 27·`test_discovery` 20·`test_nuclei` 26).
+- E2E **253개 검사 ALL PASS** (`tests/test_cycle.log`). 독립 테스트 530개 ALL PASS
+  (실행 기준 집계: `test_p0_xss` 66·`test_p0_audit` 31·`test_p0_engine` 88·
+  `test_p0_appsec` 33·`test_pp11` 32·`test_discovery` 20·`test_nuclei` 31·
+  `test_p2_data` 47·`test_p2_appsec` 41·`test_p2_engine` 56·`test_p2_sarif` 38·
+  `test_p2_core` 47). 이전 사이클의 "291개"는 호출 지점 기준 7개 파일 합계라
+  직접 비교하지 않는다 (24.9절 참조).
+
+### P2 — 상용 완성도 (SARIF·문서·배포 + 확정 6기능, FINAL_REPORT 24장 참조)
+
+- **SARIF 2.1.0 증거 내보내기 추가** (`scanner/sarif.py`, `build_sarif(findings, metadata=None)`).
+  심각→error·높음→error·보통→warning·낮음→note, `security-severity` 9.0/7.0/5.0/3.0,
+  kind fail/pass/review("판정 불가"는 review), `partialFingerprints`(ruleId+URI SHA-256),
+  locations는 base_url + evidence 경로. `/api/export?format=sarif` 배선 완료.
+- **확정 6기능 기본 포함 (구현 완료):** 라이브 공격 극장, 원클릭 증적 패키지,
+  공격면 타임랩스, 사고 재현 모드(2026 금융 사고 시나리오·룰 매핑),
+  인가 지도, 패치 증명서. E2E 253개 검사 ALL PASS로 검증 (24.9절).
+- **Docker 운영 강화 (M-10):** `USER sidedoor` 비루트 실행, 서비스 5개 전부
+  `restart: unless-stopped`, mock 4종 `/health` 헬스체크,
+  dashboard `depends_on: condition: service_healthy`.
+- **문서·배포 Medium/Low 정정:** ATTACK-TTP PP-06 행 베이스라인 문구,
+  FINAL_REPORT §1·§2 숫자(발견 21개 → 24개/시스템, 보고서 29,505 → 30,214 bytes),
+  L-1 옛날 PDF 파일명 각주, L-2 E2E 수 정정(48개·70개, 아래 참고),
+  L-3 "168 PASS 1회" 문장 정정(로그에 168 PASS 실행 2회 확인),
+  L-4 `dashboard-data/README.md` 신규(PP-1.1 스냅샷 보관 표시),
+  L-5 로컬 실행 폰트 준비 3줄, L-6 internal 포트 루프백 단서,
+  L-7 run.sh/stop.sh/Dockerfile CMD 주석, L-8 옛 이름 주석 일부
+  (docker-compose.yml·Dockerfile·run.sh·cloud/__init__.py).
+- **클라우드 상관 10건 → 8건(distinct)** (C-01, 데이터 파트).
+  (rule, source, reason) 기준 중복 제거. 패치 모드 0건.
+- **스키마 버전 1 → 2** (`PRAGMA user_version`, 데이터 파트).
+- **대시보드 렌더링 textContent 전환 (H-01 후속):** innerHTML 대입 0곳,
+  `${...}` 삽입 0개, el()/tdText()/clearEl() + textContent로만 렌더링.
+  `tests/test_p0_xss.py`를 P2 방식에 맞게 갱신 (66개 검사 ALL PASS).
+  esc() 정의는 호환용으로 남아 있다.
+- **검증됨 (P2):** SARIF `tests/test_p2_sarif.py` 38개 검사 ALL PASS (서버 없이 실행).
+  `docker-compose.yml` YAML 검증 통과. E2E 전체 253개 검사 ALL PASS
+  (코디네이터 통합 실행, `tests/test_cycle.log`). SARIF HTTP 내보내기
+  (`GET /api/export?format=sarif`)도 실서버로 확인 (2.1.0, 규칙 11종, 결과 11건)
+  및 E2E 검사로 고정 (멀티 합산 33건).
 
 ## [3.2.0] - 2026-12-12
 
@@ -106,8 +142,7 @@ GitHub 트렌드 사이클 — 검증된 외부 기술을 제품 방향에 맞�
   패치 모드에서는 정찰+유출 확인만 실행한다.
   단계별 ATT&CK 기법·사고 사례 표기, `docs/ATTACK-TTP.md` 신규,
   기본 거부(default-deny) 신뢰 경계, 공격 경로 그래프를 추가했다.
-- E2E 160개 검사 ALL PASS (`tests/test_cycle.log`, 2026-12-12 04:38·04:40·04:45 UTC;
-  04:39 실행분은 159개로 기록돼 1개 차이 확인 필요).
+- E2E 159개 검사 ALL PASS (`tests/test_cycle.log`, 2026-12-12 04:38·04:39·04:40·04:45 UTC).
 
 ## [3.0.0] - 2026-12-12
 
@@ -123,8 +158,7 @@ PP-2.0 데모를 "실제로 팔고 운영할 수 있는 제품"으로 바꾼 제
 - Docker 검증 기록(`docs/DOCKER.md`). 이 VM에서는 컨테이너 실행이 불가해
   이미지 내용을 chroot로 검증했고, 발표 환경에서 직접 확인이 필요하다.
 - 룰셋 PP-2.1 → **PP-3.0**.
-- E2E 70개 검사 ALL PASS (`tests/test_cycle.log`, 2026-12-12 03:04·03:15 UTC;
-  `FINAL_REPORT.md`에는 71개로 적혀 있어 확인 필요).
+- E2E 70개 검사 ALL PASS (`tests/test_cycle.log`, 2026-12-12 03:04·03:15 UTC).
 
 ### B단계 — 운영 기능: 대상 관리·예약 스캔·알림·내보내기·해시 체인·lifecycle·커스텀 룰 (2026-12-12)
 
@@ -187,8 +221,7 @@ MVP의 약점을 메운 3단계 확장이다. 제품 버전은 아직 부여하�
 - 합성 CloudTrail 12건·GuardDuty 3건·상관 11건. 실제 AWS 계정 연동이 아니다.
 - 룰셋 PP-1.3 → **PP-2.0**.
 - 발견 63개(시스템당 21개), 취약 30건 → 패치 후 0건, 보고서 17,109 bytes.
-- E2E 48개 검사 ALL PASS (`tests/test_cycle.log`, 2026-12-11 05:04 UTC;
-  `FINAL_REPORT.md`에는 49개로 적혀 있어 확인 필요).
+- E2E 48개 검사 ALL PASS (`tests/test_cycle.log`, 2026-12-11 05:04 UTC).
 
 ### 대시보드 UI 재디자인 (2026-12-11)
 
@@ -212,11 +245,11 @@ MVP의 약점을 메운 3단계 확장이다. 제품 버전은 아직 부여하�
 
 - 이 문서의 날짜·검사 수는 `FINAL_REPORT.md`와 `tests/test_cycle.log`에 기록된 것만 썼다.
   기록에 없는 날짜는 적지 않았다.
-- 확인이 필요한 차이 2건: PP-2.0 E2E 수(로그 48개 / `FINAL_REPORT.md` 49개),
-  v3.0 A단계 E2E 수(로그 70개 / `FINAL_REPORT.md` 71개).
-  두 곳 모두 `FINAL_REPORT.md`의 "이전 단계 + 추가 검사" 합산이 로그 실행 수보다 1개 많다.
-  ARTEX 04:39 실행분도 159개로 기록돼 1개 차이가 있다.
-  다음 검증 사이클에서 `tests/test_cycle.log`와 대조해 정정한다.
+- 정정 완료(P2, FINAL_REPORT 24장): PP-2.0 E2E 수는 로그 기준 48개, v3.0 A단계는
+  로그 기준 70개, ARTEX 사이클은 로그 기준 159개로 확정했다
+  (35+13=48, 48+10+11+1=70). `FINAL_REPORT.md`의 49개·71개 표기와 CHANGELOG의
+  160개 표기는 합산 오류였다. B단계 총합 125개는 로그와 일치한다
+  (내역 합계 54개와 1건 차이는 내역에 없는 검사 1개).
 - 알려진 한계(발견은 워드리스트 열거, 클라우드 상관은 합성 로그, Docker 실제 기동은
   발표 환경 확인 필요, LLM 실제 키 미테스트, 이메일 발송 미구현)는
   `FINAL_REPORT.md` 6장·16장과 각 버전 항목에 적혀 있다.

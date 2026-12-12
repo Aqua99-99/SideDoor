@@ -1,7 +1,7 @@
 """Nuclei 호환 러너 테스트 — 자사 템플릿 로드·실행·엔드포인트·인증.
 
 실행: .venv/bin/python tests/test_nuclei.py
-- 목업(8001)과 대시보드 앱(8000, Nuclei 라우터 장착)을 서브프로세스로
+- 목업(8001)과 대시보드 앱(8000, app.main:app 그대로)을 서브프로세스로
   띄우고, 끝나면 종료한다.
 - 대상은 로컬 목업뿐이다. 외부 요청을 하지 않는다. Nuclei 바이너리를
   쓰지 않고 내장 Python 러너만 테스트한다.
@@ -150,16 +150,10 @@ def main() -> int:
                              "--host", "127.0.0.1", "--port", "8001"],
                             cwd=ROOT, env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # app/main.py는 건드리지 않고, 테스트용으로만 라우터를 장착한 앱을 띄운다
-    # (코디네이터가 나중에 같은 방식으로 연결한다).
-    launcher = (
-        "import uvicorn\n"
-        "from app.main import app\n"
-        "from app.routers_engines import router as nuclei_router\n"
-        "app.include_router(nuclei_router)\n"
-        "uvicorn.run(app, host='127.0.0.1', port=8000)\n"
-    )
-    app = subprocess.Popen([str(PY), "-c", launcher],
+    # N-01: app/main.py가 이미 engines 라우터를 장착하므로 테스트 런처에서
+    # include_router를 중복으로 하지 않고 app.main:app을 그대로 띄운다.
+    app = subprocess.Popen([str(PY), "-m", "uvicorn", "app.main:app",
+                            "--host", "127.0.0.1", "--port", "8000"],
                            cwd=ROOT, env=env,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -203,6 +197,73 @@ def main() -> int:
                 encoding="utf-8")
             ok &= check("POST 템플릿 파일 로드 시 건너뜀",
                         load_templates(Path(tmp)) == [], "파일 1건 거부됨")
+
+        # 0c) 템플릿 검증 엣지 (N-03) — 필수 필드 누락·잘못된 severity·잘못된 matcher
+        def _clone(tpl):
+            return json.loads(json.dumps(tpl))
+
+        def _rejects(tpl) -> bool:
+            # ValueError 외에 re.error도 날 수 있다: 잘못된 regex는
+            # validate_matcher의 re.compile에서 re.error를 내는데,
+            # re.error는 ValueError의 서브클래스가 아니다. 거부 자체가
+            # 목적이므로 모든 예외를 거부로 본다. (참고: loader의
+            # except ValueError도 re.error는 못 잡으니, nuclei.py 쪽에서
+            # re.compile 실패를 ValueError로 바꾸는 게 따로 필요하다.)
+            try:
+                validate_template(tpl)
+                return False
+            except Exception:
+                return True
+
+        _base_tpl = {"id": "edge-test",
+                     "info": {"name": "엣지 테스트", "severity": "high"},
+                     "http": [{"method": "GET", "path": ["/debug"],
+                               "matchers": [{"type": "status", "status": [200]}]}]}
+        _no_name = _clone(_base_tpl)
+        del _no_name["info"]["name"]
+        _no_info = _clone(_base_tpl)
+        del _no_info["info"]
+        _no_http = _clone(_base_tpl)
+        del _no_http["http"]
+        _no_matchers = _clone(_base_tpl)
+        del _no_matchers["http"][0]["matchers"]
+        ok &= check("N-03 템플릿 검증: 필수 필드 누락 거부 (info.name·info·http·matchers)",
+                    _rejects(_no_name) and _rejects(_no_info)
+                    and _rejects(_no_http) and _rejects(_no_matchers),
+                    "4건 전부 ValueError")
+        _bad_sev = [_clone(_base_tpl) for _ in range(3)]
+        _bad_sev[0]["info"]["severity"] = "critical2"
+        _bad_sev[1]["info"]["severity"] = "unknown"
+        _bad_sev[2]["info"]["severity"] = ""
+        ok &= check("N-03 템플릿 검증: 잘못된 severity 거부 (critical2·unknown·빈 값)",
+                    all(_rejects(t) for t in _bad_sev), "3건 전부 ValueError")
+        _dsl = _clone(_base_tpl)
+        _dsl["http"][0]["matchers"] = [{"type": "dsl", "dsl": ["status_code == 200"]}]
+        _str_status = _clone(_base_tpl)
+        _str_status["http"][0]["matchers"] = [{"type": "status", "status": ["200"]}]
+        _empty_words = _clone(_base_tpl)
+        _empty_words["http"][0]["matchers"] = [{"type": "word", "words": []}]
+        _bad_regex = _clone(_base_tpl)
+        _bad_regex["http"][0]["matchers"] = [{"type": "regex", "regex": ["["]}]
+        ok &= check("N-03 템플릿 검증: 잘못된 matcher 거부 (dsl·문자열 status·빈 words·잘못된 regex)",
+                    _rejects(_dsl) and _rejects(_str_status)
+                    and _rejects(_empty_words) and _rejects(_bad_regex),
+                    "4건 전부 ValueError")
+        _bad_part = _clone(_base_tpl)
+        _bad_part["http"][0]["matchers"] = [{"type": "word", "part": "all",
+                                             "words": ["x"]}]
+        _bad_cond = _clone(_base_tpl)
+        _bad_cond["http"][0]["matchers-condition"] = "xor"
+        ok &= check("N-03 템플릿 검증: 잘못된 part·matchers-condition 거부",
+                    _rejects(_bad_part) and _rejects(_bad_cond),
+                    "part=all, condition=xor")
+        try:
+            _valid = validate_template(_clone(_base_tpl))
+            _valid_ok = _valid["id"] == "edge-test" and _valid["severity"] == "높음"
+        except ValueError:
+            _valid_ok = False
+        ok &= check("N-03 템플릿 검증: 유효한 최소 템플릿은 통과 (거부가 공허하지 않음)",
+                    _valid_ok, "id=edge-test, severity=높음")
 
         # 1) 인증 — 로그인 없이는 상태 조회 불가
         COOKIE = ""

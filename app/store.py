@@ -1,4 +1,4 @@
-"""PerimeterProof 영속 저장소 — SQLite 파일 DB.
+"""SideDoor 영속 저장소 — SQLite 파일 DB.
 
 저장하는 것: 사용자/세션, 점검 대상, 스캔 이력(스캔+자산+발견),
 감사 로그. DB 파일 기본 경로: data/perimeterproof.db (.gitignore 제외).
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import secrets
 import sqlite3
 import threading
@@ -63,16 +64,20 @@ CREATE TABLE IF NOT EXISTS scans (
     started_at TEXT NOT NULL,
     finished_at TEXT NOT NULL
 );
+-- A-03: 스캔 삭제 시 자산·발견 행도 함께 지워진다 (ON DELETE CASCADE).
+-- 신규 DB 기준이다. 이미 만들어진 DB는 SQLite가 CREATE TABLE 정의를
+-- 바꿀 수 없어 CASCADE가 붙지 않는다 (테이블 재작성이 필요하므로
+-- 마이그레이션에서 바꾸지 않는다). 스캔 삭제 API는 아직 없다.
 CREATE TABLE IF NOT EXISTS scan_assets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    scan_id INTEGER NOT NULL REFERENCES scans(id),
+    scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
     asset TEXT NOT NULL,
     kind TEXT NOT NULL DEFAULT '',
     status INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS scan_findings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    scan_id INTEGER NOT NULL REFERENCES scans(id),
+    scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
     rule TEXT NOT NULL,
     title TEXT NOT NULL DEFAULT '',
     severity TEXT NOT NULL DEFAULT '',
@@ -98,6 +103,8 @@ CREATE TABLE IF NOT EXISTS settings (
     updated_at TEXT NOT NULL
 );
 -- B단계: 예약 스캔 (frequency: hourly/daily/weekly)
+-- B-02 claimed_at/claimed_by: 원자적 클레임용. 클레임을 잡은 워커만 실행한다.
+-- B-06 failed_streak: 연속 실패 횟수. 임계값(3회) 초과 시 대시보드 노출용.
 CREATE TABLE IF NOT EXISTS schedules (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     target_name TEXT NOT NULL,
@@ -105,6 +112,9 @@ CREATE TABLE IF NOT EXISTS schedules (
     enabled INTEGER NOT NULL DEFAULT 1,
     last_run_at TEXT NOT NULL DEFAULT '',
     next_run_at TEXT NOT NULL,
+    claimed_at TEXT NOT NULL DEFAULT '',
+    claimed_by TEXT NOT NULL DEFAULT '',
+    failed_streak INTEGER NOT NULL DEFAULT 0,
     created_by TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -132,6 +142,8 @@ CREATE TABLE IF NOT EXISTS finding_cases (
     sla_due TEXT NOT NULL DEFAULT '',
     first_seen_at TEXT NOT NULL,
     resolved_at TEXT NOT NULL DEFAULT '',
+    -- A-05: last_scan_id는 표시용이다. scans와 외래키로 연결되지 않아
+    -- 무결성이 보장되지 않는다 (스캔 삭제 시에도 남을 수 있다).
     last_scan_id INTEGER NOT NULL DEFAULT 0,
     mttr_hours REAL,
     created_at TEXT NOT NULL,
@@ -143,8 +155,13 @@ CREATE INDEX IF NOT EXISTS idx_cases_rule_system ON finding_cases(rule, system);
 CREATE INDEX IF NOT EXISTS idx_scans_started ON scans(started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_findings_scan ON scan_findings(scan_id);
 CREATE INDEX IF NOT EXISTS idx_assets_scan ON scan_assets(scan_id);
-CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
+-- A-01: 자주 조회되는 컬럼에 인덱스.
+CREATE INDEX IF NOT EXISTS idx_schedules_due ON schedules(enabled, next_run_at);
+CREATE INDEX IF NOT EXISTS idx_targets_url ON targets(base_url);
+CREATE INDEX IF NOT EXISTS idx_cases_sla ON finding_cases(sla_due);
+-- A-02: idx_sessions_token은 token_hash UNIQUE와 중복이라 만들지 않는다.
+-- idx_audit_created(created_at DESC)도 list_audit()이 ORDER BY id DESC라
+-- 쓰이지 않아 만들지 않는다 (id는 PRIMARY KEY라 이미 인덱스다).
 """
 
 DEFAULT_TARGETS = [
@@ -163,8 +180,37 @@ COMPOSE_TARGETS = [
 # H-09: 감사 체인 체크포인트 settings 키. 값은 JSON {"count": N, "last_hash": ...}.
 AUDIT_CHECKPOINT_KEY = "audit_checkpoint"
 
-# A-06: 스키마 버전 (PRAGMA user_version). 신규 DB는 1로 만든다.
-SCHEMA_VERSION = 1
+# H-09(외부 기준): DB 밖에 두는 감사 체크포인트 파일. DB 파일과 같은
+# 디렉터리에 두며, 파일명 data/audit_checkpoint.json (기본 DB 기준).
+# 내용은 {"count": N, "last_hash": ..., "db_id": ...}이다. db_id는 DB마다
+# settings에 저장되는 식별자로, 같은 디렉터리의 다른 DB(테스트용 임시 DB 등)
+# 가 쓴 파일을 이 DB의 기준으로 착각하지 않게 한다.
+# 이 파일은 GitHub 푸시 대상이 아니다 (.gitignore에 data/audit_checkpoint.json
+# 추가 필요 — 코디네이터 참고).
+AUDIT_CHECKPOINT_FILE = "audit_checkpoint.json"
+
+# A-07: 감사 백필 기록 settings 키. 값은 JSON
+# {"backfilled_rows": N, "at": ...}. 구버전 DB 최초 승격 시 1회만 남는다.
+AUDIT_BACKFILL_KEY = "audit_backfill"
+
+# B-06: 연속 실패 임계값. failed_streak이 이 값을 넘으면 대시보드 노출 대상이다.
+FAILED_STREAK_THRESHOLD = 3
+
+# B-02: 클레임 유효 시간(분). 클레임을 잡은 워커가 죽으면 이 시간이 지난
+# 뒤 다른 워커가 클레임을 회수할 수 있다.
+CLAIM_STALE_MINUTES = 10
+
+# A-06: 스키마 버전 (PRAGMA user_version). 신규 DB는 2로 만든다.
+# v2: schedules에 claimed_at/claimed_by/failed_streak 추가, 중복·미사용
+# 인덱스(idx_sessions_token, idx_audit_created) 제거.
+SCHEMA_VERSION = 2
+
+
+def _truncate_with_ellipsis(text: str, limit: int) -> str:
+    """A-10: 절단 시 '…'를 붙여 잘렸음을 표시한다."""
+    if len(text) > limit:
+        return text[:limit - 1] + "…"
+    return text
 
 
 def _now() -> str:
@@ -250,6 +296,61 @@ class Store:
                     (name, url, system, _now(), _now()),
                 )
             self._migrate(conn)
+            # H-09(외부 기준): DB 식별자. 체크포인트 파일이 이 DB의 것인지
+            # 가리는 용도다. DB를 새로 만들 때만 생성되고, 이후에는 유지된다.
+            row = conn.execute("SELECT value FROM settings WHERE key = 'db_id'").fetchone()
+            if row and row[0]:
+                self._db_id = row[0]
+            else:
+                self._db_id = secrets.token_hex(16)
+                conn.execute(
+                    "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)"
+                    " ON CONFLICT(key) DO UPDATE SET value=excluded.value,"
+                    " updated_at=excluded.updated_at",
+                    ("db_id", self._db_id, _now()),
+                )
+
+    @property
+    def checkpoint_file_path(self) -> Path:
+        """DB 밖 감사 체크포인트 파일 경로 (DB 파일과 같은 디렉터리)."""
+        return self.db_path.parent / AUDIT_CHECKPOINT_FILE
+
+    def _write_checkpoint_file(self, count: int, last_hash: str) -> None:
+        """체크포인트 파일을 원자적으로 쓴다 (임시 파일 + 교체).
+
+        실패해도 DB 체크포인트는 이미 커밋돼 있어 검증은 settings로
+        폴백한다. 조용히 실패하지 않고 경고를 출력한다.
+        """
+        path = self.checkpoint_file_path
+        payload = {"count": count, "last_hash": last_hash, "db_id": self._db_id}
+        try:
+            # 임시 파일명은 프로세스·스레드마다 다르게 해 멀티 프로세스에서
+            # 같은 tmp 파일을 두고 쓰는 충돌을 막는다.
+            tmp = path.with_name(
+                f".{path.stem}.{os.getpid()}.{threading.get_ident()}.tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False),
+                           encoding="utf-8")
+            tmp.replace(path)
+        except OSError as e:
+            print(f"[perimeterproof] 경고: 감사 체크포인트 파일 쓰기 실패"
+                  f" ({path}): {e}", flush=True)
+
+    def _read_checkpoint_file(self) -> dict | None:
+        """체크포인트 파일을 읽는다. 없거나, 깨졌거나, 다른 DB의 것이면 None."""
+        path = self.checkpoint_file_path
+        if not path.exists():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            print(f"[perimeterproof] 경고: 감사 체크포인트 파일 읽기 실패"
+                  f" ({path}) — settings 체크포인트로 폴백합니다.", flush=True)
+            return None
+        if not isinstance(data, dict) or data.get("db_id") != self._db_id:
+            return None  # 다른 DB의 파일이다. 이 DB의 기준이 아니다.
+        if not isinstance(data.get("count"), int) or not data.get("last_hash"):
+            return None
+        return {"count": data["count"], "last_hash": data["last_hash"]}
 
     def _migrate(self, conn: sqlite3.Connection) -> None:
         """A-06: PRAGMA user_version 기반 버전별 마이그레이션.
@@ -261,8 +362,25 @@ class Store:
         version = conn.execute("PRAGMA user_version").fetchone()[0]
         if version < 1:
             self._migrate_to_v1(conn)
+        if version < 2:
+            self._migrate_to_v2(conn)
         if version < SCHEMA_VERSION:
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+    def _migrate_to_v2(self, conn: sqlite3.Connection) -> None:
+        """v2 마이그레이션: B-02 클레임 컬럼 + B-06 실패 카운터 추가,
+        A-02 중복·미사용 인덱스 제거."""
+        cols = _table_columns(conn, "schedules")
+        for col, ddl in (
+            ("claimed_at", "ALTER TABLE schedules ADD COLUMN claimed_at TEXT NOT NULL DEFAULT ''"),
+            ("claimed_by", "ALTER TABLE schedules ADD COLUMN claimed_by TEXT NOT NULL DEFAULT ''"),
+            ("failed_streak", "ALTER TABLE schedules ADD COLUMN failed_streak INTEGER NOT NULL DEFAULT 0"),
+        ):
+            if col not in cols:
+                conn.execute(ddl)
+        # A-02: 기존 DB에 남은 중복·미사용 인덱스를 제거한다.
+        conn.execute("DROP INDEX IF EXISTS idx_sessions_token")
+        conn.execute("DROP INDEX IF EXISTS idx_audit_created")
 
     def _migrate_to_v1(self, conn: sqlite3.Connection) -> None:
         """v1 마이그레이션: 기존 DB에 B단계 컬럼이 없으면 추가하고,
@@ -287,6 +405,11 @@ class Store:
             if col not in cols:
                 conn.execute(ddl)
         # 해시 체인 백필: 해시가 없는 감사 행을 id 순서로 체인에 연결한다.
+        # A-07: 백필은 구버전 DB 최초 승격 시 1회만 허용한다 (이 함수는
+        # user_version < 1일 때만 실행되고, 승격 후 버전이 올라가 다시
+        # 실행되지 않는다). 백필 전에 detail이 변조된 행이 있었다면 백필
+        # 이후 그 행이 "유효한" 체인 일원이 되므로, 백필 사실을 settings
+        # 마커(audit_backfill)에 남기고 경고를 출력한다.
         rows = conn.execute(
             "SELECT id, username, action, detail, created_at FROM audit_log"
             " WHERE entry_hash = '' OR entry_hash IS NULL ORDER BY id").fetchall()
@@ -301,6 +424,21 @@ class Store:
                 conn.execute("UPDATE audit_log SET prev_hash = ?, entry_hash = ?"
                              " WHERE id = ?", (prev, h, r["id"]))
                 prev = h
+            now = _now()
+            conn.execute(
+                "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)"
+                " ON CONFLICT(key) DO UPDATE SET value=excluded.value,"
+                " updated_at=excluded.updated_at",
+                (AUDIT_BACKFILL_KEY,
+                 json.dumps({"backfilled_rows": len(rows), "at": now,
+                             "note": "구버전 DB 최초 승격 시 감사 해시 백필."
+                                     " 백필 전 detail 변조는 검출되지 않는다."},
+                            ensure_ascii=False),
+                 now),
+            )
+            print(f"[perimeterproof] 경고: 감사 로그 백필 {len(rows)}건 —"
+                  " 구버전 DB 최초 승격 시 해시 체인을 채웠습니다."
+                  " 백필 전 detail 변조는 검출되지 않습니다.", flush=True)
 
     # --- 사용자 ---
     def create_user(self, username: str, password_hash: str, role: str,
@@ -523,7 +661,8 @@ class Store:
                     (scan_id, f.get("rule", ""), f.get("title", ""),
                      f.get("severity", ""), int(f.get("score") or 0),
                      int(bool(f.get("vulnerable"))), f.get("status", ""),
-                     str(f.get("evidence", ""))[:2000],
+                     # A-10: 증거 절단 시 '…'를 붙여 잘렸음을 표시한다.
+                     _truncate_with_ellipsis(str(f.get("evidence", "")), 2000),
                      f.get("system", system)),
                 )
             return scan_id
@@ -551,7 +690,8 @@ class Store:
     # --- 감사 로그 (B단계: 해시 체인) ---
     def record_audit(self, username: str, action: str, detail: str = "") -> None:
         now = _now()
-        detail = detail[:1000]
+        # A-10: detail 절단 시 '…'를 붙여 잘렸음을 표시한다.
+        detail = _truncate_with_ellipsis(detail, 1000)
         # H-08: 락 + BEGIN IMMEDIATE. 마지막 해시 SELECT → INSERT →
         # 체크포인트 갱신을 하나의 쓰기 트랜잭션으로 묶어 동시 쓰기 시
         # 체인 분기를 막는다.
@@ -575,6 +715,10 @@ class Store:
                      json.dumps({"count": count, "last_hash": h}, ensure_ascii=False),
                      now),
                 )
+            # H-09(외부 기준): DB 커밋이 끝난 뒤 체크포인트 파일을 갱신한다.
+            # 커밋 전에 쓰면 파일이 DB보다 앞서 꼬리 삭제로 오탐할 수 있다.
+            # 파일 쓰기가 실패해도 settings 체크포인트로 폴백한다.
+            self._write_checkpoint_file(count, h)
 
     def list_audit(self, limit: int = 50) -> list[dict]:
         with self._connect() as conn:
@@ -585,9 +729,10 @@ class Store:
     def verify_audit_chain(self) -> dict:
         """감사 로그 해시 체인을 처음부터 다시 계산해 위변조를 검증한다.
 
-        H-09: 체인 재계산에 더해 settings 체크포인트(행 수·마지막 해시)와
-        대조해 꼬리 삭제도 검출한다. 행 수가 체크포인트보다 줄었거나
-        마지막 해시가 다르면 ok=False + reason을 반환한다.
+        H-09: 체인 재계산에 더해 체크포인트(행 수·마지막 해시)와 대조해
+        꼬리 삭제도 검출한다. 기준은 DB 밖 체크포인트 파일이 우선이고,
+        파일이 없으면 settings 체크포인트로 폴백한다. 파일과 settings가
+        다르면 행 수가 더 큰 쪽(더 최신)을 기준으로 삼는다.
         체크포인트가 없는 구버전 DB에서는 체인만 검증하고
         checkpoint=None을 반환한다(다음 record_audit부터 체크포인트가 생긴다).
         """
@@ -597,12 +742,21 @@ class Store:
                 " FROM audit_log ORDER BY id").fetchall()
             cp_row = conn.execute("SELECT value FROM settings WHERE key = ?",
                                   (AUDIT_CHECKPOINT_KEY,)).fetchone()
-        checkpoint = None
+        settings_cp = None
         if cp_row:
             try:
-                checkpoint = json.loads(cp_row[0])
+                settings_cp = json.loads(cp_row[0])
             except (ValueError, TypeError):
-                checkpoint = None
+                settings_cp = None
+        # H-09(외부 기준): 파일 체크포인트가 있으면 대조에 쓴다. 파일이
+        # 없거나 다른 DB의 것이면 settings 체크포인트로 폴백한다.
+        file_cp = self._read_checkpoint_file()
+        checkpoint, checkpoint_source = None, None
+        for cp, source in ((file_cp, "file"), (settings_cp, "settings")):
+            if cp is None:
+                continue
+            if checkpoint is None or cp.get("count", 0) > checkpoint.get("count", 0):
+                checkpoint, checkpoint_source = cp, source
         prev = GENESIS_HASH
         checked = 0
         for r in rows:
@@ -612,7 +766,8 @@ class Store:
                 return {"ok": False, "checked": checked, "total": len(rows),
                         "broken_id": r["id"],
                         "reason": f"감사 체인 불일치 (id={r['id']})",
-                        "checkpoint": checkpoint}
+                        "checkpoint": checkpoint,
+                        "checkpoint_source": checkpoint_source}
             prev = r["entry_hash"]
             checked += 1
         if checkpoint is not None:
@@ -622,15 +777,18 @@ class Store:
                         "broken_id": None,
                         "reason": f"감사 행 수 감소: 체크포인트 {cp_count}건 → 현재 {len(rows)}건"
                                   " (꼬리 삭제 의심)",
-                        "checkpoint": checkpoint}
+                        "checkpoint": checkpoint,
+                        "checkpoint_source": checkpoint_source}
             last_hash = rows[-1]["entry_hash"] if rows else GENESIS_HASH
             if last_hash != checkpoint.get("last_hash"):
                 return {"ok": False, "checked": checked, "total": len(rows),
                         "broken_id": None,
                         "reason": "마지막 감사 해시가 체크포인트와 다름 (꼬리 삭제·변조 의심)",
-                        "checkpoint": checkpoint}
+                        "checkpoint": checkpoint,
+                        "checkpoint_source": checkpoint_source}
         return {"ok": True, "checked": checked, "total": len(rows),
-                "broken_id": None, "reason": None, "checkpoint": checkpoint}
+                "broken_id": None, "reason": None, "checkpoint": checkpoint,
+                "checkpoint_source": checkpoint_source}
 
     # --- 설정 (B단계: 웹훅 URL + 이메일 설정 항목만) ---
     SETTING_KEYS = ("webhook_url", "email_enabled", "smtp_host", "smtp_port",
@@ -725,18 +883,82 @@ class Store:
             cur = conn.execute("DELETE FROM schedules WHERE id = ?", (schedule_id,))
             return cur.rowcount > 0
 
-    def mark_schedule_run(self, schedule_id: int) -> dict | None:
-        """예약 실행 완료 시 last_run_at을 찍고 다음 실행 시각을 계산한다."""
+    def mark_schedule_run(self, schedule_id: int,
+                          success: bool | None = True) -> dict | None:
+        """예약 실행 완료 시 last_run_at을 찍고 다음 실행 시각을 계산한다.
+
+        클레임(claimed_at/claimed_by)도 함께 해제한다. success에 따라
+        B-06 연속 실패 횟수(failed_streak)를 갱신한다: True면 0으로 초기화,
+        False면 1 증가, None이면(건너뜀 등 스캔을 하지 않은 경우) 유지한다.
+        """
         sched = self.get_schedule(schedule_id)
         if not sched:
             return None
         now = datetime.now(timezone.utc)
         nxt = self.next_run_after(sched["frequency"], now)
         with self._connect() as conn:
-            conn.execute("UPDATE schedules SET last_run_at = ?, next_run_at = ?,"
-                         " updated_at = ? WHERE id = ?",
-                         (now.isoformat(), nxt, _now(), schedule_id))
+            if success is True:
+                streak_sql, streak_params = "failed_streak = 0,", ()
+            elif success is False:
+                streak_sql, streak_params = "failed_streak = failed_streak + 1,", ()
+            else:
+                streak_sql, streak_params = "", ()
+            conn.execute(
+                "UPDATE schedules SET last_run_at = ?, next_run_at = ?,"
+                f" {streak_sql} claimed_at = '', claimed_by = '',"
+                " updated_at = ? WHERE id = ?",
+                (now.isoformat(), nxt, *streak_params, _now(), schedule_id))
         return self.get_schedule(schedule_id)
+
+    def claim_schedule(self, schedule_id: int, claimed_by: str,
+                       require_due: bool = True) -> dict | None:
+        """B-02: 예약 실행권을 원자적으로 클레임한다.
+
+        조건부 UPDATE 한 문장으로 수행하므로 멀티 프로세스·멀티 워커에서도
+        한 워커만 성공한다 (성공 시 예약 dict, 실패 시 None). 클레임을 잡은
+        워커가 죽으면 CLAIM_STALE_MINUTES가 지난 뒤 다른 워커가 회수한다.
+        require_due=True면 실행 시각이 지난 예약만 클레임하고,
+        False면(수동 실행) 시각과 무관하게 클레임한다.
+        """
+        now = datetime.now(timezone.utc)
+        stale_before = (now - timedelta(minutes=CLAIM_STALE_MINUTES)).isoformat()
+        with self._connect() as conn:
+            q = ("UPDATE schedules SET claimed_at = ?, claimed_by = ?, updated_at = ?"
+                 " WHERE id = ? AND enabled = 1"
+                 " AND (claimed_at IS NULL OR claimed_at = '' OR claimed_at < ?)")
+            params: list = [now.isoformat(), claimed_by, _now(),
+                            schedule_id, stale_before]
+            if require_due:
+                q += " AND next_run_at <= ?"
+                params.append(now.isoformat())
+            cur = conn.execute(q, params)
+            if cur.rowcount == 0:
+                return None
+            row = conn.execute("SELECT * FROM schedules WHERE id = ?",
+                               (schedule_id,)).fetchone()
+            return dict(row) if row else None
+
+    def release_schedule_claim(self, schedule_id: int, claimed_by: str) -> bool:
+        """이 워커가 잡은 클레임을 해제한다. 남의 클레임은 건드리지 않는다."""
+        with self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE schedules SET claimed_at = '', claimed_by = '',"
+                " updated_at = ? WHERE id = ? AND claimed_by = ?",
+                (_now(), schedule_id, claimed_by))
+            return cur.rowcount > 0
+
+    def failing_schedules(self, threshold: int = FAILED_STREAK_THRESHOLD) -> list[dict]:
+        """B-06: 연속 실패가 임계값을 넘은 예약 목록 (대시보드 노출용).
+
+        웹훅 발송은 하지 않는다. 카운터 기록 + 이 목록 노출까지가 범위다.
+        list_schedules()/get_schedule() 응답에도 failed_streak가 그대로
+        포함되므로 대시보드는 개별 예약의 실패 횟수도 볼 수 있다.
+        """
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM schedules WHERE failed_streak >= ? ORDER BY id",
+                (threshold,)).fetchall()
+            return [dict(r) for r in rows]
 
     def due_schedules(self) -> list[dict]:
         """실행 시각이 지난 활성화 예약 목록 (스케줄러가 주기적으로 본다).
@@ -894,8 +1116,17 @@ class Store:
                                (case_id,)).fetchone()
             return dict(row) if row else None
 
+    # A-12: "열린 케이스" 기준. scanner/lifecycle.py의 OPEN_STATUSES와
+    # 같은 값이다 (순환 참조를 피하려고 store.py에 따로 둔다).
+    OPEN_STATUSES = ("신규", "담당자 지정", "조치 중", "해결")
+
     def finding_metrics(self) -> dict:
-        """MTTR·SLA·상태별 지표 (C단계 운영 콘솔용)."""
+        """MTTR·SLA·상태별 지표 (C단계 운영 콘솔용).
+
+        A-12: open은 OPEN_STATUSES(신규·담당자 지정·조치 중·해결)만 세고,
+        '재스캔 검증'은 사람이 종료만 누르면 되는 대기 상태라 별도 버킷
+        pending_verification으로 분리한다.
+        """
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             by_status = {r[0]: r[1] for r in conn.execute(
@@ -912,7 +1143,8 @@ class Store:
             total = conn.execute("SELECT COUNT(*) FROM finding_cases").fetchone()[0]
         return {
             "total": total,
-            "open": sum(v for k, v in by_status.items() if k != "종료"),
+            "open": sum(v for k, v in by_status.items() if k in self.OPEN_STATUSES),
+            "pending_verification": by_status.get("재스캔 검증", 0),
             "by_status": by_status,
             "open_by_severity": by_severity,
             "sla_overdue": overdue,

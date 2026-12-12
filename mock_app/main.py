@@ -1,4 +1,4 @@
-"""취약한 대출모집인 조회 앱 목업 (PerimeterProof 실습 대상).
+"""취약한 대출모집인 조회 앱 목업 (SideDoor 실습 대상).
 
 안전 원칙 (기획서 9장 가드레일):
 - 127.0.0.1에만 바인딩한다. 외부 네트워크에 노출하지 않는다.
@@ -52,7 +52,12 @@ from scanner.config import COMPOSE_MODE
 SERVICE_NAME = os.environ.get("MOCK_SERVICE", "recruiter")
 app = FastAPI(title=f"Mock {SERVICE_NAME} 조회 앱 (합성 데이터)")
 MODE = {"patched": False}
-ADMIN_TOKEN = "perimeterproof-local"  # 로컬 실습 전용, 실제 서비스 토큰이 아님
+# L-3: 목업 관리자 토큰은 스캐너와 같은 환경변수에서 읽는다.
+# 기본값은 기존과 동일("perimeterproof-local")이라 토큰 값 자체는 바뀌지
+# 않는다. scanner/config.py가 app.settings.ADMIN_TOKEN으로 같은 환경변수를
+# 읽으므로 양쪽이 항상 일치한다.
+ADMIN_TOKEN = os.environ.get("PERIMETERPROOF_ADMIN_TOKEN",
+                             "perimeterproof-local")  # 로컬 실습 전용, 실제 서비스 토큰이 아님
 MAX_PAGE = 20
 
 

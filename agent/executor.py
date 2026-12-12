@@ -103,7 +103,15 @@ def run_plan(plan: dict, base_url: str, dashboard_url: str,
                 results.append(_result(
                     step, "refused", "허용되지 않은 행동 — 실행 거부"))
                 continue
-            if step.get("requires_approval") and not approved:
+            # L-5: 승인 여부는 계획 dict의 requires_approval을 신뢰하지 않고
+            # STEP_META에서 다시 조회한다. 계획 dict의 값은 무시한다.
+            # (계획이 서버 안에서만 만들어져 당장 악용 경로는 없지만,
+            #  향후 계획 제출 API가 생기면 즉시 우회 경로가 되므로 방어 심화.)
+            # STEP_META에 없는 단계는 위에서 refused로 이미 걸러졌으므로
+            # 여기까지 오면 조회가 항상 성공한다. 기본값 True는 fail-closed.
+            requires_approval = STEP_META.get(step_id, {}).get(
+                "requires_approval", True)
+            if requires_approval and not approved:
                 results.append(_result(
                     step, "blocked",
                     "사람 승인(approved=true)이 없어 실행하지 않음"))

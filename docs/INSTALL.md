@@ -21,7 +21,7 @@
 git clone https://github.com/Aqua99-99/SideDoor.git
 cd SideDoor
 cp .env.example .env
-# .env를 열어 SECRET_KEY와 PERIMETERPROOF_ADMIN_PASSWORD를 바꾼다
+# .env를 열어 PERIMETERPROOF_ADMIN_PASSWORD를 바꾼다
 # PDF 한글 폰트 준비 (바이너리라 GitHub에는 포함되지 않는다. 1회만, 인터넷 필요)
 curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
 python3 -m venv .venv && .venv/bin/pip install fonttools
@@ -44,13 +44,19 @@ docker compose down -v     # 데이터까지 전부 삭제 (주의)
 ## 3. 로컬 실행 (Docker 없이)
 
 ```bash
-cp .env.example .env   # SECRET_KEY·관리자 비밀번호 설정
+cp .env.example .env   # 관리자 비밀번호 설정
+# PDF 한글 폰트 준비 (바이너리라 GitHub에는 포함되지 않는다. 1회만, 인터넷 필요)
+curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
+python3 -m venv .venv && .venv/bin/pip install fonttools
+.venv/bin/python scripts/subset_font.py /tmp/NotoSansKR.ttf
 ./run.sh               # 목업 5종 + 대시보드 기동
 ./run.sh test          # E2E 테스트 1회 (서버 자동 기동·종료)
 ./stop.sh              # 종료
 ```
 
 첫 실행 시 `.venv`를 만들고 의존성을 설치한다(Python 3.12, FastAPI).
+폰트가 없으면 PDF 내보내기가 500이 되므로, 로컬 실행에서도 2장과 같은
+폰트 준비 3줄이 필요하다 (Docker 설치 절차 2장 참고).
 
 ## 4. 환경변수 (.env)
 
@@ -58,7 +64,6 @@ cp .env.example .env   # SECRET_KEY·관리자 비밀번호 설정
 
 | 변수 | 설명 | 기본값 |
 |---|---|---|
-| `SECRET_KEY` | 세션 서명 키. 반드시 긴 무작위 값으로 바꾼다 | 없으면 프로세스별 임시 키 |
 | `PERIMETERPROOF_ADMIN_USER` | 초기 관리자 계정 | (미설정 시 계정 미생성; `.env.example`은 `admin`) |
 | `PERIMETERPROOF_ADMIN_PASSWORD` | 초기 관리자 비밀번호 | 미설정 시 기동 안내 |
 | `PERIMETERPROOF_LLM_BASE_URL` / `_API_KEY` / `_MODEL` | AI 에이전트용 OpenAI 호환 LLM (선택) | 미설정 시 휴리스틱 폴백 |
@@ -110,7 +115,7 @@ cp .env.example .env   # SECRET_KEY·관리자 비밀번호 설정
    디렉터리명에서 오므로 `SideDoor` 클론 기준), 해당 이름으로 `docker save`해
    이미지 tar를 만든다.
 4. **매체 이동·`docker load`:** tar를 매체로 옮겨 대상 환경에서 `docker load`로 불러온다.
-5. **`.env` 작성:** `.env`(SECRET_KEY·관리자 비밀번호)는 매체로 옮긴 뒤 대상 환경에서
+5. **`.env` 작성:** `.env`(관리자 비밀번호)는 매체로 옮긴 뒤 대상 환경에서
    직접 만든다. `.env`를 이미지·저장소에 넣지 않는다.
 6. **`docker compose up -d`:** 대상 환경에서 기동한다.
 7. **확인:** `docs/DOCKER.md` 4장 체크리스트로 5개 서비스·네트워크 분리·대시보드 접속을 확인한다.

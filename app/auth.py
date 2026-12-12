@@ -1,4 +1,4 @@
-"""PerimeterProof 인증 — bcrypt 해시 + DB 세션 + 역할 3종.
+"""SideDoor 인증 — bcrypt 해시 + DB 세션 + 역할 3종.
 
 역할:
 - viewer: 읽기만 (GET /api/report, /api/history, /api/state, /api/scans 등)

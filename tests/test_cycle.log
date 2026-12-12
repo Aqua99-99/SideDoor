@@ -6819,3 +6819,1537 @@
 [06:57:29] PASS  대시보드: AI 에이전트 6단계 체인 문구  HTTP 200
 [06:57:29] ============================================================
 [06:57:29] RESULT: ALL PASS
+
+### test cycle 2026-12-12 07:24 UTC
+[07:22:57] PASS  mock /health  8001 기동
+[07:22:57] PASS  internal /health  8002 기동
+[07:22:57] PASS  ods /health  8003 기동
+[07:22:57] PASS  partner /health  8004 기동
+[07:23:01] PASS  app /health  8000 기동
+[07:23:01] PASS  인증: 로그인 없는 스캔 401 거부  HTTP 401
+[07:23:01] PASS  인증: 틀린 비밀번호 401 거부  HTTP 401
+[07:23:02] PASS  인증: 관리자 로그인 성공 + 초기 비밀번호 변경 필요  HTTP 200, role=admin
+[07:23:03] PASS  인증: 초기 비밀번호 변경 강제 후 변경 성공  HTTP 200
+[07:23:04] PASS  인증: 변경한 비밀번호로 재로그인 성공  HTTP 200
+[07:23:04] PASS  인증: 관리자 계정 생성 (viewer)  HTTP 200
+[07:23:05] PASS  인증: 조회자 로그인 + 비밀번호 변경 필요  HTTP 200
+[07:23:05] PASS  인증: 초기 비밀번호 미변경 조회자는 스캔 403  HTTP 403
+[07:23:07] PASS  인증: 조회자 스캔 403 거부 (읽기 전용)  HTTP 403
+[07:23:07] PASS  인증: 조회자 대상 목록 읽기 가능  HTTP 200
+[07:23:08] PASS  인증: 관리자 세션 복원  HTTP 200
+[07:23:08] PASS  발견: 자산 5개 이상  발견 24개: ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:23:08] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:23:10] PASS  점검: PP-01/02/03/09 취약 검출  취약 11건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10', 'PP-11']
+[07:23:10] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[07:23:10] PASS  점검: 총 취약 11건 (PP-01~PP-11 전종)  11건 / 룰 11종
+[07:23:10] PASS  영속 저장소: 스캔 이력 DB 저장·조회  scan_id=1, vuln=11
+[07:23:10] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[07:23:10] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[07:23:10] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[07:23:10] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[07:23:10] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[07:23:10] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[07:23:10] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[07:23:10] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[07:23:10] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[07:23:10] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[07:23:10] PASS  검증: 취약 건수 감소  11 -> 0
+[07:23:10] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[07:23:10] PASS  보고서: latest.md 생성  HTTP 200, 13392 bytes
+[07:23:10] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[07:23:10] PASS  보고서: PP-01 항목 포함  
+[07:23:10] PASS  보고서: PP-04/06/07 항목 포함  
+[07:23:10] PASS  대시보드: HTML 로드  HTTP 200
+[07:23:10] PASS  대시보드: 제품명 사이드도어 표시  
+[07:23:10] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[07:23:11] PASS  에이전트: 취약 모드 계획 6단계 생성  HTTP 200, backend=heuristic-fallback
+[07:23:11] PASS  에이전트: 각 단계에 ATT&CK 기법·사례 표기  ['T1595 / T1595.003', 'T1190 · T1078', 'T1190', 'T1190(SSRF) · T1552.005 유사', 'T1530 유사 · T1110 유사', 'T1074(존재 확인만)']
+[07:23:11] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[07:23:11] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True, True, True]
+[07:23:11] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=5
+[07:23:11] PASS  에이전트: 승인 후 6단계 전부 실행  executed=6, blocked=0
+[07:23:11] PASS  에이전트: recon 실제 자산 24개 확인  발견 자산 24개 확인
+[07:23:11] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[07:23:11] PASS  에이전트: SQLi 단계 증거 count=100  SQLi 검색 q="' OR '1'='1" -> count=100 (baseline=0) — 주입 가능 확인 (건수만 확인, 레코드 저장 없음)
+[07:23:11] PASS  에이전트: 대량 조회 단계 증거 count>20  bulk_count=100
+[07:23:11] PASS  에이전트: 실행 결과에 ATT&CK·사례 포함  
+[07:23:11] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[07:23:11] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[07:23:12] PASS  에이전트 신뢰 경계: 허용 밖 단계 refused  refused=1, executed=0
+[07:23:12] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[07:23:12] PASS  대시보드: attack-graph 컨테이너 + ATT&CK 컬럼  attack-graph / ATT&CK 확인
+[07:23:12] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[07:23:12] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[07:23:13] PASS  멀티: 전체 발견 72개 (시스템당 24개)  total=72, per={'recruiter': 24, 'ods': 24, 'partner': 24}
+[07:23:16] PASS  멀티: 전체 점검 취약 33건 (시스템당 11건)  total_vuln=33, per={'recruiter': 11, 'ods': 11, 'partner': 11}
+[07:23:16] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[07:23:17] PASS  멀티: 전체 검증 33건 -> 0건  33 -> 0
+[07:23:17] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=8
+[07:23:17] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:23:17] PASS  클라우드: 합성 로그 명시  synthetic=True
+[07:23:17] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[07:23:17] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[07:23:17] PASS  조치 가이드: 룰 11종 전종  HTTP 200, count=11
+[07:23:17] PASS  조치 가이드: PP-06 파라미터 바인딩  code=cursor.execute("SELECT * FROM customers 
+[07:23:19] PASS  이력: 점검 스냅샷 저장  snapshots=10, latest_vuln=11
+[07:23:19] PASS  이력: 추세 비교 (이전도 11건이면 지속 11건)  fixed=0, persisted=11
+[07:23:20] PASS  이력: 패치 모드 점검 0건  mode_ok=True, vuln=0
+[07:23:20] PASS  에이전트: 패치 모드 계획은 recon+exfil-check만  HTTP 200, steps=['recon', 'exfil-check']
+[07:23:20] PASS  이력: 추세 비교 (해결 11건)  fixed=11, 11 -> 0
+[07:23:22] PASS  이력: 취약 모드 복원 후 점검 11건  vuln=11
+[07:23:22] PASS  내보내기: JSON findings 11건  HTTP 200, findings=11, ruleset=PP-3.2
+[07:23:22] PASS  내보내기: CSV 헤더 + PP-01 행  HTTP 200, header=rule,title,severity,score,vulnerable,status,evidence
+[07:23:22] PASS  대시보드: 다크 모드 토글 + 분포 스트립 + 이력 섹션  HTTP 200
+[07:23:22] PASS  B 대상: 신규 대상 등록 (소유자·유형·설명)  HTTP 200
+[07:23:22] PASS  B 대상: 중복 이름 409  HTTP 409
+[07:23:22] PASS  B 대상: 외부 URL 등록 400  HTTP 400
+[07:23:22] PASS  B 대상: 미등록 URL 스캔 403 (허용목록)  HTTP 403
+[07:23:22] PASS  B 대상: PATCH 소유자·설명 수정  HTTP 200
+[07:23:22] PASS  B 대상: 비활성화  HTTP 200
+[07:23:22] PASS  B 대상: 비활성화 대상 스캔 403  HTTP 403
+[07:23:23] PASS  B 대상: 재활성화  HTTP 200
+[07:23:24] PASS  B 대상: 재활성화 후 스캔 가능  HTTP 200
+[07:23:24] PASS  B 대상: 삭제  HTTP 200
+[07:23:24] PASS  B 대상: 없는 대상 삭제 404  HTTP 404
+[07:23:25] PASS  B 대상: 조회자 등록 403  HTTP 403
+[07:23:26] PASS  B 대상: 관리자 세션 복원  HTTP 200
+[07:23:26] PASS  B 예약: 잘못된 주기 400  HTTP 400
+[07:23:26] PASS  B 예약: 없는 대상 404  HTTP 404
+[07:23:26] PASS  B 예약: 매시간 예약 생성  HTTP 200, id=1
+[07:23:36] PASS  B 예약: 스케줄러 자동 실행 → 이력에 scheduled 스캔  60초 내 자동 실행 확인
+[07:23:38] PASS  B 예약: 수동 실행  HTTP 200, {'schedule_id': 1, 'status': 'done', 'scan_id': 8}
+[07:23:38] PASS  B 예약: 주기 매일로 수정  HTTP 200
+[07:23:38] PASS  B 예약: 삭제  HTTP 200
+[07:23:38] PASS  B 예약: 삭제 후 목록 비어 있음  HTTP 200
+[07:23:38] PASS  B 웹훅: 외부 URL 설정 400  HTTP 400
+[07:23:38] PASS  B 웹훅: URL 설정  HTTP 200
+[07:23:39] PASS  B 웹훅: 스캔 실행 (취약 11건·심각 3건)  HTTP 200
+[07:23:39] PASS  B 웹훅: 심각 finding POST 수신 (critical 3건)  hits=1
+[07:23:39] PASS  B 웹훅: 발송 기록 저장 (성공)  HTTP 200, deliveries=1
+[07:23:40] PASS  B 이메일: 설정 항목만 저장 (발송 미구현)  HTTP 200
+[07:23:40] PASS  B 웹훅: URL 초기화  HTTP 200
+[07:23:40] PASS  B 내보내기: PDF 생성 (한글 폰트 내장)  HTTP 200, 49908 bytes, application/pdf
+[07:23:40] PASS  B 내보내기: Markdown 보고서  HTTP 200
+[07:23:40] PASS  B 내보내기: JSON에 lifecycle 요약 포함  HTTP 200, lifecycle_total=33
+[07:23:40] PASS  B 감사: 해시 체인 검증 통과  HTTP 200, checked=39
+[07:23:41] PASS  P2 T-03 감사: 꼬리 삭제 후 verify 실패 (체크포인트 대조)  HTTP 200, total=38 (삭제 전 39), reason=감사 행 수 감소: 체크포인트 39건 → 현재 38건 (꼬리 삭제 의심)
+[07:23:41] PASS  B 감사: 위변조 시 검증 실패 (broken_id 식별)  HTTP 200, broken_id=1
+[07:23:41] PASS  B lifecycle: recruiter 신규 케이스 11건 (PP-01 포함)  HTTP 200, cases=11
+[07:23:41] PASS  B lifecycle: SLA 기한 설정 (심각 2일)  sla_due=2026-12-14T07:23:21.166978+00:00
+[07:23:41] PASS  B lifecycle: 담당자 지정  HTTP 200
+[07:23:41] PASS  B lifecycle: 잘못된 전이 400 (담당자 지정 → 재스캔 검증)  HTTP 400
+[07:23:41] PASS  B lifecycle: 조치 중  HTTP 200
+[07:23:41] PASS  B lifecycle: 해결  HTTP 200
+[07:23:43] PASS  B lifecycle: 패치 모드 재스캔 0건  vuln=0
+[07:23:43] PASS  B lifecycle: 재스캔 검증으로 이동 (해결→검증)  HTTP 200, verified=11건
+[07:23:43] PASS  B lifecycle: 종료 + MTTR 기록  HTTP 200, mttr=0.0095680025
+[07:23:43] PASS  B lifecycle: MTTR 지표  HTTP 200, total=33, mttr_avg=0.01
+[07:23:44] PASS  B lifecycle: 취약 모드 복원 시 종료 케이스 재오픈  HTTP 200, reopened=11건 신규
+[07:23:44] PASS  B 커스텀 룰: 샘플 CU-01 목록  HTTP 200, count=1
+[07:23:45] PASS  B 커스텀 룰: CU-01 탐지 (취약 모드 /debug 200)  HTTP 200, cu01={'rule': 'CU-01', 'title': '디버그 경로 노출 (커스텀 룰)', 'severity': '보통', 'vulnerable': True, 'status': '취약', 'evidence': 'GET /debug -> HTTP 200 · status=200 (기대 200)', 'detail': '운영 환경에 /debug 같은 디버그 경로가 남아 있으면 정보 노출 위험이 있다. PP-05와 같은 판정이지만 YAML로 정의한 커스텀 룰이다.', 'score': 18, 'band': '보통', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 1.0 x 30 = 18'}
+[07:23:45] PASS  B 커스텀 룰: CU-02 추가  HTTP 200
+[07:23:45] PASS  B 커스텀 룰: CU-02 탐지 (본문 rrn 포함)  HTTP 200, cu02={'rule': 'CU-02', 'title': '민감 필드 노출 (커스텀)', 'severity': '높음', 'vulnerable': True, 'status': '취약', 'evidence': "GET /api/public/loans/1 -> HTTP 200 · 본문 포함 'rrn': True", 'detail': '응답에 rrn이 있으면 취약', 'score': 36, 'band': '높음', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 2.0 x 30 = 36'}
+[07:23:45] PASS  B 커스텀 룰: 깨진 YAML 400  HTTP 400
+[07:23:45] PASS  B 커스텀 룰: GET 외 메소드 400  HTTP 400
+[07:23:45] PASS  B 커스텀 룰: 미등록 대상 실행 403  HTTP 403
+[07:23:45] PASS  B 커스텀 룰: CU-02 삭제  HTTP 200
+[07:23:45] PASS  B 커스텀 룰: 없는 룰 삭제 404  HTTP 404
+[07:23:46] PASS  B 커스텀 룰: 기본 스캔은 PP 11종 유지  HTTP 200, vuln=11
+[07:23:46] PASS  대시보드: 룰셋 PP-3.2 표기  HTTP 200
+[07:23:46] PASS  C 운영 콘솔: 9개 뷰 존재  뷰 id 누락
+[07:23:46] PASS  C 운영 콘솔: 온보딩 3단계 + 승인 센터 + lifecycle 보드  온보딩/승인/lifecycle 문구 누락
+[07:23:46] PASS  C 운영 콘솔: 역할별 뷰(data-need) + 상태 스트립 + 4밴드  역할/스트립/밴드 마커 누락
+[07:23:46] PASS  C 운영 콘솔: 외부 CDN 없음, 기존 element id 유지  CDN 참조 또는 기존 id 누락
+[07:23:46] PASS  피벗 대상: 중요도 분류 저장 (상)  HTTP 200
+[07:23:46] PASS  피벗 대상: 잘못된 중요도 400  HTTP 400
+[07:23:46] PASS  피벗 대상: PATCH 중요도·책임자 수정  HTTP 200
+[07:23:47] PASS  피벗 대상: 목록 최신화 확인 시 최종 확인일 기록  HTTP 200, last_verified_at=2026-12-12T07:23:46.987206+00:00
+[07:23:47] PASS  피벗 대상: 없는 대상 확인 404  HTTP 404
+[07:23:47] PASS  피벗 미등재: 단일 발견 미등재 3건 (staff/admin/api)  HTTP 200, unregistered=['admin.mock.local', 'api.mock.local', 'staff.mock.local']
+[07:23:47] PASS  피벗 미등재: 안내 문구에 롯데카드 297만 명  미등재 자산은 등록된 대상 목록에 없는 발견 자산이다. 롯데카드 사고는 
+[07:23:47] PASS  피벗 미등재: 전용 엔드포인트 조회  HTTP 200
+[07:23:48] PASS  피벗 미등재: 멀티 발견 전체 미등재 9건  total=9, per={'recruiter': 3, 'ods': 3, 'partner': 3}
+[07:23:51] PASS  피벗 평가기준: JSON 항목·기준·결과·증적 형식  HTTP 200, items=33
+[07:23:51] PASS  피벗 평가기준: 869개 항목 전체 매핑 아님 명시  금융보안원 취약점 평가기준(15개 분야 869개 항목) 형식에 맞춘 참고 매핑이다. 사이드도어 룰 11종만을
+[07:23:51] PASS  피벗 평가기준: CSV 헤더 + PP-01 행  HTTP 200, header=항목,항목명,평가 분야,기준,결과,위험도,점수,증적
+[07:23:51] PASS  피벗 보고서: 미등재 자산 섹션 + 롯데카드 297만 명  HTTP 200
+[07:23:51] PASS  피벗 보고서: 은행 제출용 증적 + 보존 1년 이상  증적 섹션 확인
+[07:23:51] PASS  피벗 보고서: 평가기준 형식 매핑 + 책임자·중요도·최종 확인일  매핑·대상 목록 확인
+[07:23:51] PASS  피벗 보고서: 과장 정정 문구 (ARTEX 대표 유형·KB 2,210명)  정정 문구 확인
+[07:23:51] PASS  피벗 보고서: 새 제목 (보조 시스템 인가 검증)  
+[07:23:51] PASS  피벗 대시보드: 새 포지셔닝 + 미등재 자산 + Atlas 보완  HTTP 200
+[07:23:51] PASS  피벗 대시보드: 대상 관리에 중요도·최종 확인일 + 확인 버튼  대상 관리 필드 확인
+[07:23:51] PASS  피벗 문서: SALES 1차 고객 외주·중소 금융·핀테크 + 가격 미검증  SALES.md 확인
+[07:23:51] PASS  피벗 문서: README 새 포지셔닝 + Atlas 보완 + 정정 문구  README.md 확인
+[07:23:51] PASS  피벗 대상: 테스트 대상 삭제  HTTP 200
+[07:23:52] PASS  Nuclei: 상태 조회 (내장 러너·템플릿 5종)  HTTP 200, {'runner': 'builtin', 'binary_installed': False, 'templates': 5, 'version': '0.1.0', 'rejected': []}
+[07:23:52] PASS  Nuclei: 미로그인 status 401  HTTP 401
+[07:23:52] PASS  Nuclei: 취약 모드 4건 탐지  vuln=4, rules=['NU-admin-exposed', 'NU-debug-path', 'NU-missing-sec-headers', 'NU-public-api']
+[07:23:53] PASS  PP-11: 스캔 결과 포함 (하드코딩 비밀정보)  pp11=True
+[07:23:53] PASS  PP-11: evidence에 비밀값 미포함  evidence=/static/app.js -> 패턴: api_key, password, private_key, secret, slack_token, token
+[07:23:53] PASS  Nuclei: 패치 모드 0건  mode_ok=True, vuln=0
+[07:23:53] PASS  발견: 워드리스트 52개 + 기존 16경로 포함  paths=52
+[07:23:53] PASS  대시보드: AI 에이전트 6단계 체인 문구  HTTP 200
+[07:23:55] PASS  P2 T-11: PP-05 디버그 경로 개별 취약  PP-05=True
+[07:23:55] PASS  P2 T-11: PP-08 보안 헤더 개별 취약  PP-08=True
+[07:23:55] PASS  P2 T-11: PP-10 관리자 경로 개별 취약  PP-10=True
+[07:23:55] PASS  P2 T-10 lifecycle: 재오픈 후 sla_due 재계산 (심각 2일)  sla_due=2026-12-14T07:23:43.740571+00:00, days=2.00
+[07:23:55] PASS  P2 T-10 lifecycle: 재오픈 후 resolved_at·mttr_hours 초기화  resolved_at=, mttr=None
+[07:23:55] PASS  P2 T-02 클라우드: 상관 정확히 8건 (취약 모드, 중복 제거 후)  count=8, events=12, gd=3
+[07:23:55] PASS  P2 T-02 클라우드: distinct(rule, source, reason) 8건  distinct=8, rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:23:59] PASS  P2 T-02 클라우드: 패치 모드 상관 0건  mock_patched=True, patched_vuln=0, count=0
+[07:24:03] PASS  P2 T-02 클라우드: 취약 모드 복원 (멀티 33건)  HTTP 200
+[07:24:05] PASS  P2 T-02 클라우드: 단일 스캔 상태 복원 (취약 11건)  HTTP 200
+[07:24:05] PASS  P2 T-01: operator 계정 생성  HTTP 200
+[07:24:06] PASS  P2 T-01: operator 로그인 + 초기 비밀번호 변경 필요  HTTP 200
+[07:24:07] PASS  P2 T-01: operator 초기 비밀번호 변경  HTTP 200
+[07:24:08] PASS  P2 T-01: operator 변경 비밀번호로 재로그인  HTTP 200
+[07:24:09] PASS  P2 T-01: operator 스캔 200 (operator 이상)  HTTP 200
+[07:24:09] PASS  P2 T-01: operator 계정 생성 403 (admin만)  HTTP 403
+[07:24:10] PASS  P2 T-01: operator 대상 등록 200 (operator 이상)  HTTP 200
+[07:24:10] PASS  P2 T-01: 관리자 세션 복원  HTTP 200
+[07:24:10] PASS  P2 T-01: 테스트 대상 삭제  HTTP 200
+[07:24:11] PASS  P2 T-05 세션: 만료 세션으로 /api/auth/me 401  HTTP 401
+[07:24:11] PASS  P2 T-05 세션: 만료 세션은 조회 시 DB에서 삭제됨  remaining=0
+[07:24:11] PASS  P2 T-06: GET /api/auth/me (admin)  HTTP 200, me={'username': 'admin', 'role': 'admin', 'must_change_password': False}
+[07:24:11] PASS  P2 T-06: GET /api/auth/users 목록 (admin·viewer·operator 포함)  HTTP 200, users=['admin', 'operator1', 'viewer1']
+[07:24:11] PASS  P2 T-06: 임시 사용자 생성 (PATCH/DELETE 대상)  HTTP 200
+[07:24:12] PASS  P2 T-06: PATCH /api/auth/users/{username} 200  HTTP 200
+[07:24:12] PASS  P2 T-06: PATCH 후 목록에서 역할 operator 확인  role=operator
+[07:24:12] PASS  P2 T-06: PATCH 없는 사용자 404  HTTP 404
+[07:24:12] PASS  P2 T-06: DELETE /api/auth/users/{username}  HTTP 200
+[07:24:12] PASS  P2 T-06: DELETE 없는 사용자 404  HTTP 404
+[07:24:12] PASS  P2 T-06: GET /api/audit 목록 (id·entry_hash 포함)  HTTP 200, entries=50
+[07:24:12] PASS  P2 T-06: GET /api/scans/{없는 id} 404  HTTP 404
+[07:24:12] PASS  P2 T-06: POST /api/schedules/{없는 id}/run 404  HTTP 404
+[07:24:12] PASS  P2 T-06: GET /api/state (assets·findings 포함)  HTTP 200, keys=['agent_plan', 'agent_run', 'assets', 'cloud', 'evidence_package', 'findings', 'history', 'multi_assets']
+[07:24:12] PASS  P2 T-06: POST /api/auth/logout  HTTP 200
+[07:24:12] PASS  P2 T-06: 로그아웃 후 /api/auth/me 401  HTTP 401
+[07:24:13] PASS  P2 T-06: 로그아웃 후 관리자 재로그인  HTTP 200
+[07:24:13] PASS  P2 T-12: 틀린 현재 비밀번호로 변경 401  HTTP 401
+[07:24:14] PASS  P2 T-12: 12자 미만 새 비밀번호 400 (정책 12자)  HTTP 400
+[07:24:14] PASS  P2 T-12: 존재하지 않는 사용자 로그인 401  HTTP 401
+[07:24:14] PASS  P2 T-07: 필드 누락 시 422 (사용자 생성)  HTTP 422
+[07:24:14] PASS  P2 T-07: 잘못된 JSON 시 422  HTTP 422
+[07:24:14] PASS  P2 T-07: 알 수 없는 export 형식은 JSON 기본값으로 반환 (400 아님)  HTTP 200, tool=SideDoor
+[07:24:14] PASS  P2 T-07: /api/scans?limit=0 → 400  HTTP 400
+[07:24:14] PASS  P2 T-07: /api/scans?limit=음수 → 400  HTTP 400
+[07:24:14] PASS  P2 T-07: /api/audit?limit=음수 → 400  HTTP 400
+[07:24:14] PASS  P2 T-07: /api/scans?limit=5 → 200, 최대 5건  HTTP 200, scans=5
+[07:24:14] PASS  P2 T-08 웹훅: 닫힌 포트 URL 설정  HTTP 200
+[07:24:16] PASS  P2 T-08 웹훅: 실패 URL 상태에서도 스캔 200  HTTP 200
+[07:24:16] PASS  P2 T-08 웹훅: 재시도 후 실패 기록 (success=0, attempts=2)  HTTP 200, delivery={'id': 2, 'event': 'critical_findings', 'url': 'http://127.0.0.1:8998/hook', 'status_code': 0, 'success': 0, 'attempts': 2, 'detail': 'ConnectError: [Errno 111] Connection refused', 'created_at': '2026-12-12T07:24:15.851869+00:00'}
+[07:24:16] PASS  P2 T-09 스케줄러: next_run_at Z 표기 UTC 정규화  입력=2026-12-12T09:24:16Z, 저장=2026-12-12T09:24:16+00:00
+[07:24:16] PASS  P2 T-09 스케줄러: next_run_at +09:00 표기 UTC 정규화  입력=2026-12-12T18:24:16+09:00, 저장=2026-12-12T09:24:16+00:00
+[07:24:16] PASS  P2 T-09 스케줄러: next_run_at naive 표기 UTC 정규화  입력=2026-12-12T09:24:16, 저장=2026-12-12T09:24:16+00:00
+[07:24:22] PASS  P2 T-09 스케줄러: 과거 Z 시각 예약 자동 실행  60초 내 scheduled 스캔 이력 확인
+[07:24:22] PASS  P2 T-09 스케줄러: 테스트 예약 정리 후 목록 비어 있음  HTTP 200
+[07:24:22] PASS  P2 T-04 동시성: 2스레드 x 25회 record_audit 후 체인 ok·total 50  {"ok": true, "checked": 50, "total": 50, "broken_id": null, "reason": null, "checkpoint": {"count": 50, "last_hash": "8f19271cc5ca4739b05918257c699793cdd273730de689e7ba52070829e3d42f"}, "checkpoint_source": "file"}
+[07:24:22] PASS  P2 T-04 동시성: prev_hash 중복(분기) 없음  rows=50, distinct_prev=50
+[07:24:25] PASS  P2 T-04 동시성: 동시 스캔 2건 모두 200·취약 11건·이력 기록  results=[(200, 23, 11), (200, 22, 11)]
+[07:24:25] PASS  P2 T-13 마이그레이션: 구버전 DB 승격 후 user_version=2·신규 컬럼 추가  user_version=2
+[07:24:25] PASS  P2 T-13 마이그레이션: 감사 백필로 해시 체인 채워짐  hashes=2건
+[07:24:25] PASS  P2 T-13 마이그레이션: 승격 DB 체인 ok + 체크포인트 없음(구버전)  {"ok": true, "checked": 2, "total": 2, "broken_id": null, "reason": null, "checkpoint": null, "checkpoint_source": null}
+[07:24:25] PASS  타임랩스: 포인트 2개 이상 + started_at 오름차순  HTTP 200, points=23
+[07:24:25] PASS  타임랩스: 각 포인트에 scan_id·started_at·assets·vuln·patch_rate  sample={'scan_id': 1, 'started_at': '2026-12-12T07:23:08.708213+00:00', 'assets': 24, 'vuln': 11, 'patch_rate': 0.0}
+[07:24:25] PASS  증적 팩: 승인 없이 호출 거부 (400)  HTTP 400
+[07:24:25] PASS  증적 팩: manifest 필드 (package_id·created_at·audit·before·after·files·download_url)  HTTP 200, keys=['after', 'audit', 'before', 'created_at', 'download_url', 'files', 'package_id']
+[07:24:25] PASS  증적 팩: files 3개 + download_url  files=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif'], download_url=/api/evidence/package/download
+[07:24:25] PASS  증적 팩: 다운로드 zip (evidence.json·pdf·sarif 3개 포함)  HTTP 200, application/zip, names=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif']
+[07:24:25] PASS  시어터 비교: 승인 없이 호출 거부 (400)  HTTP 400
+[07:24:27] PASS  시어터 비교: vulnerable 쪽 6단계 + exfil success  HTTP 200, steps=6, exfil=success, ev=
+[07:24:27] PASS  시어터 비교: patched 쪽 exfil blocked + 단계 축소 (recon+exfil-check)  steps=2, ids=['recon', 'exfil-check'], exfil=blocked, ev=
+[07:24:27] PASS  시어터 비교: 비교 후 취약 모드 복원  HTTP 200
+[07:24:27] PASS  인시던트: 시나리오 3개 이상 (hyundai-card 포함)  HTTP 200, scenarios=4, ids=['fsi', 'hyundai-card', 'kdb', 'nhn-payco']
+[07:24:27] PASS  인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules  sample={'scenario_id': 'hyundai-card', 'incident_name': '현대카드 가맹점주 정보 유출', 'incident_date': '2026-12-08', 'summary': '가맹점별 적립률 조회 페이지(로그인 없이 이용 가능)를 통해 가맹점주 정보 약 80만 건 유출. 성명·휴대전화·자택 전화번호·주소·이메일·암호화된 계좌번호. 주민등록번호·카드 결제정보 유출 없음.', 'mapped_rules': ['PP-01', 'PP-09']}
+[07:24:27] FAIL  인시던트 리플레이: 승인 없이 호출 거부 (400)  HTTP 403
+[07:24:27] PASS  인시던트 리플레이: 취약 모드 verdict=reproduced  HTTP 200, verdict=reproduced
+[07:24:27] PASS  인시던트 리플레이: steps에 rule·status 포함  steps=2, sample={'rule': 'PP-01', 'name': 'IDOR/BOLA: 타인 고객 조회', 'status': 'vulnerable', 'evidence': 'GET /recruiter/loans/75 as token-a -> HTTP 200 (고객 데이터 확인)'}
+[07:24:28] PASS  인시던트 리플레이: 패치 모드 verdict=blocked  HTTP 200, verdict=blocked
+[07:24:28] PASS  인가 맵: nodes·edges 비어 있지 않음  HTTP 200, nodes=12, edges=13
+[07:24:28] PASS  인가 맵: 엣지에 from·to·rule·status 포함  sample={'from': 'actor:admin', 'to': 'resource:admin-path', 'label': '관리자 권한 접근', 'rule': '', 'status': 'ok'}
+[07:24:28] FAIL  패치 인증서: 승인 없이 호출 거부 (400)  HTTP 403
+[07:24:28] FAIL  패치 인증서: 패치 모드 발급 (certificate_id·steps_blocked 6·audit.entry_hash)  HTTP 502, cert=None, steps_blocked=None, audit={}
+[07:24:28] FAIL  패치 인증서: 다운로드 PDF 200  HTTP 404, , 55 bytes
+[07:24:28] FAIL  패치 인증서: 취약 모드에서는 issued=false  HTTP 502, issued=None
+[07:24:28] ============================================================
+[07:24:28] RESULT: FAILURES PRESENT
+
+### test cycle 2026-12-12 07:26 UTC
+[07:25:32] PASS  mock /health  8001 기동
+[07:25:32] PASS  internal /health  8002 기동
+[07:25:32] PASS  ods /health  8003 기동
+[07:25:32] PASS  partner /health  8004 기동
+[07:25:36] PASS  app /health  8000 기동
+[07:25:36] PASS  인증: 로그인 없는 스캔 401 거부  HTTP 401
+[07:25:37] PASS  인증: 틀린 비밀번호 401 거부  HTTP 401
+[07:25:37] PASS  인증: 관리자 로그인 성공 + 초기 비밀번호 변경 필요  HTTP 200, role=admin
+[07:25:39] PASS  인증: 초기 비밀번호 변경 강제 후 변경 성공  HTTP 200
+[07:25:39] PASS  인증: 변경한 비밀번호로 재로그인 성공  HTTP 200
+[07:25:40] PASS  인증: 관리자 계정 생성 (viewer)  HTTP 200
+[07:25:41] PASS  인증: 조회자 로그인 + 비밀번호 변경 필요  HTTP 200
+[07:25:41] PASS  인증: 초기 비밀번호 미변경 조회자는 스캔 403  HTTP 403
+[07:25:43] PASS  인증: 조회자 스캔 403 거부 (읽기 전용)  HTTP 403
+[07:25:43] PASS  인증: 조회자 대상 목록 읽기 가능  HTTP 200
+[07:25:44] PASS  인증: 관리자 세션 복원  HTTP 200
+[07:25:44] PASS  발견: 자산 5개 이상  발견 24개: ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:25:44] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:25:46] PASS  점검: PP-01/02/03/09 취약 검출  취약 11건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10', 'PP-11']
+[07:25:46] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[07:25:46] PASS  점검: 총 취약 11건 (PP-01~PP-11 전종)  11건 / 룰 11종
+[07:25:46] PASS  영속 저장소: 스캔 이력 DB 저장·조회  scan_id=1, vuln=11
+[07:25:46] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[07:25:46] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[07:25:46] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[07:25:46] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[07:25:46] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[07:25:46] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[07:25:46] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[07:25:46] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[07:25:46] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[07:25:46] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[07:25:46] PASS  검증: 취약 건수 감소  11 -> 0
+[07:25:46] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[07:25:46] PASS  보고서: latest.md 생성  HTTP 200, 13392 bytes
+[07:25:46] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[07:25:46] PASS  보고서: PP-01 항목 포함  
+[07:25:46] PASS  보고서: PP-04/06/07 항목 포함  
+[07:25:46] PASS  대시보드: HTML 로드  HTTP 200
+[07:25:46] PASS  대시보드: 제품명 사이드도어 표시  
+[07:25:46] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[07:25:46] PASS  에이전트: 취약 모드 계획 6단계 생성  HTTP 200, backend=heuristic-fallback
+[07:25:46] PASS  에이전트: 각 단계에 ATT&CK 기법·사례 표기  ['T1595 / T1595.003', 'T1190 · T1078', 'T1190', 'T1190(SSRF) · T1552.005 유사', 'T1530 유사 · T1110 유사', 'T1074(존재 확인만)']
+[07:25:46] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[07:25:46] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True, True, True]
+[07:25:47] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=5
+[07:25:47] PASS  에이전트: 승인 후 6단계 전부 실행  executed=6, blocked=0
+[07:25:47] PASS  에이전트: recon 실제 자산 24개 확인  발견 자산 24개 확인
+[07:25:47] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[07:25:47] PASS  에이전트: SQLi 단계 증거 count=100  SQLi 검색 q="' OR '1'='1" -> count=100 (baseline=0) — 주입 가능 확인 (건수만 확인, 레코드 저장 없음)
+[07:25:47] PASS  에이전트: 대량 조회 단계 증거 count>20  bulk_count=100
+[07:25:47] PASS  에이전트: 실행 결과에 ATT&CK·사례 포함  
+[07:25:47] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[07:25:47] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[07:25:47] PASS  에이전트 신뢰 경계: 허용 밖 단계 refused  refused=1, executed=0
+[07:25:47] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[07:25:47] PASS  대시보드: attack-graph 컨테이너 + ATT&CK 컬럼  attack-graph / ATT&CK 확인
+[07:25:47] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[07:25:47] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[07:25:48] PASS  멀티: 전체 발견 72개 (시스템당 24개)  total=72, per={'recruiter': 24, 'ods': 24, 'partner': 24}
+[07:25:51] PASS  멀티: 전체 점검 취약 33건 (시스템당 11건)  total_vuln=33, per={'recruiter': 11, 'ods': 11, 'partner': 11}
+[07:25:51] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[07:25:52] PASS  멀티: 전체 검증 33건 -> 0건  33 -> 0
+[07:25:52] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=8
+[07:25:52] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:25:52] PASS  클라우드: 합성 로그 명시  synthetic=True
+[07:25:52] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[07:25:52] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[07:25:52] PASS  조치 가이드: 룰 11종 전종  HTTP 200, count=11
+[07:25:52] PASS  조치 가이드: PP-06 파라미터 바인딩  code=cursor.execute("SELECT * FROM customers 
+[07:25:54] PASS  이력: 점검 스냅샷 저장  snapshots=10, latest_vuln=11
+[07:25:54] PASS  이력: 추세 비교 (이전도 11건이면 지속 11건)  fixed=0, persisted=11
+[07:25:55] PASS  이력: 패치 모드 점검 0건  mode_ok=True, vuln=0
+[07:25:56] PASS  에이전트: 패치 모드 계획은 recon+exfil-check만  HTTP 200, steps=['recon', 'exfil-check']
+[07:25:56] PASS  이력: 추세 비교 (해결 11건)  fixed=11, 11 -> 0
+[07:25:57] PASS  이력: 취약 모드 복원 후 점검 11건  vuln=11
+[07:25:57] PASS  내보내기: JSON findings 11건  HTTP 200, findings=11, ruleset=PP-3.2
+[07:25:57] PASS  내보내기: CSV 헤더 + PP-01 행  HTTP 200, header=rule,title,severity,score,vulnerable,status,evidence
+[07:25:57] PASS  대시보드: 다크 모드 토글 + 분포 스트립 + 이력 섹션  HTTP 200
+[07:25:57] PASS  B 대상: 신규 대상 등록 (소유자·유형·설명)  HTTP 200
+[07:25:57] PASS  B 대상: 중복 이름 409  HTTP 409
+[07:25:57] PASS  B 대상: 외부 URL 등록 400  HTTP 400
+[07:25:57] PASS  B 대상: 미등록 URL 스캔 403 (허용목록)  HTTP 403
+[07:25:58] PASS  B 대상: PATCH 소유자·설명 수정  HTTP 200
+[07:25:58] PASS  B 대상: 비활성화  HTTP 200
+[07:25:58] PASS  B 대상: 비활성화 대상 스캔 403  HTTP 403
+[07:25:58] PASS  B 대상: 재활성화  HTTP 200
+[07:25:59] PASS  B 대상: 재활성화 후 스캔 가능  HTTP 200
+[07:25:59] PASS  B 대상: 삭제  HTTP 200
+[07:25:59] PASS  B 대상: 없는 대상 삭제 404  HTTP 404
+[07:26:00] PASS  B 대상: 조회자 등록 403  HTTP 403
+[07:26:00] PASS  B 대상: 관리자 세션 복원  HTTP 200
+[07:26:00] PASS  B 예약: 잘못된 주기 400  HTTP 400
+[07:26:00] PASS  B 예약: 없는 대상 404  HTTP 404
+[07:26:00] PASS  B 예약: 매시간 예약 생성  HTTP 200, id=1
+[07:26:10] PASS  B 예약: 스케줄러 자동 실행 → 이력에 scheduled 스캔  60초 내 자동 실행 확인
+[07:26:13] PASS  B 예약: 수동 실행  HTTP 200, {'schedule_id': 1, 'status': 'done', 'scan_id': 8}
+[07:26:13] PASS  B 예약: 주기 매일로 수정  HTTP 200
+[07:26:13] PASS  B 예약: 삭제  HTTP 200
+[07:26:13] PASS  B 예약: 삭제 후 목록 비어 있음  HTTP 200
+[07:26:13] PASS  B 웹훅: 외부 URL 설정 400  HTTP 400
+[07:26:13] PASS  B 웹훅: URL 설정  HTTP 200
+[07:26:14] PASS  B 웹훅: 스캔 실행 (취약 11건·심각 3건)  HTTP 200
+[07:26:14] PASS  B 웹훅: 심각 finding POST 수신 (critical 3건)  hits=1
+[07:26:14] PASS  B 웹훅: 발송 기록 저장 (성공)  HTTP 200, deliveries=1
+[07:26:14] PASS  B 이메일: 설정 항목만 저장 (발송 미구현)  HTTP 200
+[07:26:14] PASS  B 웹훅: URL 초기화  HTTP 200
+[07:26:15] PASS  B 내보내기: PDF 생성 (한글 폰트 내장)  HTTP 200, 49902 bytes, application/pdf
+[07:26:15] PASS  B 내보내기: Markdown 보고서  HTTP 200
+[07:26:15] PASS  B 내보내기: JSON에 lifecycle 요약 포함  HTTP 200, lifecycle_total=33
+[07:26:15] PASS  B 감사: 해시 체인 검증 통과  HTTP 200, checked=39
+[07:26:15] PASS  P2 T-03 감사: 꼬리 삭제 후 verify 실패 (체크포인트 대조)  HTTP 200, total=38 (삭제 전 39), reason=감사 행 수 감소: 체크포인트 39건 → 현재 38건 (꼬리 삭제 의심)
+[07:26:15] PASS  B 감사: 위변조 시 검증 실패 (broken_id 식별)  HTTP 200, broken_id=1
+[07:26:15] PASS  B lifecycle: recruiter 신규 케이스 11건 (PP-01 포함)  HTTP 200, cases=11
+[07:26:15] PASS  B lifecycle: SLA 기한 설정 (심각 2일)  sla_due=2026-12-14T07:25:56.548216+00:00
+[07:26:15] PASS  B lifecycle: 담당자 지정  HTTP 200
+[07:26:15] PASS  B lifecycle: 잘못된 전이 400 (담당자 지정 → 재스캔 검증)  HTTP 400
+[07:26:15] PASS  B lifecycle: 조치 중  HTTP 200
+[07:26:15] PASS  B lifecycle: 해결  HTTP 200
+[07:26:17] PASS  B lifecycle: 패치 모드 재스캔 0건  vuln=0
+[07:26:17] PASS  B lifecycle: 재스캔 검증으로 이동 (해결→검증)  HTTP 200, verified=11건
+[07:26:17] PASS  B lifecycle: 종료 + MTTR 기록  HTTP 200, mttr=0.008951188888888888
+[07:26:17] PASS  B lifecycle: MTTR 지표  HTTP 200, total=33, mttr_avg=0.01
+[07:26:18] PASS  B lifecycle: 취약 모드 복원 시 종료 케이스 재오픈  HTTP 200, reopened=11건 신규
+[07:26:18] PASS  B 커스텀 룰: 샘플 CU-01 목록  HTTP 200, count=1
+[07:26:18] PASS  B 커스텀 룰: CU-01 탐지 (취약 모드 /debug 200)  HTTP 200, cu01={'rule': 'CU-01', 'title': '디버그 경로 노출 (커스텀 룰)', 'severity': '보통', 'vulnerable': True, 'status': '취약', 'evidence': 'GET /debug -> HTTP 200 · status=200 (기대 200)', 'detail': '운영 환경에 /debug 같은 디버그 경로가 남아 있으면 정보 노출 위험이 있다. PP-05와 같은 판정이지만 YAML로 정의한 커스텀 룰이다.', 'score': 18, 'band': '보통', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 1.0 x 30 = 18'}
+[07:26:19] PASS  B 커스텀 룰: CU-02 추가  HTTP 200
+[07:26:19] PASS  B 커스텀 룰: CU-02 탐지 (본문 rrn 포함)  HTTP 200, cu02={'rule': 'CU-02', 'title': '민감 필드 노출 (커스텀)', 'severity': '높음', 'vulnerable': True, 'status': '취약', 'evidence': "GET /api/public/loans/1 -> HTTP 200 · 본문 포함 'rrn': True", 'detail': '응답에 rrn이 있으면 취약', 'score': 36, 'band': '높음', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 2.0 x 30 = 36'}
+[07:26:19] PASS  B 커스텀 룰: 깨진 YAML 400  HTTP 400
+[07:26:19] PASS  B 커스텀 룰: GET 외 메소드 400  HTTP 400
+[07:26:19] PASS  B 커스텀 룰: 미등록 대상 실행 403  HTTP 403
+[07:26:19] PASS  B 커스텀 룰: CU-02 삭제  HTTP 200
+[07:26:19] PASS  B 커스텀 룰: 없는 룰 삭제 404  HTTP 404
+[07:26:20] PASS  B 커스텀 룰: 기본 스캔은 PP 11종 유지  HTTP 200, vuln=11
+[07:26:20] PASS  대시보드: 룰셋 PP-3.2 표기  HTTP 200
+[07:26:20] PASS  C 운영 콘솔: 9개 뷰 존재  뷰 id 누락
+[07:26:20] PASS  C 운영 콘솔: 온보딩 3단계 + 승인 센터 + lifecycle 보드  온보딩/승인/lifecycle 문구 누락
+[07:26:20] PASS  C 운영 콘솔: 역할별 뷰(data-need) + 상태 스트립 + 4밴드  역할/스트립/밴드 마커 누락
+[07:26:20] PASS  C 운영 콘솔: 외부 CDN 없음, 기존 element id 유지  CDN 참조 또는 기존 id 누락
+[07:26:20] PASS  피벗 대상: 중요도 분류 저장 (상)  HTTP 200
+[07:26:20] PASS  피벗 대상: 잘못된 중요도 400  HTTP 400
+[07:26:20] PASS  피벗 대상: PATCH 중요도·책임자 수정  HTTP 200
+[07:26:21] PASS  피벗 대상: 목록 최신화 확인 시 최종 확인일 기록  HTTP 200, last_verified_at=2026-12-12T07:26:20.978984+00:00
+[07:26:21] PASS  피벗 대상: 없는 대상 확인 404  HTTP 404
+[07:26:21] PASS  피벗 미등재: 단일 발견 미등재 3건 (staff/admin/api)  HTTP 200, unregistered=['admin.mock.local', 'api.mock.local', 'staff.mock.local']
+[07:26:21] PASS  피벗 미등재: 안내 문구에 롯데카드 297만 명  미등재 자산은 등록된 대상 목록에 없는 발견 자산이다. 롯데카드 사고는 
+[07:26:21] PASS  피벗 미등재: 전용 엔드포인트 조회  HTTP 200
+[07:26:22] PASS  피벗 미등재: 멀티 발견 전체 미등재 9건  total=9, per={'recruiter': 3, 'ods': 3, 'partner': 3}
+[07:26:24] PASS  피벗 평가기준: JSON 항목·기준·결과·증적 형식  HTTP 200, items=33
+[07:26:24] PASS  피벗 평가기준: 869개 항목 전체 매핑 아님 명시  금융보안원 취약점 평가기준(15개 분야 869개 항목) 형식에 맞춘 참고 매핑이다. 사이드도어 룰 11종만을
+[07:26:24] PASS  피벗 평가기준: CSV 헤더 + PP-01 행  HTTP 200, header=항목,항목명,평가 분야,기준,결과,위험도,점수,증적
+[07:26:24] PASS  피벗 보고서: 미등재 자산 섹션 + 롯데카드 297만 명  HTTP 200
+[07:26:24] PASS  피벗 보고서: 은행 제출용 증적 + 보존 1년 이상  증적 섹션 확인
+[07:26:24] PASS  피벗 보고서: 평가기준 형식 매핑 + 책임자·중요도·최종 확인일  매핑·대상 목록 확인
+[07:26:24] PASS  피벗 보고서: 과장 정정 문구 (ARTEX 대표 유형·KB 2,210명)  정정 문구 확인
+[07:26:24] PASS  피벗 보고서: 새 제목 (보조 시스템 인가 검증)  
+[07:26:24] PASS  피벗 대시보드: 새 포지셔닝 + 미등재 자산 + Atlas 보완  HTTP 200
+[07:26:24] PASS  피벗 대시보드: 대상 관리에 중요도·최종 확인일 + 확인 버튼  대상 관리 필드 확인
+[07:26:24] PASS  피벗 문서: SALES 1차 고객 외주·중소 금융·핀테크 + 가격 미검증  SALES.md 확인
+[07:26:24] PASS  피벗 문서: README 새 포지셔닝 + Atlas 보완 + 정정 문구  README.md 확인
+[07:26:24] PASS  피벗 대상: 테스트 대상 삭제  HTTP 200
+[07:26:24] PASS  Nuclei: 상태 조회 (내장 러너·템플릿 5종)  HTTP 200, {'runner': 'builtin', 'binary_installed': False, 'templates': 5, 'version': '0.1.0', 'rejected': []}
+[07:26:24] PASS  Nuclei: 미로그인 status 401  HTTP 401
+[07:26:24] PASS  Nuclei: 취약 모드 4건 탐지  vuln=4, rules=['NU-admin-exposed', 'NU-debug-path', 'NU-missing-sec-headers', 'NU-public-api']
+[07:26:25] PASS  PP-11: 스캔 결과 포함 (하드코딩 비밀정보)  pp11=True
+[07:26:25] PASS  PP-11: evidence에 비밀값 미포함  evidence=/static/app.js -> 패턴: api_key, password, private_key, secret, slack_token, token
+[07:26:25] PASS  Nuclei: 패치 모드 0건  mode_ok=True, vuln=0
+[07:26:25] PASS  발견: 워드리스트 52개 + 기존 16경로 포함  paths=52
+[07:26:25] PASS  대시보드: AI 에이전트 6단계 체인 문구  HTTP 200
+[07:26:26] PASS  P2 T-11: PP-05 디버그 경로 개별 취약  PP-05=True
+[07:26:26] PASS  P2 T-11: PP-08 보안 헤더 개별 취약  PP-08=True
+[07:26:26] PASS  P2 T-11: PP-10 관리자 경로 개별 취약  PP-10=True
+[07:26:26] PASS  P2 T-10 lifecycle: 재오픈 후 sla_due 재계산 (심각 2일)  sla_due=2026-12-14T07:26:17.589215+00:00, days=2.00
+[07:26:26] PASS  P2 T-10 lifecycle: 재오픈 후 resolved_at·mttr_hours 초기화  resolved_at=, mttr=None
+[07:26:26] PASS  P2 T-02 클라우드: 상관 정확히 8건 (취약 모드, 중복 제거 후)  count=8, events=12, gd=3
+[07:26:26] PASS  P2 T-02 클라우드: distinct(rule, source, reason) 8건  distinct=8, rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:26:30] PASS  P2 T-02 클라우드: 패치 모드 상관 0건  mock_patched=True, patched_vuln=0, count=0
+[07:26:33] PASS  P2 T-02 클라우드: 취약 모드 복원 (멀티 33건)  HTTP 200
+[07:26:33] PASS  P2 T-02 클라우드: 단일 스캔 상태 복원 (취약 11건)  HTTP 200
+[07:26:34] PASS  P2 T-01: operator 계정 생성  HTTP 200
+[07:26:35] PASS  P2 T-01: operator 로그인 + 초기 비밀번호 변경 필요  HTTP 200
+[07:26:36] PASS  P2 T-01: operator 초기 비밀번호 변경  HTTP 200
+[07:26:36] PASS  P2 T-01: operator 변경 비밀번호로 재로그인  HTTP 200
+[07:26:37] PASS  P2 T-01: operator 스캔 200 (operator 이상)  HTTP 200
+[07:26:37] PASS  P2 T-01: operator 계정 생성 403 (admin만)  HTTP 403
+[07:26:37] PASS  P2 T-01: operator 대상 등록 200 (operator 이상)  HTTP 200
+[07:26:38] PASS  P2 T-01: 관리자 세션 복원  HTTP 200
+[07:26:38] PASS  P2 T-01: 테스트 대상 삭제  HTTP 200
+[07:26:38] PASS  P2 T-05 세션: 만료 세션으로 /api/auth/me 401  HTTP 401
+[07:26:38] PASS  P2 T-05 세션: 만료 세션은 조회 시 DB에서 삭제됨  remaining=0
+[07:26:38] PASS  P2 T-06: GET /api/auth/me (admin)  HTTP 200, me={'username': 'admin', 'role': 'admin', 'must_change_password': False}
+[07:26:38] PASS  P2 T-06: GET /api/auth/users 목록 (admin·viewer·operator 포함)  HTTP 200, users=['admin', 'operator1', 'viewer1']
+[07:26:39] PASS  P2 T-06: 임시 사용자 생성 (PATCH/DELETE 대상)  HTTP 200
+[07:26:39] PASS  P2 T-06: PATCH /api/auth/users/{username} 200  HTTP 200
+[07:26:39] PASS  P2 T-06: PATCH 후 목록에서 역할 operator 확인  role=operator
+[07:26:39] PASS  P2 T-06: PATCH 없는 사용자 404  HTTP 404
+[07:26:39] PASS  P2 T-06: DELETE /api/auth/users/{username}  HTTP 200
+[07:26:39] PASS  P2 T-06: DELETE 없는 사용자 404  HTTP 404
+[07:26:39] PASS  P2 T-06: GET /api/audit 목록 (id·entry_hash 포함)  HTTP 200, entries=50
+[07:26:39] PASS  P2 T-06: GET /api/scans/{없는 id} 404  HTTP 404
+[07:26:39] PASS  P2 T-06: POST /api/schedules/{없는 id}/run 404  HTTP 404
+[07:26:39] PASS  P2 T-06: GET /api/state (assets·findings 포함)  HTTP 200, keys=['agent_plan', 'agent_run', 'assets', 'cloud', 'evidence_package', 'findings', 'history', 'multi_assets']
+[07:26:39] PASS  P2 T-06: POST /api/auth/logout  HTTP 200
+[07:26:39] PASS  P2 T-06: 로그아웃 후 /api/auth/me 401  HTTP 401
+[07:26:40] PASS  P2 T-06: 로그아웃 후 관리자 재로그인  HTTP 200
+[07:26:40] PASS  P2 T-12: 틀린 현재 비밀번호로 변경 401  HTTP 401
+[07:26:41] PASS  P2 T-12: 12자 미만 새 비밀번호 400 (정책 12자)  HTTP 400
+[07:26:41] PASS  P2 T-12: 존재하지 않는 사용자 로그인 401  HTTP 401
+[07:26:41] PASS  P2 T-07: 필드 누락 시 422 (사용자 생성)  HTTP 422
+[07:26:41] PASS  P2 T-07: 잘못된 JSON 시 422  HTTP 422
+[07:26:41] PASS  P2 T-07: 알 수 없는 export 형식은 JSON 기본값으로 반환 (400 아님)  HTTP 200, tool=SideDoor
+[07:26:41] PASS  P2 T-07: /api/scans?limit=0 → 400  HTTP 400
+[07:26:41] PASS  P2 T-07: /api/scans?limit=음수 → 400  HTTP 400
+[07:26:41] PASS  P2 T-07: /api/audit?limit=음수 → 400  HTTP 400
+[07:26:41] PASS  P2 T-07: /api/scans?limit=5 → 200, 최대 5건  HTTP 200, scans=5
+[07:26:41] PASS  P2 T-08 웹훅: 닫힌 포트 URL 설정  HTTP 200
+[07:26:42] PASS  P2 T-08 웹훅: 실패 URL 상태에서도 스캔 200  HTTP 200
+[07:26:42] PASS  P2 T-08 웹훅: 재시도 후 실패 기록 (success=0, attempts=2)  HTTP 200, delivery={'id': 2, 'event': 'critical_findings', 'url': 'http://127.0.0.1:8998/hook', 'status_code': 0, 'success': 0, 'attempts': 2, 'detail': 'ConnectError: [Errno 111] Connection refused', 'created_at': '2026-12-12T07:26:41.943558+00:00'}
+[07:26:42] PASS  P2 T-09 스케줄러: next_run_at Z 표기 UTC 정규화  입력=2026-12-12T09:26:42Z, 저장=2026-12-12T09:26:42+00:00
+[07:26:42] PASS  P2 T-09 스케줄러: next_run_at +09:00 표기 UTC 정규화  입력=2026-12-12T18:26:42+09:00, 저장=2026-12-12T09:26:42+00:00
+[07:26:42] PASS  P2 T-09 스케줄러: next_run_at naive 표기 UTC 정규화  입력=2026-12-12T09:26:42, 저장=2026-12-12T09:26:42+00:00
+[07:26:47] PASS  P2 T-09 스케줄러: 과거 Z 시각 예약 자동 실행  60초 내 scheduled 스캔 이력 확인
+[07:26:48] PASS  P2 T-09 스케줄러: 테스트 예약 정리 후 목록 비어 있음  HTTP 200
+[07:26:48] PASS  P2 T-04 동시성: 2스레드 x 25회 record_audit 후 체인 ok·total 50  {"ok": true, "checked": 50, "total": 50, "broken_id": null, "reason": null, "checkpoint": {"count": 50, "last_hash": "b6a7f65ce53b65a83408bfd68ff53790534a93ade002efc6ea2a52503384e6d7"}, "checkpoint_source": "file"}
+[07:26:48] PASS  P2 T-04 동시성: prev_hash 중복(분기) 없음  rows=50, distinct_prev=50
+[07:26:49] PASS  P2 T-04 동시성: 동시 스캔 2건 모두 200·취약 11건·이력 기록  results=[(200, 22, 11), (200, 23, 11)]
+[07:26:49] PASS  P2 T-13 마이그레이션: 구버전 DB 승격 후 user_version=2·신규 컬럼 추가  user_version=2
+[07:26:49] PASS  P2 T-13 마이그레이션: 감사 백필로 해시 체인 채워짐  hashes=2건
+[07:26:49] PASS  P2 T-13 마이그레이션: 승격 DB 체인 ok + 체크포인트 없음(구버전)  {"ok": true, "checked": 2, "total": 2, "broken_id": null, "reason": null, "checkpoint": null, "checkpoint_source": null}
+[07:26:49] PASS  타임랩스: 포인트 2개 이상 + started_at 오름차순  HTTP 200, points=23
+[07:26:49] PASS  타임랩스: 각 포인트에 scan_id·started_at·assets·vuln·patch_rate  sample={'scan_id': 1, 'started_at': '2026-12-12T07:25:44.736070+00:00', 'assets': 24, 'vuln': 11, 'patch_rate': 0.0}
+[07:26:49] PASS  증적 팩: 승인 없이 호출 거부 (400)  HTTP 400
+[07:26:49] PASS  증적 팩: manifest 필드 (package_id·created_at·audit·before·after·files·download_url)  HTTP 200, keys=['after', 'audit', 'before', 'created_at', 'download_url', 'files', 'package_id']
+[07:26:49] PASS  증적 팩: files 3개 + download_url  files=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif'], download_url=/api/evidence/package/download
+[07:26:49] PASS  증적 팩: 다운로드 zip (evidence.json·pdf·sarif 3개 포함)  HTTP 200, application/zip, names=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif']
+[07:26:49] PASS  시어터 비교: 승인 없이 호출 거부 (400)  HTTP 400
+[07:26:51] PASS  시어터 비교: vulnerable 쪽 6단계 + exfil success  HTTP 200, steps=6, exfil=success, ev=
+[07:26:51] PASS  시어터 비교: patched 쪽 exfil blocked + 단계 축소 (recon+exfil-check)  steps=2, ids=['recon', 'exfil-check'], exfil=blocked, ev=
+[07:26:51] PASS  시어터 비교: 비교 후 취약 모드 복원  HTTP 200
+[07:26:51] PASS  인시던트: 시나리오 3개 이상 (hyundai-card 포함)  HTTP 200, scenarios=4, ids=['fsi', 'hyundai-card', 'kdb', 'nhn-payco']
+[07:26:51] PASS  인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules  sample={'scenario_id': 'hyundai-card', 'incident_name': '현대카드 가맹점주 정보 유출', 'incident_date': '2026-12-08', 'summary': '가맹점별 적립률 조회 페이지(로그인 없이 이용 가능)를 통해 가맹점주 정보 약 80만 건 유출. 성명·휴대전화·자택 전화번호·주소·이메일·암호화된 계좌번호. 주민등록번호·카드 결제정보 유출 없음.', 'mapped_rules': ['PP-01', 'PP-09']}
+[07:26:51] PASS  인시던트 리플레이: 승인 없이 호출 거부 (400)  HTTP 400
+[07:26:51] PASS  인시던트 리플레이: 취약 모드 verdict=reproduced  HTTP 200, verdict=reproduced
+[07:26:51] PASS  인시던트 리플레이: steps에 rule·status 포함  steps=2, sample={'rule': 'PP-01', 'name': 'IDOR/BOLA: 타인 고객 조회', 'status': 'vulnerable', 'evidence': 'GET /recruiter/loans/75 as token-a -> HTTP 200 (고객 데이터 확인)'}
+[07:26:52] PASS  인시던트 리플레이: 패치 모드 verdict=blocked  HTTP 200, verdict=blocked
+[07:26:52] PASS  인가 맵: nodes·edges 비어 있지 않음  HTTP 200, nodes=12, edges=13
+[07:26:52] PASS  인가 맵: 엣지에 from·to·rule·status 포함  sample={'from': 'actor:admin', 'to': 'resource:admin-path', 'label': '관리자 권한 접근', 'rule': '', 'status': 'ok'}
+[07:26:52] PASS  패치 인증서: 승인 없이 호출 거부 (400)  HTTP 400
+[07:26:53] PASS  패치 인증서: 패치 모드 발급 (certificate_id·steps_blocked 6·audit.entry_hash)  HTTP 200, cert=CERT-20261212-D05B, steps_blocked=6, audit={'ok': False, 'entry_hash': '660c7aca0a698d6b9826c2eb9bc780c81ca67b1d65ab86c94f901c0dc09437d6', 'total': 101}
+[07:26:53] PASS  패치 인증서: 다운로드 PDF 200  HTTP 200, application/pdf, 24230 bytes
+[07:26:54] FAIL  패치 인증서: 취약 모드에서는 issued=false  HTTP 200, issued=True
+[07:26:54] ============================================================
+[07:26:54] RESULT: FAILURES PRESENT
+
+### test cycle 2026-12-12 07:28 UTC
+[07:27:20] PASS  mock /health  8001 기동
+[07:27:20] PASS  internal /health  8002 기동
+[07:27:20] PASS  ods /health  8003 기동
+[07:27:20] PASS  partner /health  8004 기동
+[07:27:22] PASS  app /health  8000 기동
+[07:27:22] PASS  인증: 로그인 없는 스캔 401 거부  HTTP 401
+[07:27:23] PASS  인증: 틀린 비밀번호 401 거부  HTTP 401
+[07:27:23] PASS  인증: 관리자 로그인 성공 + 초기 비밀번호 변경 필요  HTTP 200, role=admin
+[07:27:24] PASS  인증: 초기 비밀번호 변경 강제 후 변경 성공  HTTP 200
+[07:27:25] PASS  인증: 변경한 비밀번호로 재로그인 성공  HTTP 200
+[07:27:26] PASS  인증: 관리자 계정 생성 (viewer)  HTTP 200
+[07:27:26] PASS  인증: 조회자 로그인 + 비밀번호 변경 필요  HTTP 200
+[07:27:26] PASS  인증: 초기 비밀번호 미변경 조회자는 스캔 403  HTTP 403
+[07:27:28] PASS  인증: 조회자 스캔 403 거부 (읽기 전용)  HTTP 403
+[07:27:28] PASS  인증: 조회자 대상 목록 읽기 가능  HTTP 200
+[07:27:29] PASS  인증: 관리자 세션 복원  HTTP 200
+[07:27:29] PASS  발견: 자산 5개 이상  발견 24개: ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:27:29] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:27:30] PASS  점검: PP-01/02/03/09 취약 검출  취약 11건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10', 'PP-11']
+[07:27:30] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[07:27:30] PASS  점검: 총 취약 11건 (PP-01~PP-11 전종)  11건 / 룰 11종
+[07:27:30] PASS  영속 저장소: 스캔 이력 DB 저장·조회  scan_id=1, vuln=11
+[07:27:30] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[07:27:30] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[07:27:30] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[07:27:30] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[07:27:30] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[07:27:30] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[07:27:30] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[07:27:30] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[07:27:30] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[07:27:30] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[07:27:30] PASS  검증: 취약 건수 감소  11 -> 0
+[07:27:30] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[07:27:30] PASS  보고서: latest.md 생성  HTTP 200, 13392 bytes
+[07:27:30] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[07:27:30] PASS  보고서: PP-01 항목 포함  
+[07:27:30] PASS  보고서: PP-04/06/07 항목 포함  
+[07:27:30] PASS  대시보드: HTML 로드  HTTP 200
+[07:27:30] PASS  대시보드: 제품명 사이드도어 표시  
+[07:27:30] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[07:27:31] PASS  에이전트: 취약 모드 계획 6단계 생성  HTTP 200, backend=heuristic-fallback
+[07:27:31] PASS  에이전트: 각 단계에 ATT&CK 기법·사례 표기  ['T1595 / T1595.003', 'T1190 · T1078', 'T1190', 'T1190(SSRF) · T1552.005 유사', 'T1530 유사 · T1110 유사', 'T1074(존재 확인만)']
+[07:27:31] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[07:27:31] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True, True, True]
+[07:27:31] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=5
+[07:27:31] PASS  에이전트: 승인 후 6단계 전부 실행  executed=6, blocked=0
+[07:27:31] PASS  에이전트: recon 실제 자산 24개 확인  발견 자산 24개 확인
+[07:27:31] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[07:27:31] PASS  에이전트: SQLi 단계 증거 count=100  SQLi 검색 q="' OR '1'='1" -> count=100 (baseline=0) — 주입 가능 확인 (건수만 확인, 레코드 저장 없음)
+[07:27:31] PASS  에이전트: 대량 조회 단계 증거 count>20  bulk_count=100
+[07:27:31] PASS  에이전트: 실행 결과에 ATT&CK·사례 포함  
+[07:27:31] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[07:27:31] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[07:27:32] PASS  에이전트 신뢰 경계: 허용 밖 단계 refused  refused=1, executed=0
+[07:27:32] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[07:27:32] PASS  대시보드: attack-graph 컨테이너 + ATT&CK 컬럼  attack-graph / ATT&CK 확인
+[07:27:32] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[07:27:32] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[07:27:33] PASS  멀티: 전체 발견 72개 (시스템당 24개)  total=72, per={'recruiter': 24, 'ods': 24, 'partner': 24}
+[07:27:36] PASS  멀티: 전체 점검 취약 33건 (시스템당 11건)  total_vuln=33, per={'recruiter': 11, 'ods': 11, 'partner': 11}
+[07:27:36] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[07:27:37] PASS  멀티: 전체 검증 33건 -> 0건  33 -> 0
+[07:27:37] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=8
+[07:27:37] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:27:37] PASS  클라우드: 합성 로그 명시  synthetic=True
+[07:27:37] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[07:27:37] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[07:27:37] PASS  조치 가이드: 룰 11종 전종  HTTP 200, count=11
+[07:27:37] PASS  조치 가이드: PP-06 파라미터 바인딩  code=cursor.execute("SELECT * FROM customers 
+[07:27:38] PASS  이력: 점검 스냅샷 저장  snapshots=10, latest_vuln=11
+[07:27:38] PASS  이력: 추세 비교 (이전도 11건이면 지속 11건)  fixed=0, persisted=11
+[07:27:40] PASS  이력: 패치 모드 점검 0건  mode_ok=True, vuln=0
+[07:27:40] PASS  에이전트: 패치 모드 계획은 recon+exfil-check만  HTTP 200, steps=['recon', 'exfil-check']
+[07:27:40] PASS  이력: 추세 비교 (해결 11건)  fixed=11, 11 -> 0
+[07:27:42] PASS  이력: 취약 모드 복원 후 점검 11건  vuln=11
+[07:27:42] PASS  내보내기: JSON findings 11건  HTTP 200, findings=11, ruleset=PP-3.2
+[07:27:42] PASS  내보내기: CSV 헤더 + PP-01 행  HTTP 200, header=rule,title,severity,score,vulnerable,status,evidence
+[07:27:42] PASS  대시보드: 다크 모드 토글 + 분포 스트립 + 이력 섹션  HTTP 200
+[07:27:42] PASS  B 대상: 신규 대상 등록 (소유자·유형·설명)  HTTP 200
+[07:27:42] PASS  B 대상: 중복 이름 409  HTTP 409
+[07:27:42] PASS  B 대상: 외부 URL 등록 400  HTTP 400
+[07:27:42] PASS  B 대상: 미등록 URL 스캔 403 (허용목록)  HTTP 403
+[07:27:42] PASS  B 대상: PATCH 소유자·설명 수정  HTTP 200
+[07:27:42] PASS  B 대상: 비활성화  HTTP 200
+[07:27:42] PASS  B 대상: 비활성화 대상 스캔 403  HTTP 403
+[07:27:43] PASS  B 대상: 재활성화  HTTP 200
+[07:27:43] PASS  B 대상: 재활성화 후 스캔 가능  HTTP 200
+[07:27:43] PASS  B 대상: 삭제  HTTP 200
+[07:27:43] PASS  B 대상: 없는 대상 삭제 404  HTTP 404
+[07:27:44] PASS  B 대상: 조회자 등록 403  HTTP 403
+[07:27:45] PASS  B 대상: 관리자 세션 복원  HTTP 200
+[07:27:45] PASS  B 예약: 잘못된 주기 400  HTTP 400
+[07:27:45] PASS  B 예약: 없는 대상 404  HTTP 404
+[07:27:45] PASS  B 예약: 매시간 예약 생성  HTTP 200, id=1
+[07:27:55] PASS  B 예약: 스케줄러 자동 실행 → 이력에 scheduled 스캔  60초 내 자동 실행 확인
+[07:27:57] PASS  B 예약: 수동 실행  HTTP 200, {'schedule_id': 1, 'status': 'done', 'scan_id': 8}
+[07:27:57] PASS  B 예약: 주기 매일로 수정  HTTP 200
+[07:27:57] PASS  B 예약: 삭제  HTTP 200
+[07:27:57] PASS  B 예약: 삭제 후 목록 비어 있음  HTTP 200
+[07:27:57] PASS  B 웹훅: 외부 URL 설정 400  HTTP 400
+[07:27:57] PASS  B 웹훅: URL 설정  HTTP 200
+[07:27:58] PASS  B 웹훅: 스캔 실행 (취약 11건·심각 3건)  HTTP 200
+[07:27:58] PASS  B 웹훅: 심각 finding POST 수신 (critical 3건)  hits=1
+[07:27:58] PASS  B 웹훅: 발송 기록 저장 (성공)  HTTP 200, deliveries=1
+[07:27:58] PASS  B 이메일: 설정 항목만 저장 (발송 미구현)  HTTP 200
+[07:27:58] PASS  B 웹훅: URL 초기화  HTTP 200
+[07:27:59] PASS  B 내보내기: PDF 생성 (한글 폰트 내장)  HTTP 200, 49909 bytes, application/pdf
+[07:27:59] PASS  B 내보내기: Markdown 보고서  HTTP 200
+[07:27:59] PASS  B 내보내기: JSON에 lifecycle 요약 포함  HTTP 200, lifecycle_total=33
+[07:27:59] PASS  B 감사: 해시 체인 검증 통과  HTTP 200, checked=39
+[07:27:59] PASS  P2 T-03 감사: 꼬리 삭제 후 verify 실패 (체크포인트 대조)  HTTP 200, total=38 (삭제 전 39), reason=감사 행 수 감소: 체크포인트 39건 → 현재 38건 (꼬리 삭제 의심)
+[07:27:59] PASS  B 감사: 위변조 시 검증 실패 (broken_id 식별)  HTTP 200, broken_id=1
+[07:27:59] PASS  B lifecycle: recruiter 신규 케이스 11건 (PP-01 포함)  HTTP 200, cases=11
+[07:27:59] PASS  B lifecycle: SLA 기한 설정 (심각 2일)  sla_due=2026-12-14T07:27:40.969388+00:00
+[07:27:59] PASS  B lifecycle: 담당자 지정  HTTP 200
+[07:27:59] PASS  B lifecycle: 잘못된 전이 400 (담당자 지정 → 재스캔 검증)  HTTP 400
+[07:27:59] PASS  B lifecycle: 조치 중  HTTP 200
+[07:27:59] PASS  B lifecycle: 해결  HTTP 200
+[07:28:01] PASS  B lifecycle: 패치 모드 재스캔 0건  vuln=0
+[07:28:01] PASS  B lifecycle: 재스캔 검증으로 이동 (해결→검증)  HTTP 200, verified=11건
+[07:28:01] PASS  B lifecycle: 종료 + MTTR 기록  HTTP 200, mttr=0.008851865833333333
+[07:28:01] PASS  B lifecycle: MTTR 지표  HTTP 200, total=33, mttr_avg=0.01
+[07:28:03] PASS  B lifecycle: 취약 모드 복원 시 종료 케이스 재오픈  HTTP 200, reopened=11건 신규
+[07:28:03] PASS  B 커스텀 룰: 샘플 CU-01 목록  HTTP 200, count=1
+[07:28:03] PASS  B 커스텀 룰: CU-01 탐지 (취약 모드 /debug 200)  HTTP 200, cu01={'rule': 'CU-01', 'title': '디버그 경로 노출 (커스텀 룰)', 'severity': '보통', 'vulnerable': True, 'status': '취약', 'evidence': 'GET /debug -> HTTP 200 · status=200 (기대 200)', 'detail': '운영 환경에 /debug 같은 디버그 경로가 남아 있으면 정보 노출 위험이 있다. PP-05와 같은 판정이지만 YAML로 정의한 커스텀 룰이다.', 'score': 18, 'band': '보통', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 1.0 x 30 = 18'}
+[07:28:03] PASS  B 커스텀 룰: CU-02 추가  HTTP 200
+[07:28:03] PASS  B 커스텀 룰: CU-02 탐지 (본문 rrn 포함)  HTTP 200, cu02={'rule': 'CU-02', 'title': '민감 필드 노출 (커스텀)', 'severity': '높음', 'vulnerable': True, 'status': '취약', 'evidence': "GET /api/public/loans/1 -> HTTP 200 · 본문 포함 'rrn': True", 'detail': '응답에 rrn이 있으면 취약', 'score': 36, 'band': '높음', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 2.0 x 30 = 36'}
+[07:28:03] PASS  B 커스텀 룰: 깨진 YAML 400  HTTP 400
+[07:28:03] PASS  B 커스텀 룰: GET 외 메소드 400  HTTP 400
+[07:28:03] PASS  B 커스텀 룰: 미등록 대상 실행 403  HTTP 403
+[07:28:03] PASS  B 커스텀 룰: CU-02 삭제  HTTP 200
+[07:28:03] PASS  B 커스텀 룰: 없는 룰 삭제 404  HTTP 404
+[07:28:05] PASS  B 커스텀 룰: 기본 스캔은 PP 11종 유지  HTTP 200, vuln=11
+[07:28:05] PASS  대시보드: 룰셋 PP-3.2 표기  HTTP 200
+[07:28:05] PASS  C 운영 콘솔: 9개 뷰 존재  뷰 id 누락
+[07:28:05] PASS  C 운영 콘솔: 온보딩 3단계 + 승인 센터 + lifecycle 보드  온보딩/승인/lifecycle 문구 누락
+[07:28:05] PASS  C 운영 콘솔: 역할별 뷰(data-need) + 상태 스트립 + 4밴드  역할/스트립/밴드 마커 누락
+[07:28:05] PASS  C 운영 콘솔: 외부 CDN 없음, 기존 element id 유지  CDN 참조 또는 기존 id 누락
+[07:28:05] PASS  피벗 대상: 중요도 분류 저장 (상)  HTTP 200
+[07:28:05] PASS  피벗 대상: 잘못된 중요도 400  HTTP 400
+[07:28:05] PASS  피벗 대상: PATCH 중요도·책임자 수정  HTTP 200
+[07:28:05] PASS  피벗 대상: 목록 최신화 확인 시 최종 확인일 기록  HTTP 200, last_verified_at=2026-12-12T07:28:05.500268+00:00
+[07:28:05] PASS  피벗 대상: 없는 대상 확인 404  HTTP 404
+[07:28:05] PASS  피벗 미등재: 단일 발견 미등재 3건 (staff/admin/api)  HTTP 200, unregistered=['admin.mock.local', 'api.mock.local', 'staff.mock.local']
+[07:28:05] PASS  피벗 미등재: 안내 문구에 롯데카드 297만 명  미등재 자산은 등록된 대상 목록에 없는 발견 자산이다. 롯데카드 사고는 
+[07:28:05] PASS  피벗 미등재: 전용 엔드포인트 조회  HTTP 200
+[07:28:06] PASS  피벗 미등재: 멀티 발견 전체 미등재 9건  total=9, per={'recruiter': 3, 'ods': 3, 'partner': 3}
+[07:28:10] PASS  피벗 평가기준: JSON 항목·기준·결과·증적 형식  HTTP 200, items=33
+[07:28:10] PASS  피벗 평가기준: 869개 항목 전체 매핑 아님 명시  금융보안원 취약점 평가기준(15개 분야 869개 항목) 형식에 맞춘 참고 매핑이다. 사이드도어 룰 11종만을
+[07:28:10] PASS  피벗 평가기준: CSV 헤더 + PP-01 행  HTTP 200, header=항목,항목명,평가 분야,기준,결과,위험도,점수,증적
+[07:28:10] PASS  피벗 보고서: 미등재 자산 섹션 + 롯데카드 297만 명  HTTP 200
+[07:28:10] PASS  피벗 보고서: 은행 제출용 증적 + 보존 1년 이상  증적 섹션 확인
+[07:28:10] PASS  피벗 보고서: 평가기준 형식 매핑 + 책임자·중요도·최종 확인일  매핑·대상 목록 확인
+[07:28:10] PASS  피벗 보고서: 과장 정정 문구 (ARTEX 대표 유형·KB 2,210명)  정정 문구 확인
+[07:28:10] PASS  피벗 보고서: 새 제목 (보조 시스템 인가 검증)  
+[07:28:10] PASS  피벗 대시보드: 새 포지셔닝 + 미등재 자산 + Atlas 보완  HTTP 200
+[07:28:10] PASS  피벗 대시보드: 대상 관리에 중요도·최종 확인일 + 확인 버튼  대상 관리 필드 확인
+[07:28:10] PASS  피벗 문서: SALES 1차 고객 외주·중소 금융·핀테크 + 가격 미검증  SALES.md 확인
+[07:28:10] PASS  피벗 문서: README 새 포지셔닝 + Atlas 보완 + 정정 문구  README.md 확인
+[07:28:10] PASS  피벗 대상: 테스트 대상 삭제  HTTP 200
+[07:28:10] PASS  Nuclei: 상태 조회 (내장 러너·템플릿 5종)  HTTP 200, {'runner': 'builtin', 'binary_installed': False, 'templates': 5, 'version': '0.1.0', 'rejected': []}
+[07:28:10] PASS  Nuclei: 미로그인 status 401  HTTP 401
+[07:28:10] PASS  Nuclei: 취약 모드 4건 탐지  vuln=4, rules=['NU-admin-exposed', 'NU-debug-path', 'NU-missing-sec-headers', 'NU-public-api']
+[07:28:12] PASS  PP-11: 스캔 결과 포함 (하드코딩 비밀정보)  pp11=True
+[07:28:12] PASS  PP-11: evidence에 비밀값 미포함  evidence=/static/app.js -> 패턴: api_key, password, private_key, secret, slack_token, token
+[07:28:12] PASS  Nuclei: 패치 모드 0건  mode_ok=True, vuln=0
+[07:28:12] PASS  발견: 워드리스트 52개 + 기존 16경로 포함  paths=52
+[07:28:12] PASS  대시보드: AI 에이전트 6단계 체인 문구  HTTP 200
+[07:28:13] PASS  P2 T-11: PP-05 디버그 경로 개별 취약  PP-05=True
+[07:28:13] PASS  P2 T-11: PP-08 보안 헤더 개별 취약  PP-08=True
+[07:28:13] PASS  P2 T-11: PP-10 관리자 경로 개별 취약  PP-10=True
+[07:28:13] PASS  P2 T-10 lifecycle: 재오픈 후 sla_due 재계산 (심각 2일)  sla_due=2026-12-14T07:28:02.281466+00:00, days=2.00
+[07:28:13] PASS  P2 T-10 lifecycle: 재오픈 후 resolved_at·mttr_hours 초기화  resolved_at=, mttr=None
+[07:28:13] PASS  P2 T-02 클라우드: 상관 정확히 8건 (취약 모드, 중복 제거 후)  count=8, events=12, gd=3
+[07:28:13] PASS  P2 T-02 클라우드: distinct(rule, source, reason) 8건  distinct=8, rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:28:16] PASS  P2 T-02 클라우드: 패치 모드 상관 0건  mock_patched=True, patched_vuln=0, count=0
+[07:28:19] PASS  P2 T-02 클라우드: 취약 모드 복원 (멀티 33건)  HTTP 200
+[07:28:20] PASS  P2 T-02 클라우드: 단일 스캔 상태 복원 (취약 11건)  HTTP 200
+[07:28:20] PASS  P2 T-01: operator 계정 생성  HTTP 200
+[07:28:21] PASS  P2 T-01: operator 로그인 + 초기 비밀번호 변경 필요  HTTP 200
+[07:28:22] PASS  P2 T-01: operator 초기 비밀번호 변경  HTTP 200
+[07:28:23] PASS  P2 T-01: operator 변경 비밀번호로 재로그인  HTTP 200
+[07:28:24] PASS  P2 T-01: operator 스캔 200 (operator 이상)  HTTP 200
+[07:28:24] PASS  P2 T-01: operator 계정 생성 403 (admin만)  HTTP 403
+[07:28:25] PASS  P2 T-01: operator 대상 등록 200 (operator 이상)  HTTP 200
+[07:28:26] PASS  P2 T-01: 관리자 세션 복원  HTTP 200
+[07:28:26] PASS  P2 T-01: 테스트 대상 삭제  HTTP 200
+[07:28:26] PASS  P2 T-05 세션: 만료 세션으로 /api/auth/me 401  HTTP 401
+[07:28:26] PASS  P2 T-05 세션: 만료 세션은 조회 시 DB에서 삭제됨  remaining=0
+[07:28:26] PASS  P2 T-06: GET /api/auth/me (admin)  HTTP 200, me={'username': 'admin', 'role': 'admin', 'must_change_password': False}
+[07:28:26] PASS  P2 T-06: GET /api/auth/users 목록 (admin·viewer·operator 포함)  HTTP 200, users=['admin', 'operator1', 'viewer1']
+[07:28:27] PASS  P2 T-06: 임시 사용자 생성 (PATCH/DELETE 대상)  HTTP 200
+[07:28:27] PASS  P2 T-06: PATCH /api/auth/users/{username} 200  HTTP 200
+[07:28:27] PASS  P2 T-06: PATCH 후 목록에서 역할 operator 확인  role=operator
+[07:28:27] PASS  P2 T-06: PATCH 없는 사용자 404  HTTP 404
+[07:28:27] PASS  P2 T-06: DELETE /api/auth/users/{username}  HTTP 200
+[07:28:27] PASS  P2 T-06: DELETE 없는 사용자 404  HTTP 404
+[07:28:27] PASS  P2 T-06: GET /api/audit 목록 (id·entry_hash 포함)  HTTP 200, entries=50
+[07:28:27] PASS  P2 T-06: GET /api/scans/{없는 id} 404  HTTP 404
+[07:28:27] PASS  P2 T-06: POST /api/schedules/{없는 id}/run 404  HTTP 404
+[07:28:27] PASS  P2 T-06: GET /api/state (assets·findings 포함)  HTTP 200, keys=['agent_plan', 'agent_run', 'assets', 'cloud', 'evidence_package', 'findings', 'history', 'multi_assets']
+[07:28:28] PASS  P2 T-06: POST /api/auth/logout  HTTP 200
+[07:28:28] PASS  P2 T-06: 로그아웃 후 /api/auth/me 401  HTTP 401
+[07:28:29] PASS  P2 T-06: 로그아웃 후 관리자 재로그인  HTTP 200
+[07:28:29] PASS  P2 T-12: 틀린 현재 비밀번호로 변경 401  HTTP 401
+[07:28:30] PASS  P2 T-12: 12자 미만 새 비밀번호 400 (정책 12자)  HTTP 400
+[07:28:30] PASS  P2 T-12: 존재하지 않는 사용자 로그인 401  HTTP 401
+[07:28:30] PASS  P2 T-07: 필드 누락 시 422 (사용자 생성)  HTTP 422
+[07:28:30] PASS  P2 T-07: 잘못된 JSON 시 422  HTTP 422
+[07:28:30] PASS  P2 T-07: 알 수 없는 export 형식은 JSON 기본값으로 반환 (400 아님)  HTTP 200, tool=SideDoor
+[07:28:30] PASS  P2 T-07: /api/scans?limit=0 → 400  HTTP 400
+[07:28:30] PASS  P2 T-07: /api/scans?limit=음수 → 400  HTTP 400
+[07:28:30] PASS  P2 T-07: /api/audit?limit=음수 → 400  HTTP 400
+[07:28:30] PASS  P2 T-07: /api/scans?limit=5 → 200, 최대 5건  HTTP 200, scans=5
+[07:28:30] PASS  P2 T-08 웹훅: 닫힌 포트 URL 설정  HTTP 200
+[07:28:32] PASS  P2 T-08 웹훅: 실패 URL 상태에서도 스캔 200  HTTP 200
+[07:28:32] PASS  P2 T-08 웹훅: 재시도 후 실패 기록 (success=0, attempts=2)  HTTP 200, delivery={'id': 2, 'event': 'critical_findings', 'url': 'http://127.0.0.1:8998/hook', 'status_code': 0, 'success': 0, 'attempts': 2, 'detail': 'ConnectError: [Errno 111] Connection refused', 'created_at': '2026-12-12T07:28:31.887509+00:00'}
+[07:28:32] PASS  P2 T-09 스케줄러: next_run_at Z 표기 UTC 정규화  입력=2026-12-12T09:28:32Z, 저장=2026-12-12T09:28:32+00:00
+[07:28:32] PASS  P2 T-09 스케줄러: next_run_at +09:00 표기 UTC 정규화  입력=2026-12-12T18:28:32+09:00, 저장=2026-12-12T09:28:32+00:00
+[07:28:32] PASS  P2 T-09 스케줄러: next_run_at naive 표기 UTC 정규화  입력=2026-12-12T09:28:32, 저장=2026-12-12T09:28:32+00:00
+[07:28:38] PASS  P2 T-09 스케줄러: 과거 Z 시각 예약 자동 실행  60초 내 scheduled 스캔 이력 확인
+[07:28:38] PASS  P2 T-09 스케줄러: 테스트 예약 정리 후 목록 비어 있음  HTTP 200
+[07:28:38] PASS  P2 T-04 동시성: 2스레드 x 25회 record_audit 후 체인 ok·total 50  {"ok": true, "checked": 50, "total": 50, "broken_id": null, "reason": null, "checkpoint": {"count": 50, "last_hash": "4afc0fb71e20a8547709527c48e91faf8ae4cac5855435447529bad872fca15b"}, "checkpoint_source": "file"}
+[07:28:38] PASS  P2 T-04 동시성: prev_hash 중복(분기) 없음  rows=50, distinct_prev=50
+[07:28:42] PASS  P2 T-04 동시성: 동시 스캔 2건 모두 200·취약 11건·이력 기록  results=[(200, 22, 11), (200, 23, 11)]
+[07:28:42] PASS  P2 T-13 마이그레이션: 구버전 DB 승격 후 user_version=2·신규 컬럼 추가  user_version=2
+[07:28:42] PASS  P2 T-13 마이그레이션: 감사 백필로 해시 체인 채워짐  hashes=2건
+[07:28:42] PASS  P2 T-13 마이그레이션: 승격 DB 체인 ok + 체크포인트 없음(구버전)  {"ok": true, "checked": 2, "total": 2, "broken_id": null, "reason": null, "checkpoint": null, "checkpoint_source": null}
+[07:28:42] PASS  타임랩스: 포인트 2개 이상 + started_at 오름차순  HTTP 200, points=23
+[07:28:42] PASS  타임랩스: 각 포인트에 scan_id·started_at·assets·vuln·patch_rate  sample={'scan_id': 1, 'started_at': '2026-12-12T07:27:29.781601+00:00', 'assets': 24, 'vuln': 11, 'patch_rate': 0.0}
+[07:28:42] PASS  증적 팩: 승인 없이 호출 거부 (400)  HTTP 400
+[07:28:42] PASS  증적 팩: manifest 필드 (package_id·created_at·audit·before·after·files·download_url)  HTTP 200, keys=['after', 'audit', 'before', 'created_at', 'download_url', 'files', 'package_id']
+[07:28:42] PASS  증적 팩: files 3개 + download_url  files=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif'], download_url=/api/evidence/package/download
+[07:28:42] PASS  증적 팩: 다운로드 zip (evidence.json·pdf·sarif 3개 포함)  HTTP 200, application/zip, names=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif']
+[07:28:42] PASS  시어터 비교: 승인 없이 호출 거부 (400)  HTTP 400
+[07:28:44] PASS  시어터 비교: vulnerable 쪽 6단계 + exfil success  HTTP 200, steps=6, exfil=success, ev=
+[07:28:44] PASS  시어터 비교: patched 쪽 exfil blocked + 단계 축소 (recon+exfil-check)  steps=2, ids=['recon', 'exfil-check'], exfil=blocked, ev=
+[07:28:44] PASS  시어터 비교: 비교 후 취약 모드 복원  HTTP 200
+[07:28:44] PASS  인시던트: 시나리오 3개 이상 (hyundai-card 포함)  HTTP 200, scenarios=4, ids=['fsi', 'hyundai-card', 'kdb', 'nhn-payco']
+[07:28:44] PASS  인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules  sample={'scenario_id': 'hyundai-card', 'incident_name': '현대카드 가맹점주 정보 유출', 'incident_date': '2026-12-08', 'summary': '가맹점별 적립률 조회 페이지(로그인 없이 이용 가능)를 통해 가맹점주 정보 약 80만 건 유출. 성명·휴대전화·자택 전화번호·주소·이메일·암호화된 계좌번호. 주민등록번호·카드 결제정보 유출 없음.', 'mapped_rules': ['PP-01', 'PP-09']}
+[07:28:44] PASS  인시던트 리플레이: 승인 없이 호출 거부 (400)  HTTP 400
+[07:28:44] PASS  인시던트 리플레이: 취약 모드 verdict=reproduced  HTTP 200, verdict=reproduced
+[07:28:44] PASS  인시던트 리플레이: steps에 rule·status 포함  steps=2, sample={'rule': 'PP-01', 'name': 'IDOR/BOLA: 타인 고객 조회', 'status': 'vulnerable', 'evidence': 'GET /recruiter/loans/75 as token-a -> HTTP 200 (고객 데이터 확인)'}
+[07:28:44] PASS  인시던트 리플레이: 패치 모드 verdict=blocked  HTTP 200, verdict=blocked
+[07:28:44] PASS  인가 맵: nodes·edges 비어 있지 않음  HTTP 200, nodes=12, edges=13
+[07:28:44] PASS  인가 맵: 엣지에 from·to·rule·status 포함  sample={'from': 'actor:admin', 'to': 'resource:admin-path', 'label': '관리자 권한 접근', 'rule': '', 'status': 'ok'}
+[07:28:44] PASS  패치 인증서: 승인 없이 호출 거부 (400)  HTTP 400
+[07:28:45] PASS  패치 인증서: 패치 모드 발급 (certificate_id·steps_blocked 6·audit.entry_hash)  HTTP 200, cert=CERT-20261212-15DB, steps_blocked=6, audit={'ok': False, 'entry_hash': '88df6cea17960e421b4360fe8ecd9ca6cf38233e535ab04656f3f2e2002dde44', 'total': 101}
+[07:28:45] PASS  패치 인증서: 다운로드 PDF 200  HTTP 200, application/pdf, 24229 bytes
+[07:28:46] PASS  패치 인증서: 취약 모드에서도 발급 + 발급 후 취약 모드 복원  HTTP 200, issued=True, steps_blocked=6, mode_patched=False
+[07:28:46] ============================================================
+[07:28:46] RESULT: ALL PASS
+
+### test cycle 2026-12-12 07:47 UTC
+[07:45:51] PASS  mock /health  8001 기동
+[07:45:51] PASS  internal /health  8002 기동
+[07:45:51] PASS  ods /health  8003 기동
+[07:45:51] PASS  partner /health  8004 기동
+[07:45:53] PASS  app /health  8000 기동
+[07:45:53] PASS  인증: 로그인 없는 스캔 401 거부  HTTP 401
+[07:45:54] PASS  인증: 틀린 비밀번호 401 거부  HTTP 401
+[07:45:54] PASS  인증: 관리자 로그인 성공 + 초기 비밀번호 변경 필요  HTTP 200, role=admin
+[07:45:56] PASS  인증: 초기 비밀번호 변경 강제 후 변경 성공  HTTP 200
+[07:45:56] PASS  인증: 변경한 비밀번호로 재로그인 성공  HTTP 200
+[07:45:57] PASS  인증: 관리자 계정 생성 (viewer)  HTTP 200
+[07:45:58] PASS  인증: 조회자 로그인 + 비밀번호 변경 필요  HTTP 200
+[07:45:58] PASS  인증: 초기 비밀번호 미변경 조회자는 스캔 403  HTTP 403
+[07:45:59] PASS  인증: 조회자 스캔 403 거부 (읽기 전용)  HTTP 403
+[07:45:59] PASS  인증: 조회자 대상 목록 읽기 가능  HTTP 200
+[07:46:00] PASS  인증: 관리자 세션 복원  HTTP 200
+[07:46:01] PASS  발견: 자산 5개 이상  발견 24개: ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:46:01] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:46:02] PASS  점검: PP-01/02/03/09 취약 검출  취약 11건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10', 'PP-11']
+[07:46:02] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[07:46:02] PASS  점검: 총 취약 11건 (PP-01~PP-11 전종)  11건 / 룰 11종
+[07:46:02] PASS  영속 저장소: 스캔 이력 DB 저장·조회  scan_id=1, vuln=11
+[07:46:02] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[07:46:02] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[07:46:02] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[07:46:02] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[07:46:02] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[07:46:02] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[07:46:02] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[07:46:02] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[07:46:02] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[07:46:02] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[07:46:02] PASS  검증: 취약 건수 감소  11 -> 0
+[07:46:02] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[07:46:02] PASS  보고서: latest.md 생성  HTTP 200, 13392 bytes
+[07:46:02] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[07:46:02] PASS  보고서: PP-01 항목 포함  
+[07:46:02] PASS  보고서: PP-04/06/07 항목 포함  
+[07:46:02] PASS  대시보드: HTML 로드  HTTP 200
+[07:46:02] PASS  대시보드: 제품명 사이드도어 표시  
+[07:46:02] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[07:46:03] PASS  에이전트: 취약 모드 계획 6단계 생성  HTTP 200, backend=heuristic-fallback
+[07:46:03] PASS  에이전트: 각 단계에 ATT&CK 기법·사례 표기  ['T1595 / T1595.003', 'T1190 · T1078', 'T1190', 'T1190(SSRF) · T1552.005 유사', 'T1530 유사 · T1110 유사', 'T1074(존재 확인만)']
+[07:46:03] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[07:46:03] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True, True, True]
+[07:46:03] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=5
+[07:46:04] PASS  에이전트: 승인 후 6단계 전부 실행  executed=6, blocked=0
+[07:46:04] PASS  에이전트: recon 실제 자산 24개 확인  발견 자산 24개 확인
+[07:46:04] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[07:46:04] PASS  에이전트: SQLi 단계 증거 count=100  SQLi 검색 q="' OR '1'='1" -> count=100 (baseline=0) — 주입 가능 확인 (건수만 확인, 레코드 저장 없음)
+[07:46:04] PASS  에이전트: 대량 조회 단계 증거 count>20  bulk_count=100
+[07:46:04] PASS  에이전트: 실행 결과에 ATT&CK·사례 포함  
+[07:46:04] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[07:46:04] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[07:46:04] PASS  에이전트 신뢰 경계: 허용 밖 단계 refused  refused=1, executed=0
+[07:46:04] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[07:46:04] PASS  대시보드: attack-graph 컨테이너 + ATT&CK 컬럼  attack-graph / ATT&CK 확인
+[07:46:04] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[07:46:04] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[07:46:05] PASS  멀티: 전체 발견 72개 (시스템당 24개)  total=72, per={'recruiter': 24, 'ods': 24, 'partner': 24}
+[07:46:09] PASS  멀티: 전체 점검 취약 33건 (시스템당 11건)  total_vuln=33, per={'recruiter': 11, 'ods': 11, 'partner': 11}
+[07:46:09] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[07:46:10] PASS  멀티: 전체 검증 33건 -> 0건  33 -> 0
+[07:46:10] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=8
+[07:46:10] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:46:10] PASS  클라우드: 합성 로그 명시  synthetic=True
+[07:46:10] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[07:46:10] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[07:46:10] PASS  조치 가이드: 룰 11종 전종  HTTP 200, count=11
+[07:46:10] PASS  조치 가이드: PP-06 파라미터 바인딩  code=cursor.execute("SELECT * FROM customers 
+[07:46:11] PASS  이력: 점검 스냅샷 저장  snapshots=10, latest_vuln=11
+[07:46:11] PASS  이력: 추세 비교 (이전도 11건이면 지속 11건)  fixed=0, persisted=11
+[07:46:12] PASS  이력: 패치 모드 점검 0건  mode_ok=True, vuln=0
+[07:46:13] PASS  에이전트: 패치 모드 계획은 recon+exfil-check만  HTTP 200, steps=['recon', 'exfil-check']
+[07:46:13] PASS  이력: 추세 비교 (해결 11건)  fixed=11, 11 -> 0
+[07:46:14] PASS  이력: 취약 모드 복원 후 점검 11건  vuln=11
+[07:46:14] PASS  내보내기: JSON findings 11건  HTTP 200, findings=11, ruleset=PP-3.2
+[07:46:14] PASS  내보내기: CSV 헤더 + PP-01 행  HTTP 200, header=rule,title,severity,score,vulnerable,status,evidence
+[07:46:14] PASS  대시보드: 다크 모드 토글 + 분포 스트립 + 이력 섹션  HTTP 200
+[07:46:14] PASS  B 대상: 신규 대상 등록 (소유자·유형·설명)  HTTP 200
+[07:46:14] PASS  B 대상: 중복 이름 409  HTTP 409
+[07:46:14] PASS  B 대상: 외부 URL 등록 400  HTTP 400
+[07:46:14] PASS  B 대상: 미등록 URL 스캔 403 (허용목록)  HTTP 403
+[07:46:15] PASS  B 대상: PATCH 소유자·설명 수정  HTTP 200
+[07:46:15] PASS  B 대상: 비활성화  HTTP 200
+[07:46:15] PASS  B 대상: 비활성화 대상 스캔 403  HTTP 403
+[07:46:15] PASS  B 대상: 재활성화  HTTP 200
+[07:46:17] PASS  B 대상: 재활성화 후 스캔 가능  HTTP 200
+[07:46:17] PASS  B 대상: 삭제  HTTP 200
+[07:46:17] PASS  B 대상: 없는 대상 삭제 404  HTTP 404
+[07:46:18] PASS  B 대상: 조회자 등록 403  HTTP 403
+[07:46:18] PASS  B 대상: 관리자 세션 복원  HTTP 200
+[07:46:18] PASS  B 예약: 잘못된 주기 400  HTTP 400
+[07:46:18] PASS  B 예약: 없는 대상 404  HTTP 404
+[07:46:18] PASS  B 예약: 매시간 예약 생성  HTTP 200, id=1
+[07:46:28] PASS  B 예약: 스케줄러 자동 실행 → 이력에 scheduled 스캔  60초 내 자동 실행 확인
+[07:46:29] PASS  B 예약: 수동 실행  HTTP 200, {'schedule_id': 1, 'status': 'done', 'scan_id': 8}
+[07:46:30] PASS  B 예약: 주기 매일로 수정  HTTP 200
+[07:46:30] PASS  B 예약: 삭제  HTTP 200
+[07:46:30] PASS  B 예약: 삭제 후 목록 비어 있음  HTTP 200
+[07:46:30] PASS  B 웹훅: 외부 URL 설정 400  HTTP 400
+[07:46:30] PASS  B 웹훅: URL 설정  HTTP 200
+[07:46:31] PASS  B 웹훅: 스캔 실행 (취약 11건·심각 3건)  HTTP 200
+[07:46:31] PASS  B 웹훅: 심각 finding POST 수신 (critical 3건)  hits=1
+[07:46:31] PASS  B 웹훅: 발송 기록 저장 (성공)  HTTP 200, deliveries=1
+[07:46:31] PASS  B 이메일: 설정 항목만 저장 (발송 미구현)  HTTP 200
+[07:46:31] PASS  B 웹훅: URL 초기화  HTTP 200
+[07:46:32] PASS  B 내보내기: PDF 생성 (한글 폰트 내장)  HTTP 200, 49903 bytes, application/pdf
+[07:46:32] PASS  B 내보내기: Markdown 보고서  HTTP 200
+[07:46:32] PASS  B 내보내기: JSON에 lifecycle 요약 포함  HTTP 200, lifecycle_total=33
+[07:46:32] PASS  B 감사: 해시 체인 검증 통과  HTTP 200, checked=39
+[07:46:32] PASS  P2 T-03 감사: 꼬리 삭제 후 verify 실패 (체크포인트 대조)  HTTP 200, total=38 (삭제 전 39), reason=감사 행 수 감소: 체크포인트 39건 → 현재 38건 (꼬리 삭제 의심)
+[07:46:32] PASS  B 감사: 위변조 시 검증 실패 (broken_id 식별)  HTTP 200, broken_id=1
+[07:46:32] PASS  B lifecycle: recruiter 신규 케이스 11건 (PP-01 포함)  HTTP 200, cases=11
+[07:46:32] PASS  B lifecycle: SLA 기한 설정 (심각 2일)  sla_due=2026-12-14T07:46:13.598038+00:00
+[07:46:32] PASS  B lifecycle: 담당자 지정  HTTP 200
+[07:46:32] PASS  B lifecycle: 잘못된 전이 400 (담당자 지정 → 재스캔 검증)  HTTP 400
+[07:46:32] PASS  B lifecycle: 조치 중  HTTP 200
+[07:46:33] PASS  B lifecycle: 해결  HTTP 200
+[07:46:33] PASS  B lifecycle: 패치 모드 재스캔 0건  vuln=0
+[07:46:33] PASS  B lifecycle: 재스캔 검증으로 이동 (해결→검증)  HTTP 200, verified=11건
+[07:46:33] PASS  B lifecycle: 종료 + MTTR 기록  HTTP 200, mttr=0.009048636944444445
+[07:46:33] PASS  B lifecycle: MTTR 지표  HTTP 200, total=33, mttr_avg=0.01
+[07:46:34] PASS  B lifecycle: 취약 모드 복원 시 종료 케이스 재오픈  HTTP 200, reopened=11건 신규
+[07:46:34] PASS  B 커스텀 룰: 샘플 CU-01 목록  HTTP 200, count=1
+[07:46:34] PASS  B 커스텀 룰: CU-01 탐지 (취약 모드 /debug 200)  HTTP 200, cu01={'rule': 'CU-01', 'title': '디버그 경로 노출 (커스텀 룰)', 'severity': '보통', 'vulnerable': True, 'status': '취약', 'evidence': 'GET /debug -> HTTP 200 · status=200 (기대 200)', 'detail': '운영 환경에 /debug 같은 디버그 경로가 남아 있으면 정보 노출 위험이 있다. PP-05와 같은 판정이지만 YAML로 정의한 커스텀 룰이다.', 'score': 18, 'band': '보통', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 1.0 x 30 = 18'}
+[07:46:35] PASS  B 커스텀 룰: CU-02 추가  HTTP 200
+[07:46:35] PASS  B 커스텀 룰: CU-02 탐지 (본문 rrn 포함)  HTTP 200, cu02={'rule': 'CU-02', 'title': '민감 필드 노출 (커스텀)', 'severity': '높음', 'vulnerable': True, 'status': '취약', 'evidence': "GET /api/public/loans/1 -> HTTP 200 · 본문 포함 'rrn': True", 'detail': '응답에 rrn이 있으면 취약', 'score': 36, 'band': '높음', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 2.0 x 30 = 36'}
+[07:46:35] PASS  B 커스텀 룰: 깨진 YAML 400  HTTP 400
+[07:46:35] PASS  B 커스텀 룰: GET 외 메소드 400  HTTP 400
+[07:46:35] PASS  B 커스텀 룰: 미등록 대상 실행 403  HTTP 403
+[07:46:35] PASS  B 커스텀 룰: CU-02 삭제  HTTP 200
+[07:46:35] PASS  B 커스텀 룰: 없는 룰 삭제 404  HTTP 404
+[07:46:36] PASS  B 커스텀 룰: 기본 스캔은 PP 11종 유지  HTTP 200, vuln=11
+[07:46:36] PASS  대시보드: 룰셋 PP-3.2 표기  HTTP 200
+[07:46:36] PASS  C 운영 콘솔: 9개 뷰 존재  뷰 id 누락
+[07:46:36] PASS  C 운영 콘솔: 온보딩 3단계 + 승인 센터 + lifecycle 보드  온보딩/승인/lifecycle 문구 누락
+[07:46:36] PASS  C 운영 콘솔: 역할별 뷰(data-need) + 상태 스트립 + 4밴드  역할/스트립/밴드 마커 누락
+[07:46:36] PASS  C 운영 콘솔: 외부 CDN 없음, 기존 element id 유지  CDN 참조 또는 기존 id 누락
+[07:46:36] PASS  피벗 대상: 중요도 분류 저장 (상)  HTTP 200
+[07:46:36] PASS  피벗 대상: 잘못된 중요도 400  HTTP 400
+[07:46:37] PASS  피벗 대상: PATCH 중요도·책임자 수정  HTTP 200
+[07:46:37] PASS  피벗 대상: 목록 최신화 확인 시 최종 확인일 기록  HTTP 200, last_verified_at=2026-12-12T07:46:37.062879+00:00
+[07:46:37] PASS  피벗 대상: 없는 대상 확인 404  HTTP 404
+[07:46:37] PASS  피벗 미등재: 단일 발견 미등재 3건 (staff/admin/api)  HTTP 200, unregistered=['admin.mock.local', 'api.mock.local', 'staff.mock.local']
+[07:46:37] PASS  피벗 미등재: 안내 문구에 롯데카드 297만 명  미등재 자산은 등록된 대상 목록에 없는 발견 자산이다. 롯데카드 사고는 
+[07:46:37] PASS  피벗 미등재: 전용 엔드포인트 조회  HTTP 200
+[07:46:38] PASS  피벗 미등재: 멀티 발견 전체 미등재 9건  total=9, per={'recruiter': 3, 'ods': 3, 'partner': 3}
+[07:46:40] PASS  피벗 평가기준: JSON 항목·기준·결과·증적 형식  HTTP 200, items=33
+[07:46:40] PASS  피벗 평가기준: 869개 항목 전체 매핑 아님 명시  금융보안원 취약점 평가기준(15개 분야 869개 항목) 형식에 맞춘 참고 매핑이다. 사이드도어 룰 11종만을
+[07:46:40] PASS  피벗 평가기준: CSV 헤더 + PP-01 행  HTTP 200, header=항목,항목명,평가 분야,기준,결과,위험도,점수,증적
+[07:46:40] PASS  피벗 보고서: 미등재 자산 섹션 + 롯데카드 297만 명  HTTP 200
+[07:46:40] PASS  피벗 보고서: 은행 제출용 증적 + 보존 1년 이상  증적 섹션 확인
+[07:46:40] PASS  피벗 보고서: 평가기준 형식 매핑 + 책임자·중요도·최종 확인일  매핑·대상 목록 확인
+[07:46:40] PASS  피벗 보고서: 과장 정정 문구 (ARTEX 대표 유형·KB 2,210명)  정정 문구 확인
+[07:46:40] PASS  피벗 보고서: 새 제목 (보조 시스템 인가 검증)  
+[07:46:40] PASS  피벗 대시보드: 새 포지셔닝 + 미등재 자산 + Atlas 보완  HTTP 200
+[07:46:40] PASS  피벗 대시보드: 대상 관리에 중요도·최종 확인일 + 확인 버튼  대상 관리 필드 확인
+[07:46:40] PASS  피벗 문서: SALES 1차 고객 외주·중소 금융·핀테크 + 가격 미검증  SALES.md 확인
+[07:46:40] PASS  피벗 문서: README 새 포지셔닝 + Atlas 보완 + 정정 문구  README.md 확인
+[07:46:40] PASS  피벗 대상: 테스트 대상 삭제  HTTP 200
+[07:46:40] PASS  Nuclei: 상태 조회 (내장 러너·템플릿 5종)  HTTP 200, {'runner': 'builtin', 'binary_installed': False, 'templates': 5, 'version': '0.1.0', 'rejected': []}
+[07:46:40] PASS  Nuclei: 미로그인 status 401  HTTP 401
+[07:46:40] PASS  Nuclei: 취약 모드 4건 탐지  vuln=4, rules=['NU-admin-exposed', 'NU-debug-path', 'NU-missing-sec-headers', 'NU-public-api']
+[07:46:41] PASS  PP-11: 스캔 결과 포함 (하드코딩 비밀정보)  pp11=True
+[07:46:41] PASS  PP-11: evidence에 비밀값 미포함  evidence=/static/app.js -> 패턴: api_key, password, private_key, secret, slack_token, token
+[07:46:41] PASS  Nuclei: 패치 모드 0건  mode_ok=True, vuln=0
+[07:46:41] PASS  발견: 워드리스트 52개 + 기존 16경로 포함  paths=52
+[07:46:41] PASS  대시보드: AI 에이전트 6단계 체인 문구  HTTP 200
+[07:46:43] PASS  P2 T-11: PP-05 디버그 경로 개별 취약  PP-05=True
+[07:46:43] PASS  P2 T-11: PP-08 보안 헤더 개별 취약  PP-08=True
+[07:46:43] PASS  P2 T-11: PP-10 관리자 경로 개별 취약  PP-10=True
+[07:46:43] PASS  P2 T-10 lifecycle: 재오픈 후 sla_due 재계산 (심각 2일)  sla_due=2026-12-14T07:46:34.123332+00:00, days=2.00
+[07:46:43] PASS  P2 T-10 lifecycle: 재오픈 후 resolved_at·mttr_hours 초기화  resolved_at=, mttr=None
+[07:46:43] PASS  P2 T-02 클라우드: 상관 정확히 8건 (취약 모드, 중복 제거 후)  count=8, events=12, gd=3
+[07:46:43] PASS  P2 T-02 클라우드: distinct(rule, source, reason) 8건  distinct=8, rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:46:46] PASS  P2 T-02 클라우드: 패치 모드 상관 0건  mock_patched=True, patched_vuln=0, count=0
+[07:46:48] PASS  P2 T-02 클라우드: 취약 모드 복원 (멀티 33건)  HTTP 200
+[07:46:48] PASS  P2 T-02 클라우드: 단일 스캔 상태 복원 (취약 11건)  HTTP 200
+[07:46:49] PASS  P2 T-01: operator 계정 생성  HTTP 200
+[07:46:49] PASS  P2 T-01: operator 로그인 + 초기 비밀번호 변경 필요  HTTP 200
+[07:46:50] PASS  P2 T-01: operator 초기 비밀번호 변경  HTTP 200
+[07:46:51] PASS  P2 T-01: operator 변경 비밀번호로 재로그인  HTTP 200
+[07:46:52] PASS  P2 T-01: operator 스캔 200 (operator 이상)  HTTP 200
+[07:46:52] PASS  P2 T-01: operator 계정 생성 403 (admin만)  HTTP 403
+[07:46:52] PASS  P2 T-01: operator 대상 등록 200 (operator 이상)  HTTP 200
+[07:46:53] PASS  P2 T-01: 관리자 세션 복원  HTTP 200
+[07:46:53] PASS  P2 T-01: 테스트 대상 삭제  HTTP 200
+[07:46:53] PASS  P2 T-05 세션: 만료 세션으로 /api/auth/me 401  HTTP 401
+[07:46:53] PASS  P2 T-05 세션: 만료 세션은 조회 시 DB에서 삭제됨  remaining=0
+[07:46:53] PASS  P2 T-06: GET /api/auth/me (admin)  HTTP 200, me={'username': 'admin', 'role': 'admin', 'must_change_password': False}
+[07:46:53] PASS  P2 T-06: GET /api/auth/users 목록 (admin·viewer·operator 포함)  HTTP 200, users=['admin', 'operator1', 'viewer1']
+[07:46:54] PASS  P2 T-06: 임시 사용자 생성 (PATCH/DELETE 대상)  HTTP 200
+[07:46:54] PASS  P2 T-06: PATCH /api/auth/users/{username} 200  HTTP 200
+[07:46:54] PASS  P2 T-06: PATCH 후 목록에서 역할 operator 확인  role=operator
+[07:46:54] PASS  P2 T-06: PATCH 없는 사용자 404  HTTP 404
+[07:46:54] PASS  P2 T-06: DELETE /api/auth/users/{username}  HTTP 200
+[07:46:54] PASS  P2 T-06: DELETE 없는 사용자 404  HTTP 404
+[07:46:54] PASS  P2 T-06: GET /api/audit 목록 (id·entry_hash 포함)  HTTP 200, entries=50
+[07:46:54] PASS  P2 T-06: GET /api/scans/{없는 id} 404  HTTP 404
+[07:46:54] PASS  P2 T-06: POST /api/schedules/{없는 id}/run 404  HTTP 404
+[07:46:54] PASS  P2 T-06: GET /api/state (assets·findings 포함)  HTTP 200, keys=['agent_plan', 'agent_run', 'assets', 'cloud', 'evidence_package', 'findings', 'history', 'multi_assets']
+[07:46:55] PASS  P2 T-06: POST /api/auth/logout  HTTP 200
+[07:46:55] PASS  P2 T-06: 로그아웃 후 /api/auth/me 401  HTTP 401
+[07:46:55] PASS  P2 T-06: 로그아웃 후 관리자 재로그인  HTTP 200
+[07:46:56] PASS  P2 T-12: 틀린 현재 비밀번호로 변경 401  HTTP 401
+[07:46:56] PASS  P2 T-12: 12자 미만 새 비밀번호 400 (정책 12자)  HTTP 400
+[07:46:56] PASS  P2 T-12: 존재하지 않는 사용자 로그인 401  HTTP 401
+[07:46:56] PASS  P2 T-07: 필드 누락 시 422 (사용자 생성)  HTTP 422
+[07:46:56] PASS  P2 T-07: 잘못된 JSON 시 422  HTTP 422
+[07:46:56] PASS  P2 T-07: 알 수 없는 export 형식은 JSON 기본값으로 반환 (400 아님)  HTTP 200, tool=SideDoor
+[07:46:56] PASS  P2 T-07: /api/scans?limit=0 → 400  HTTP 400
+[07:46:56] PASS  P2 T-07: /api/scans?limit=음수 → 400  HTTP 400
+[07:46:56] PASS  P2 T-07: /api/audit?limit=음수 → 400  HTTP 400
+[07:46:56] PASS  P2 T-07: /api/scans?limit=5 → 200, 최대 5건  HTTP 200, scans=5
+[07:46:57] PASS  P2 T-08 웹훅: 닫힌 포트 URL 설정  HTTP 200
+[07:46:58] PASS  P2 T-08 웹훅: 실패 URL 상태에서도 스캔 200  HTTP 200
+[07:46:58] PASS  P2 T-08 웹훅: 재시도 후 실패 기록 (success=0, attempts=2)  HTTP 200, delivery={'id': 2, 'event': 'critical_findings', 'url': 'http://127.0.0.1:8998/hook', 'status_code': 0, 'success': 0, 'attempts': 2, 'detail': 'ConnectError: [Errno 111] Connection refused', 'created_at': '2026-12-12T07:46:58.574335+00:00'}
+[07:46:59] PASS  P2 T-09 스케줄러: next_run_at Z 표기 UTC 정규화  입력=2026-12-12T09:46:58Z, 저장=2026-12-12T09:46:58+00:00
+[07:46:59] PASS  P2 T-09 스케줄러: next_run_at +09:00 표기 UTC 정규화  입력=2026-12-12T18:46:58+09:00, 저장=2026-12-12T09:46:58+00:00
+[07:46:59] PASS  P2 T-09 스케줄러: next_run_at naive 표기 UTC 정규화  입력=2026-12-12T09:46:58, 저장=2026-12-12T09:46:58+00:00
+[07:47:04] PASS  P2 T-09 스케줄러: 과거 Z 시각 예약 자동 실행  60초 내 scheduled 스캔 이력 확인
+[07:47:05] PASS  P2 T-09 스케줄러: 테스트 예약 정리 후 목록 비어 있음  HTTP 200
+[07:47:05] PASS  P2 T-04 동시성: 2스레드 x 25회 record_audit 후 체인 ok·total 50  {"ok": true, "checked": 50, "total": 50, "broken_id": null, "reason": null, "checkpoint": {"count": 50, "last_hash": "cc569e0c8c756491103760f3ab31ebcf351324a1195a031fce46b3d006edc9cb"}, "checkpoint_source": "file"}
+[07:47:05] PASS  P2 T-04 동시성: prev_hash 중복(분기) 없음  rows=50, distinct_prev=50
+[07:47:06] PASS  P2 T-04 동시성: 동시 스캔 2건 모두 200·취약 11건·이력 기록  results=[(200, 22, 11), (200, 23, 11)]
+[07:47:06] PASS  P2 T-13 마이그레이션: 구버전 DB 승격 후 user_version=2·신규 컬럼 추가  user_version=2
+[07:47:06] PASS  P2 T-13 마이그레이션: 감사 백필로 해시 체인 채워짐  hashes=2건
+[07:47:06] PASS  P2 T-13 마이그레이션: 승격 DB 체인 ok + 체크포인트 없음(구버전)  {"ok": true, "checked": 2, "total": 2, "broken_id": null, "reason": null, "checkpoint": null, "checkpoint_source": null}
+[07:47:06] PASS  타임랩스: 포인트 2개 이상 + started_at 오름차순  HTTP 200, points=23
+[07:47:06] PASS  타임랩스: 각 포인트에 scan_id·started_at·assets·vuln·patch_rate  sample={'scan_id': 1, 'started_at': '2026-12-12T07:46:01.139615+00:00', 'assets': 24, 'vuln': 11, 'patch_rate': 0.0}
+[07:47:06] PASS  증적 팩: 승인 없이 호출 거부 (400)  HTTP 400
+[07:47:06] PASS  증적 팩: manifest 필드 (package_id·created_at·audit·before·after·files·download_url)  HTTP 200, keys=['after', 'audit', 'before', 'created_at', 'download_url', 'files', 'package_id']
+[07:47:06] PASS  증적 팩: files 3개 + download_url  files=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif'], download_url=/api/evidence/package/download
+[07:47:06] PASS  증적 팩: 다운로드 zip (evidence.json·pdf·sarif 3개 포함)  HTTP 200, application/zip, names=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif']
+[07:47:06] PASS  시어터 비교: 승인 없이 호출 거부 (400)  HTTP 400
+[07:47:08] PASS  시어터 비교: vulnerable 쪽 6단계 + exfil success  HTTP 200, steps=6, exfil=success, ev=
+[07:47:08] PASS  시어터 비교: patched 쪽 exfil blocked + 단계 축소 (recon+exfil-check)  steps=2, ids=['recon', 'exfil-check'], exfil=blocked, ev=
+[07:47:08] PASS  시어터 비교: 비교 후 취약 모드 복원  HTTP 200
+[07:47:08] PASS  인시던트: 시나리오 3개 이상 (hyundai-card 포함)  HTTP 200, scenarios=4, ids=['fsi', 'hyundai-card', 'kdb', 'nhn-payco']
+[07:47:08] PASS  인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules  sample={'scenario_id': 'hyundai-card', 'incident_name': '현대카드 가맹점주 정보 유출', 'incident_date': '2026-12-08', 'summary': '가맹점별 적립률 조회 페이지(로그인 없이 이용 가능)를 통해 가맹점주 정보 약 80만 건 유출. 성명·휴대전화·자택 전화번호·주소·이메일·암호화된 계좌번호. 주민등록번호·카드 결제정보 유출 없음.', 'mapped_rules': ['PP-01', 'PP-09']}
+[07:47:08] PASS  인시던트 리플레이: 승인 없이 호출 거부 (400)  HTTP 400
+[07:47:08] PASS  인시던트 리플레이: 취약 모드 verdict=reproduced  HTTP 200, verdict=reproduced
+[07:47:08] PASS  인시던트 리플레이: steps에 rule·status 포함  steps=2, sample={'rule': 'PP-01', 'name': 'IDOR/BOLA: 타인 고객 조회', 'status': 'vulnerable', 'evidence': 'GET /recruiter/loans/75 as token-a -> HTTP 200 (고객 데이터 확인)'}
+[07:47:08] PASS  인시던트 리플레이: 패치 모드 verdict=blocked  HTTP 200, verdict=blocked
+[07:47:08] PASS  인가 맵: nodes·edges 비어 있지 않음  HTTP 200, nodes=12, edges=13
+[07:47:08] PASS  인가 맵: 엣지에 from·to·rule·status 포함  sample={'from': 'actor:admin', 'to': 'resource:admin-path', 'label': '관리자 권한 접근', 'rule': '', 'status': 'ok'}
+[07:47:08] PASS  패치 인증서: 승인 없이 호출 거부 (400)  HTTP 400
+[07:47:09] PASS  패치 인증서: 패치 모드 발급 (certificate_id·steps_blocked 6·audit.entry_hash)  HTTP 200, cert=CERT-20261212-04DF, steps_blocked=6, audit={'ok': False, 'entry_hash': 'c57aaa1bb999db39a40b0e087b0d80c418cadc7d96f9041fe5ef2db9ee29de85', 'total': 101}
+[07:47:09] PASS  패치 인증서: 다운로드 PDF 200  HTTP 200, application/pdf, 24231 bytes
+[07:47:10] PASS  패치 인증서: 취약 모드에서도 발급 + 발급 후 취약 모드 복원  HTTP 200, issued=True, steps_blocked=6, mode_patched=False
+[07:47:10] ============================================================
+[07:47:10] RESULT: ALL PASS
+
+### test cycle 2026-12-12 07:49 UTC
+[07:48:24] PASS  mock /health  8001 기동
+[07:48:24] PASS  internal /health  8002 기동
+[07:48:24] PASS  ods /health  8003 기동
+[07:48:24] PASS  partner /health  8004 기동
+[07:48:26] PASS  app /health  8000 기동
+[07:48:26] PASS  인증: 로그인 없는 스캔 401 거부  HTTP 401
+[07:48:27] PASS  인증: 틀린 비밀번호 401 거부  HTTP 401
+[07:48:28] PASS  인증: 관리자 로그인 성공 + 초기 비밀번호 변경 필요  HTTP 200, role=admin
+[07:48:29] PASS  인증: 초기 비밀번호 변경 강제 후 변경 성공  HTTP 200
+[07:48:30] PASS  인증: 변경한 비밀번호로 재로그인 성공  HTTP 200
+[07:48:30] PASS  인증: 관리자 계정 생성 (viewer)  HTTP 200
+[07:48:31] PASS  인증: 조회자 로그인 + 비밀번호 변경 필요  HTTP 200
+[07:48:31] PASS  인증: 초기 비밀번호 미변경 조회자는 스캔 403  HTTP 403
+[07:48:33] PASS  인증: 조회자 스캔 403 거부 (읽기 전용)  HTTP 403
+[07:48:33] PASS  인증: 조회자 대상 목록 읽기 가능  HTTP 200
+[07:48:34] PASS  인증: 관리자 세션 복원  HTTP 200
+[07:48:34] PASS  발견: 자산 5개 이상  발견 24개: ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:48:34] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:48:35] PASS  점검: PP-01/02/03/09 취약 검출  취약 11건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10', 'PP-11']
+[07:48:35] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[07:48:35] PASS  점검: 총 취약 11건 (PP-01~PP-11 전종)  11건 / 룰 11종
+[07:48:35] PASS  영속 저장소: 스캔 이력 DB 저장·조회  scan_id=1, vuln=11
+[07:48:35] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[07:48:35] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[07:48:35] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[07:48:35] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[07:48:35] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[07:48:35] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[07:48:35] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[07:48:35] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[07:48:35] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[07:48:35] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[07:48:35] PASS  검증: 취약 건수 감소  11 -> 0
+[07:48:35] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[07:48:35] PASS  보고서: latest.md 생성  HTTP 200, 13392 bytes
+[07:48:35] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[07:48:35] PASS  보고서: PP-01 항목 포함  
+[07:48:35] PASS  보고서: PP-04/06/07 항목 포함  
+[07:48:35] PASS  대시보드: HTML 로드  HTTP 200
+[07:48:35] PASS  대시보드: 제품명 사이드도어 표시  
+[07:48:35] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[07:48:36] PASS  에이전트: 취약 모드 계획 6단계 생성  HTTP 200, backend=heuristic-fallback
+[07:48:36] PASS  에이전트 계획 후 자산 등재 플래그 유지 (미등재 3건)  HTTP 200, assets=24, unregistered=3
+[07:48:36] PASS  에이전트: 각 단계에 ATT&CK 기법·사례 표기  ['T1595 / T1595.003', 'T1190 · T1078', 'T1190', 'T1190(SSRF) · T1552.005 유사', 'T1530 유사 · T1110 유사', 'T1074(존재 확인만)']
+[07:48:36] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[07:48:36] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True, True, True]
+[07:48:36] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=5
+[07:48:36] PASS  에이전트: 승인 후 6단계 전부 실행  executed=6, blocked=0
+[07:48:36] PASS  에이전트: recon 실제 자산 24개 확인  발견 자산 24개 확인
+[07:48:36] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[07:48:36] PASS  에이전트: SQLi 단계 증거 count=100  SQLi 검색 q="' OR '1'='1" -> count=100 (baseline=0) — 주입 가능 확인 (건수만 확인, 레코드 저장 없음)
+[07:48:36] PASS  에이전트: 대량 조회 단계 증거 count>20  bulk_count=100
+[07:48:36] PASS  에이전트: 실행 결과에 ATT&CK·사례 포함  
+[07:48:36] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[07:48:36] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[07:48:37] PASS  에이전트 신뢰 경계: 허용 밖 단계 refused  refused=1, executed=0
+[07:48:37] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[07:48:37] PASS  대시보드: attack-graph 컨테이너 + ATT&CK 컬럼  attack-graph / ATT&CK 확인
+[07:48:37] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[07:48:37] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[07:48:38] PASS  멀티: 전체 발견 72개 (시스템당 24개)  total=72, per={'recruiter': 24, 'ods': 24, 'partner': 24}
+[07:48:41] PASS  멀티: 전체 점검 취약 33건 (시스템당 11건)  total_vuln=33, per={'recruiter': 11, 'ods': 11, 'partner': 11}
+[07:48:41] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[07:48:42] PASS  멀티: 전체 검증 33건 -> 0건  33 -> 0
+[07:48:42] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=8
+[07:48:42] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:48:42] PASS  클라우드: 합성 로그 명시  synthetic=True
+[07:48:42] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[07:48:42] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[07:48:42] PASS  조치 가이드: 룰 11종 전종  HTTP 200, count=11
+[07:48:42] PASS  조치 가이드: PP-06 파라미터 바인딩  code=cursor.execute("SELECT * FROM customers 
+[07:48:44] PASS  이력: 점검 스냅샷 저장  snapshots=10, latest_vuln=11
+[07:48:44] PASS  이력: 추세 비교 (이전도 11건이면 지속 11건)  fixed=0, persisted=11
+[07:48:45] PASS  이력: 패치 모드 점검 0건  mode_ok=True, vuln=0
+[07:48:45] PASS  에이전트: 패치 모드 계획은 recon+exfil-check만  HTTP 200, steps=['recon', 'exfil-check']
+[07:48:45] PASS  이력: 추세 비교 (해결 11건)  fixed=11, 11 -> 0
+[07:48:46] PASS  이력: 취약 모드 복원 후 점검 11건  vuln=11
+[07:48:46] PASS  내보내기: JSON findings 11건  HTTP 200, findings=11, ruleset=PP-3.2
+[07:48:46] PASS  내보내기: CSV 헤더 + PP-01 행  HTTP 200, header=rule,title,severity,score,vulnerable,status,evidence
+[07:48:46] FAIL  내보내기: SARIF 2.1.0 (규칙 11종·결과 11건)  HTTP 200, version=2.1.0, rules=11, results=33
+[07:48:46] PASS  대시보드: 다크 모드 토글 + 분포 스트립 + 이력 섹션  HTTP 200
+[07:48:46] PASS  B 대상: 신규 대상 등록 (소유자·유형·설명)  HTTP 200
+[07:48:46] PASS  B 대상: 중복 이름 409  HTTP 409
+[07:48:46] PASS  B 대상: 외부 URL 등록 400  HTTP 400
+[07:48:46] PASS  B 대상: 미등록 URL 스캔 403 (허용목록)  HTTP 403
+[07:48:46] PASS  B 대상: PATCH 소유자·설명 수정  HTTP 200
+[07:48:47] PASS  B 대상: 비활성화  HTTP 200
+[07:48:47] PASS  B 대상: 비활성화 대상 스캔 403  HTTP 403
+[07:48:47] PASS  B 대상: 재활성화  HTTP 200
+[07:48:48] PASS  B 대상: 재활성화 후 스캔 가능  HTTP 200
+[07:48:48] PASS  B 대상: 삭제  HTTP 200
+[07:48:48] PASS  B 대상: 없는 대상 삭제 404  HTTP 404
+[07:48:49] PASS  B 대상: 조회자 등록 403  HTTP 403
+[07:48:50] PASS  B 대상: 관리자 세션 복원  HTTP 200
+[07:48:50] PASS  B 예약: 잘못된 주기 400  HTTP 400
+[07:48:50] PASS  B 예약: 없는 대상 404  HTTP 404
+[07:48:50] PASS  B 예약: 매시간 예약 생성  HTTP 200, id=1
+[07:49:00] PASS  B 예약: 스케줄러 자동 실행 → 이력에 scheduled 스캔  60초 내 자동 실행 확인
+[07:49:02] PASS  B 예약: 수동 실행  HTTP 200, {'schedule_id': 1, 'status': 'done', 'scan_id': 8}
+[07:49:02] PASS  B 예약: 주기 매일로 수정  HTTP 200
+[07:49:02] PASS  B 예약: 삭제  HTTP 200
+[07:49:02] PASS  B 예약: 삭제 후 목록 비어 있음  HTTP 200
+[07:49:02] PASS  B 웹훅: 외부 URL 설정 400  HTTP 400
+[07:49:03] PASS  B 웹훅: URL 설정  HTTP 200
+[07:49:04] PASS  B 웹훅: 스캔 실행 (취약 11건·심각 3건)  HTTP 200
+[07:49:04] PASS  B 웹훅: 심각 finding POST 수신 (critical 3건)  hits=1
+[07:49:04] PASS  B 웹훅: 발송 기록 저장 (성공)  HTTP 200, deliveries=1
+[07:49:05] PASS  B 이메일: 설정 항목만 저장 (발송 미구현)  HTTP 200
+[07:49:05] PASS  B 웹훅: URL 초기화  HTTP 200
+[07:49:05] PASS  B 내보내기: PDF 생성 (한글 폰트 내장)  HTTP 200, 49908 bytes, application/pdf
+[07:49:05] PASS  B 내보내기: Markdown 보고서  HTTP 200
+[07:49:05] PASS  B 내보내기: JSON에 lifecycle 요약 포함  HTTP 200, lifecycle_total=33
+[07:49:05] PASS  B 감사: 해시 체인 검증 통과  HTTP 200, checked=39
+[07:49:05] PASS  P2 T-03 감사: 꼬리 삭제 후 verify 실패 (체크포인트 대조)  HTTP 200, total=38 (삭제 전 39), reason=감사 행 수 감소: 체크포인트 39건 → 현재 38건 (꼬리 삭제 의심)
+[07:49:05] PASS  B 감사: 위변조 시 검증 실패 (broken_id 식별)  HTTP 200, broken_id=1
+[07:49:05] PASS  B lifecycle: recruiter 신규 케이스 11건 (PP-01 포함)  HTTP 200, cases=11
+[07:49:05] PASS  B lifecycle: SLA 기한 설정 (심각 2일)  sla_due=2026-12-14T07:48:46.045029+00:00
+[07:49:06] PASS  B lifecycle: 담당자 지정  HTTP 200
+[07:49:06] PASS  B lifecycle: 잘못된 전이 400 (담당자 지정 → 재스캔 검증)  HTTP 400
+[07:49:06] PASS  B lifecycle: 조치 중  HTTP 200
+[07:49:06] PASS  B lifecycle: 해결  HTTP 200
+[07:49:07] PASS  B lifecycle: 패치 모드 재스캔 0건  vuln=0
+[07:49:07] PASS  B lifecycle: 재스캔 검증으로 이동 (해결→검증)  HTTP 200, verified=11건
+[07:49:08] PASS  B lifecycle: 종료 + MTTR 기록  HTTP 200, mttr=0.009211541111111112
+[07:49:08] PASS  B lifecycle: MTTR 지표  HTTP 200, total=33, mttr_avg=0.01
+[07:49:09] PASS  B lifecycle: 취약 모드 복원 시 종료 케이스 재오픈  HTTP 200, reopened=11건 신규
+[07:49:09] PASS  B 커스텀 룰: 샘플 CU-01 목록  HTTP 200, count=1
+[07:49:09] PASS  B 커스텀 룰: CU-01 탐지 (취약 모드 /debug 200)  HTTP 200, cu01={'rule': 'CU-01', 'title': '디버그 경로 노출 (커스텀 룰)', 'severity': '보통', 'vulnerable': True, 'status': '취약', 'evidence': 'GET /debug -> HTTP 200 · status=200 (기대 200)', 'detail': '운영 환경에 /debug 같은 디버그 경로가 남아 있으면 정보 노출 위험이 있다. PP-05와 같은 판정이지만 YAML로 정의한 커스텀 룰이다.', 'score': 18, 'band': '보통', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 1.0 x 30 = 18'}
+[07:49:09] PASS  B 커스텀 룰: CU-02 추가  HTTP 200
+[07:49:09] PASS  B 커스텀 룰: CU-02 탐지 (본문 rrn 포함)  HTTP 200, cu02={'rule': 'CU-02', 'title': '민감 필드 노출 (커스텀)', 'severity': '높음', 'vulnerable': True, 'status': '취약', 'evidence': "GET /api/public/loans/1 -> HTTP 200 · 본문 포함 'rrn': True", 'detail': '응답에 rrn이 있으면 취약', 'score': 36, 'band': '높음', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 2.0 x 30 = 36'}
+[07:49:09] PASS  B 커스텀 룰: 깨진 YAML 400  HTTP 400
+[07:49:09] PASS  B 커스텀 룰: GET 외 메소드 400  HTTP 400
+[07:49:09] PASS  B 커스텀 룰: 미등록 대상 실행 403  HTTP 403
+[07:49:09] PASS  B 커스텀 룰: CU-02 삭제  HTTP 200
+[07:49:09] PASS  B 커스텀 룰: 없는 룰 삭제 404  HTTP 404
+[07:49:10] PASS  B 커스텀 룰: 기본 스캔은 PP 11종 유지  HTTP 200, vuln=11
+[07:49:10] PASS  대시보드: 룰셋 PP-3.2 표기  HTTP 200
+[07:49:10] PASS  C 운영 콘솔: 9개 뷰 존재  뷰 id 누락
+[07:49:10] PASS  C 운영 콘솔: 온보딩 3단계 + 승인 센터 + lifecycle 보드  온보딩/승인/lifecycle 문구 누락
+[07:49:10] PASS  C 운영 콘솔: 역할별 뷰(data-need) + 상태 스트립 + 4밴드  역할/스트립/밴드 마커 누락
+[07:49:10] PASS  C 운영 콘솔: 외부 CDN 없음, 기존 element id 유지  CDN 참조 또는 기존 id 누락
+[07:49:10] PASS  피벗 대상: 중요도 분류 저장 (상)  HTTP 200
+[07:49:10] PASS  피벗 대상: 잘못된 중요도 400  HTTP 400
+[07:49:11] PASS  피벗 대상: PATCH 중요도·책임자 수정  HTTP 200
+[07:49:11] PASS  피벗 대상: 목록 최신화 확인 시 최종 확인일 기록  HTTP 200, last_verified_at=2026-12-12T07:49:11.069704+00:00
+[07:49:11] PASS  피벗 대상: 없는 대상 확인 404  HTTP 404
+[07:49:11] PASS  피벗 미등재: 단일 발견 미등재 3건 (staff/admin/api)  HTTP 200, unregistered=['admin.mock.local', 'api.mock.local', 'staff.mock.local']
+[07:49:11] PASS  피벗 미등재: 안내 문구에 롯데카드 297만 명  미등재 자산은 등록된 대상 목록에 없는 발견 자산이다. 롯데카드 사고는 
+[07:49:11] PASS  피벗 미등재: 전용 엔드포인트 조회  HTTP 200
+[07:49:12] PASS  피벗 미등재: 멀티 발견 전체 미등재 9건  total=9, per={'recruiter': 3, 'ods': 3, 'partner': 3}
+[07:49:14] PASS  피벗 평가기준: JSON 항목·기준·결과·증적 형식  HTTP 200, items=33
+[07:49:14] PASS  피벗 평가기준: 869개 항목 전체 매핑 아님 명시  금융보안원 취약점 평가기준(15개 분야 869개 항목) 형식에 맞춘 참고 매핑이다. 사이드도어 룰 11종만을
+[07:49:14] PASS  피벗 평가기준: CSV 헤더 + PP-01 행  HTTP 200, header=항목,항목명,평가 분야,기준,결과,위험도,점수,증적
+[07:49:14] PASS  피벗 보고서: 미등재 자산 섹션 + 롯데카드 297만 명  HTTP 200
+[07:49:14] PASS  피벗 보고서: 은행 제출용 증적 + 보존 1년 이상  증적 섹션 확인
+[07:49:14] PASS  피벗 보고서: 평가기준 형식 매핑 + 책임자·중요도·최종 확인일  매핑·대상 목록 확인
+[07:49:14] PASS  피벗 보고서: 과장 정정 문구 (ARTEX 대표 유형·KB 2,210명)  정정 문구 확인
+[07:49:14] PASS  피벗 보고서: 새 제목 (보조 시스템 인가 검증)  
+[07:49:14] PASS  피벗 대시보드: 새 포지셔닝 + 미등재 자산 + Atlas 보완  HTTP 200
+[07:49:14] PASS  피벗 대시보드: 대상 관리에 중요도·최종 확인일 + 확인 버튼  대상 관리 필드 확인
+[07:49:14] PASS  피벗 문서: SALES 1차 고객 외주·중소 금융·핀테크 + 가격 미검증  SALES.md 확인
+[07:49:14] PASS  피벗 문서: README 새 포지셔닝 + Atlas 보완 + 정정 문구  README.md 확인
+[07:49:15] PASS  피벗 대상: 테스트 대상 삭제  HTTP 200
+[07:49:15] PASS  Nuclei: 상태 조회 (내장 러너·템플릿 5종)  HTTP 200, {'runner': 'builtin', 'binary_installed': False, 'templates': 5, 'version': '0.1.0', 'rejected': []}
+[07:49:15] PASS  Nuclei: 미로그인 status 401  HTTP 401
+[07:49:15] PASS  Nuclei: 취약 모드 4건 탐지  vuln=4, rules=['NU-admin-exposed', 'NU-debug-path', 'NU-missing-sec-headers', 'NU-public-api']
+[07:49:16] PASS  PP-11: 스캔 결과 포함 (하드코딩 비밀정보)  pp11=True
+[07:49:16] PASS  PP-11: evidence에 비밀값 미포함  evidence=/static/app.js -> 패턴: api_key, password, private_key, secret, slack_token, token
+[07:49:17] PASS  Nuclei: 패치 모드 0건  mode_ok=True, vuln=0
+[07:49:17] PASS  발견: 워드리스트 52개 + 기존 16경로 포함  paths=52
+[07:49:17] PASS  대시보드: AI 에이전트 6단계 체인 문구  HTTP 200
+[07:49:18] PASS  P2 T-11: PP-05 디버그 경로 개별 취약  PP-05=True
+[07:49:18] PASS  P2 T-11: PP-08 보안 헤더 개별 취약  PP-08=True
+[07:49:18] PASS  P2 T-11: PP-10 관리자 경로 개별 취약  PP-10=True
+[07:49:18] PASS  P2 T-10 lifecycle: 재오픈 후 sla_due 재계산 (심각 2일)  sla_due=2026-12-14T07:49:08.395609+00:00, days=2.00
+[07:49:18] PASS  P2 T-10 lifecycle: 재오픈 후 resolved_at·mttr_hours 초기화  resolved_at=, mttr=None
+[07:49:18] PASS  P2 T-02 클라우드: 상관 정확히 8건 (취약 모드, 중복 제거 후)  count=8, events=12, gd=3
+[07:49:18] PASS  P2 T-02 클라우드: distinct(rule, source, reason) 8건  distinct=8, rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:49:20] PASS  P2 T-02 클라우드: 패치 모드 상관 0건  mock_patched=True, patched_vuln=0, count=0
+[07:49:22] PASS  P2 T-02 클라우드: 취약 모드 복원 (멀티 33건)  HTTP 200
+[07:49:23] PASS  P2 T-02 클라우드: 단일 스캔 상태 복원 (취약 11건)  HTTP 200
+[07:49:24] PASS  P2 T-01: operator 계정 생성  HTTP 200
+[07:49:24] PASS  P2 T-01: operator 로그인 + 초기 비밀번호 변경 필요  HTTP 200
+[07:49:25] PASS  P2 T-01: operator 초기 비밀번호 변경  HTTP 200
+[07:49:26] PASS  P2 T-01: operator 변경 비밀번호로 재로그인  HTTP 200
+[07:49:27] PASS  P2 T-01: operator 스캔 200 (operator 이상)  HTTP 200
+[07:49:27] PASS  P2 T-01: operator 계정 생성 403 (admin만)  HTTP 403
+[07:49:27] PASS  P2 T-01: operator 대상 등록 200 (operator 이상)  HTTP 200
+[07:49:28] PASS  P2 T-01: 관리자 세션 복원  HTTP 200
+[07:49:28] PASS  P2 T-01: 테스트 대상 삭제  HTTP 200
+[07:49:29] PASS  P2 T-05 세션: 만료 세션으로 /api/auth/me 401  HTTP 401
+[07:49:29] PASS  P2 T-05 세션: 만료 세션은 조회 시 DB에서 삭제됨  remaining=0
+[07:49:29] PASS  P2 T-06: GET /api/auth/me (admin)  HTTP 200, me={'username': 'admin', 'role': 'admin', 'must_change_password': False}
+[07:49:29] PASS  P2 T-06: GET /api/auth/users 목록 (admin·viewer·operator 포함)  HTTP 200, users=['admin', 'operator1', 'viewer1']
+[07:49:29] PASS  P2 T-06: 임시 사용자 생성 (PATCH/DELETE 대상)  HTTP 200
+[07:49:29] PASS  P2 T-06: PATCH /api/auth/users/{username} 200  HTTP 200
+[07:49:29] PASS  P2 T-06: PATCH 후 목록에서 역할 operator 확인  role=operator
+[07:49:29] PASS  P2 T-06: PATCH 없는 사용자 404  HTTP 404
+[07:49:30] PASS  P2 T-06: DELETE /api/auth/users/{username}  HTTP 200
+[07:49:30] PASS  P2 T-06: DELETE 없는 사용자 404  HTTP 404
+[07:49:30] PASS  P2 T-06: GET /api/audit 목록 (id·entry_hash 포함)  HTTP 200, entries=50
+[07:49:30] PASS  P2 T-06: GET /api/scans/{없는 id} 404  HTTP 404
+[07:49:30] PASS  P2 T-06: POST /api/schedules/{없는 id}/run 404  HTTP 404
+[07:49:30] PASS  P2 T-06: GET /api/state (assets·findings 포함)  HTTP 200, keys=['agent_plan', 'agent_run', 'assets', 'cloud', 'evidence_package', 'findings', 'history', 'multi_assets']
+[07:49:30] PASS  P2 T-06: POST /api/auth/logout  HTTP 200
+[07:49:30] PASS  P2 T-06: 로그아웃 후 /api/auth/me 401  HTTP 401
+[07:49:31] PASS  P2 T-06: 로그아웃 후 관리자 재로그인  HTTP 200
+[07:49:31] PASS  P2 T-12: 틀린 현재 비밀번호로 변경 401  HTTP 401
+[07:49:32] PASS  P2 T-12: 12자 미만 새 비밀번호 400 (정책 12자)  HTTP 400
+[07:49:32] PASS  P2 T-12: 존재하지 않는 사용자 로그인 401  HTTP 401
+[07:49:32] PASS  P2 T-07: 필드 누락 시 422 (사용자 생성)  HTTP 422
+[07:49:32] PASS  P2 T-07: 잘못된 JSON 시 422  HTTP 422
+[07:49:32] PASS  P2 T-07: 알 수 없는 export 형식은 JSON 기본값으로 반환 (400 아님)  HTTP 200, tool=SideDoor
+[07:49:32] PASS  P2 T-07: /api/scans?limit=0 → 400  HTTP 400
+[07:49:32] PASS  P2 T-07: /api/scans?limit=음수 → 400  HTTP 400
+[07:49:32] PASS  P2 T-07: /api/audit?limit=음수 → 400  HTTP 400
+[07:49:32] PASS  P2 T-07: /api/scans?limit=5 → 200, 최대 5건  HTTP 200, scans=5
+[07:49:32] PASS  P2 T-08 웹훅: 닫힌 포트 URL 설정  HTTP 200
+[07:49:34] PASS  P2 T-08 웹훅: 실패 URL 상태에서도 스캔 200  HTTP 200
+[07:49:34] PASS  P2 T-08 웹훅: 재시도 후 실패 기록 (success=0, attempts=2)  HTTP 200, delivery={'id': 2, 'event': 'critical_findings', 'url': 'http://127.0.0.1:8998/hook', 'status_code': 0, 'success': 0, 'attempts': 2, 'detail': 'ConnectError: [Errno 111] Connection refused', 'created_at': '2026-12-12T07:49:33.849052+00:00'}
+[07:49:34] PASS  P2 T-09 스케줄러: next_run_at Z 표기 UTC 정규화  입력=2026-12-12T09:49:34Z, 저장=2026-12-12T09:49:34+00:00
+[07:49:34] PASS  P2 T-09 스케줄러: next_run_at +09:00 표기 UTC 정규화  입력=2026-12-12T18:49:34+09:00, 저장=2026-12-12T09:49:34+00:00
+[07:49:34] PASS  P2 T-09 스케줄러: next_run_at naive 표기 UTC 정규화  입력=2026-12-12T09:49:34, 저장=2026-12-12T09:49:34+00:00
+[07:49:40] PASS  P2 T-09 스케줄러: 과거 Z 시각 예약 자동 실행  60초 내 scheduled 스캔 이력 확인
+[07:49:41] PASS  P2 T-09 스케줄러: 테스트 예약 정리 후 목록 비어 있음  HTTP 200
+[07:49:41] PASS  P2 T-04 동시성: 2스레드 x 25회 record_audit 후 체인 ok·total 50  {"ok": true, "checked": 50, "total": 50, "broken_id": null, "reason": null, "checkpoint": {"count": 50, "last_hash": "1f98d7b17ac909be4625815fc5b0b6c45545853981b3f47cd61778b961b6aa51"}, "checkpoint_source": "file"}
+[07:49:41] PASS  P2 T-04 동시성: prev_hash 중복(분기) 없음  rows=50, distinct_prev=50
+[07:49:44] PASS  P2 T-04 동시성: 동시 스캔 2건 모두 200·취약 11건·이력 기록  results=[(200, 22, 11), (200, 23, 11)]
+[07:49:44] PASS  P2 T-13 마이그레이션: 구버전 DB 승격 후 user_version=2·신규 컬럼 추가  user_version=2
+[07:49:44] PASS  P2 T-13 마이그레이션: 감사 백필로 해시 체인 채워짐  hashes=2건
+[07:49:44] PASS  P2 T-13 마이그레이션: 승격 DB 체인 ok + 체크포인트 없음(구버전)  {"ok": true, "checked": 2, "total": 2, "broken_id": null, "reason": null, "checkpoint": null, "checkpoint_source": null}
+[07:49:44] PASS  타임랩스: 포인트 2개 이상 + started_at 오름차순  HTTP 200, points=23
+[07:49:44] PASS  타임랩스: 각 포인트에 scan_id·started_at·assets·vuln·patch_rate  sample={'scan_id': 1, 'started_at': '2026-12-12T07:48:34.671448+00:00', 'assets': 24, 'vuln': 11, 'patch_rate': 0.0}
+[07:49:44] PASS  증적 팩: 승인 없이 호출 거부 (400)  HTTP 400
+[07:49:44] PASS  증적 팩: manifest 필드 (package_id·created_at·audit·before·after·files·download_url)  HTTP 200, keys=['after', 'audit', 'before', 'created_at', 'download_url', 'files', 'package_id']
+[07:49:44] PASS  증적 팩: files 3개 + download_url  files=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif'], download_url=/api/evidence/package/download
+[07:49:44] PASS  증적 팩: 다운로드 zip (evidence.json·pdf·sarif 3개 포함)  HTTP 200, application/zip, names=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif']
+[07:49:44] PASS  시어터 비교: 승인 없이 호출 거부 (400)  HTTP 400
+[07:49:45] PASS  시어터 비교: vulnerable 쪽 6단계 + exfil success  HTTP 200, steps=6, exfil=success, ev=
+[07:49:45] PASS  시어터 비교: patched 쪽 exfil blocked + 단계 축소 (recon+exfil-check)  steps=2, ids=['recon', 'exfil-check'], exfil=blocked, ev=
+[07:49:45] PASS  시어터 비교: 비교 후 취약 모드 복원  HTTP 200
+[07:49:45] PASS  인시던트: 시나리오 3개 이상 (hyundai-card 포함)  HTTP 200, scenarios=4, ids=['fsi', 'hyundai-card', 'kdb', 'nhn-payco']
+[07:49:45] PASS  인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules  sample={'scenario_id': 'hyundai-card', 'incident_name': '현대카드 가맹점주 정보 유출', 'incident_date': '2026-12-08', 'summary': '가맹점별 적립률 조회 페이지(로그인 없이 이용 가능)를 통해 가맹점주 정보 약 80만 건 유출. 성명·휴대전화·자택 전화번호·주소·이메일·암호화된 계좌번호. 주민등록번호·카드 결제정보 유출 없음.', 'mapped_rules': ['PP-01', 'PP-09']}
+[07:49:45] PASS  인시던트 리플레이: 승인 없이 호출 거부 (400)  HTTP 400
+[07:49:46] PASS  인시던트 리플레이: 취약 모드 verdict=reproduced  HTTP 200, verdict=reproduced
+[07:49:46] PASS  인시던트 리플레이: steps에 rule·status 포함  steps=2, sample={'rule': 'PP-01', 'name': 'IDOR/BOLA: 타인 고객 조회', 'status': 'vulnerable', 'evidence': 'GET /recruiter/loans/75 as token-a -> HTTP 200 (고객 데이터 확인)'}
+[07:49:46] PASS  인시던트 리플레이: 패치 모드 verdict=blocked  HTTP 200, verdict=blocked
+[07:49:46] PASS  인가 맵: nodes·edges 비어 있지 않음  HTTP 200, nodes=12, edges=13
+[07:49:46] PASS  인가 맵: 엣지에 from·to·rule·status 포함  sample={'from': 'actor:admin', 'to': 'resource:admin-path', 'label': '관리자 권한 접근', 'rule': '', 'status': 'ok'}
+[07:49:46] PASS  패치 인증서: 승인 없이 호출 거부 (400)  HTTP 400
+[07:49:47] PASS  패치 인증서: 패치 모드 발급 (certificate_id·steps_blocked 6·audit.entry_hash)  HTTP 200, cert=CERT-20261212-2487, steps_blocked=6, audit={'ok': False, 'entry_hash': '67de9ab447102599498c9ff27f05b11fac7485642dd07b9d14796003bb8029c3', 'total': 101}
+[07:49:47] PASS  패치 인증서: 다운로드 PDF 200  HTTP 200, application/pdf, 24229 bytes
+[07:49:48] PASS  패치 인증서: 취약 모드에서도 발급 + 발급 후 취약 모드 복원  HTTP 200, issued=True, steps_blocked=6, mode_patched=False
+[07:49:48] ============================================================
+[07:49:48] RESULT: FAILURES PRESENT
+
+### test cycle 2026-12-12 07:51 UTC
+[07:50:04] PASS  mock /health  8001 기동
+[07:50:04] PASS  internal /health  8002 기동
+[07:50:04] PASS  ods /health  8003 기동
+[07:50:04] PASS  partner /health  8004 기동
+[07:50:07] PASS  app /health  8000 기동
+[07:50:07] PASS  인증: 로그인 없는 스캔 401 거부  HTTP 401
+[07:50:07] PASS  인증: 틀린 비밀번호 401 거부  HTTP 401
+[07:50:08] PASS  인증: 관리자 로그인 성공 + 초기 비밀번호 변경 필요  HTTP 200, role=admin
+[07:50:09] PASS  인증: 초기 비밀번호 변경 강제 후 변경 성공  HTTP 200
+[07:50:10] PASS  인증: 변경한 비밀번호로 재로그인 성공  HTTP 200
+[07:50:11] PASS  인증: 관리자 계정 생성 (viewer)  HTTP 200
+[07:50:11] PASS  인증: 조회자 로그인 + 비밀번호 변경 필요  HTTP 200
+[07:50:11] PASS  인증: 초기 비밀번호 미변경 조회자는 스캔 403  HTTP 403
+[07:50:13] PASS  인증: 조회자 스캔 403 거부 (읽기 전용)  HTTP 403
+[07:50:13] PASS  인증: 조회자 대상 목록 읽기 가능  HTTP 200
+[07:50:14] PASS  인증: 관리자 세션 복원  HTTP 200
+[07:50:14] PASS  발견: 자산 5개 이상  발견 24개: ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:50:14] PASS  발견: 모집인/직원/관리 자산 포함  ['/', '/admin', '/admin/mode', '/api/fetch', '/api/loans/1', '/api/public/loans/1', '/api/v1/loans/1', '/debug', '/health', '/login', '/ods', '/partner', '/recruiter/loans', '/recruiter/search', '/recruiter/upload', '/recruiter/uploads', '/staff', '/static/app.js', 'admin.mock.local', 'api.mock.local', 'ods.mock.local', 'partner.mock.local', 'recruiter.mock.local', 'staff.mock.local']
+[07:50:16] PASS  점검: PP-01/02/03/09 취약 검출  취약 11건: ['PP-01', 'PP-02', 'PP-03', 'PP-04', 'PP-05', 'PP-06', 'PP-07', 'PP-08', 'PP-09', 'PP-10', 'PP-11']
+[07:50:16] PASS  점검: PP-04/06/07 신규 취약 검출  신규: ['PP-04', 'PP-06', 'PP-07']
+[07:50:16] PASS  점검: 총 취약 11건 (PP-01~PP-11 전종)  11건 / 룰 11종
+[07:50:16] PASS  영속 저장소: 스캔 이력 DB 저장·조회  scan_id=1, vuln=11
+[07:50:16] PASS  패치 전 PP-01: 타인 조회 200  HTTP 200
+[07:50:16] PASS  패치 전 PP-06: 주입 검색 전체 100건  count=100
+[07:50:16] PASS  패치 전 PP-07: 내부 fetch 200 허용  HTTP 200
+[07:50:16] PASS  진짜 재현 PP-06: 실제 SQL 실행  real_sql=True, query_kind=string-concat
+[07:50:16] PASS  진짜 재현 PP-06: SQLite 직접 주입 100건  direct sql count=100
+[07:50:16] PASS  진짜 재현 PP-07: 내부 서비스 실제 응답  real_fetch=True, status=200
+[07:50:16] PASS  진짜 재현 PP-04: 업로드 실제 디스크 저장  uploads=1건, test.html on_disk=True
+[07:50:16] PASS  진짜 재현 PP-04: 점검 후 업로드 파일 삭제  removed=1
+[07:50:16] PASS  진짜 재현 PP-04: 삭제 후 목록 비어 있음  uploads=[]
+[07:50:16] PASS  검증: 패치 후 PP-01 403  HTTP 403
+[07:50:16] PASS  검증: 취약 건수 감소  11 -> 0
+[07:50:16] PASS  검증: 패치 후 취약 0건 (PP-08 헤더 패치 포함)  after=0
+[07:50:16] PASS  보고서: latest.md 생성  HTTP 200, 13392 bytes
+[07:50:16] PASS  보고서: 패치 전후 비교 포함  전후 비교 섹션 확인
+[07:50:16] PASS  보고서: PP-01 항목 포함  
+[07:50:16] PASS  보고서: PP-04/06/07 항목 포함  
+[07:50:16] PASS  대시보드: HTML 로드  HTTP 200
+[07:50:16] PASS  대시보드: 제품명 사이드도어 표시  
+[07:50:16] PASS  가드레일: 외부 호스트 거부  HTTP 400
+[07:50:17] PASS  에이전트: 취약 모드 계획 6단계 생성  HTTP 200, backend=heuristic-fallback
+[07:50:17] PASS  에이전트 계획 후 자산 등재 플래그 유지 (미등재 3건)  HTTP 200, assets=24, unregistered=3
+[07:50:17] PASS  에이전트: 각 단계에 ATT&CK 기법·사례 표기  ['T1595 / T1595.003', 'T1190 · T1078', 'T1190', 'T1190(SSRF) · T1552.005 유사', 'T1530 유사 · T1110 유사', 'T1074(존재 확인만)']
+[07:50:17] PASS  에이전트: LLM 미설정 시 휴리스틱 폴백 명시  backend=heuristic-fallback
+[07:50:17] PASS  에이전트: 악용 단계는 승인 필요 표시  [False, True, True, True, True, True]
+[07:50:17] PASS  에이전트 가드레일: 승인 없는 실행 거부  executed=1, blocked=5
+[07:50:18] PASS  에이전트: 승인 후 6단계 전부 실행  executed=6, blocked=0
+[07:50:18] PASS  에이전트: recon 실제 자산 24개 확인  발견 자산 24개 확인
+[07:50:18] PASS  에이전트: PP-01·SSRF 피벗 증거 확인  pp01=타인 조회(75번) HTTP 200 — 인가 누락 확인
+[07:50:18] PASS  에이전트: SQLi 단계 증거 count=100  SQLi 검색 q="' OR '1'='1" -> count=100 (baseline=0) — 주입 가능 확인 (건수만 확인, 레코드 저장 없음)
+[07:50:18] PASS  에이전트: 대량 조회 단계 증거 count>20  bulk_count=100
+[07:50:18] PASS  에이전트: 실행 결과에 ATT&CK·사례 포함  
+[07:50:18] PASS  에이전트: 유출 확인은 데이터 반출 없음  내부 메타데이터 응답 필드 5개 존재 확인 — 유출 가능 경로 존재. 데이터 반출 없음.
+[07:50:18] PASS  에이전트 가드레일: 외부 대상 계획 거부  HTTP 400
+[07:50:18] PASS  에이전트 신뢰 경계: 허용 밖 단계 refused  refused=1, executed=0
+[07:50:18] PASS  대시보드: 에이전트 계획 뷰 포함  HTTP 200
+[07:50:18] PASS  대시보드: attack-graph 컨테이너 + ATT&CK 컬럼  attack-graph / ATT&CK 확인
+[07:50:18] PASS  compose: 5개 서비스 + edge/internal 네트워크  services=['dashboard', 'internal', 'ods', 'partner', 'recruiter'], dashboard networks=['edge']
+[07:50:18] PASS  compose: 호스트 게시 포트 127.0.0.1 전용  전부 127.0.0.1
+[07:50:19] PASS  멀티: 전체 발견 72개 (시스템당 24개)  total=72, per={'recruiter': 24, 'ods': 24, 'partner': 24}
+[07:50:23] PASS  멀티: 전체 점검 취약 33건 (시스템당 11건)  total_vuln=33, per={'recruiter': 11, 'ods': 11, 'partner': 11}
+[07:50:23] PASS  멀티 가드레일: 승인 없는 전체 검증 거부  HTTP 400
+[07:50:24] PASS  멀티: 전체 검증 33건 -> 0건  33 -> 0
+[07:50:24] PASS  클라우드: 합성 로그 + 상관 생성  events=12, gd=3, corr=8
+[07:50:24] PASS  클라우드: PP-01/03/04/07 상관 포함  rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:50:24] PASS  클라우드: 합성 로그 명시  synthetic=True
+[07:50:24] PASS  보고서: 클라우드 상관 섹션 포함  HTTP 200
+[07:50:24] PASS  대시보드: 멀티 시스템 뷰 포함  HTTP 200
+[07:50:24] PASS  조치 가이드: 룰 11종 전종  HTTP 200, count=11
+[07:50:24] PASS  조치 가이드: PP-06 파라미터 바인딩  code=cursor.execute("SELECT * FROM customers 
+[07:50:25] PASS  이력: 점검 스냅샷 저장  snapshots=10, latest_vuln=11
+[07:50:25] PASS  이력: 추세 비교 (이전도 11건이면 지속 11건)  fixed=0, persisted=11
+[07:50:27] PASS  이력: 패치 모드 점검 0건  mode_ok=True, vuln=0
+[07:50:27] PASS  에이전트: 패치 모드 계획은 recon+exfil-check만  HTTP 200, steps=['recon', 'exfil-check']
+[07:50:27] PASS  이력: 추세 비교 (해결 11건)  fixed=11, 11 -> 0
+[07:50:28] PASS  이력: 취약 모드 복원 후 점검 11건  vuln=11
+[07:50:28] PASS  내보내기: JSON findings 11건  HTTP 200, findings=11, ruleset=PP-3.2
+[07:50:28] PASS  내보내기: CSV 헤더 + PP-01 행  HTTP 200, header=rule,title,severity,score,vulnerable,status,evidence
+[07:50:28] PASS  내보내기: SARIF 2.1.0 (규칙 11종·결과 33건)  HTTP 200, version=2.1.0, rules=11, results=33
+[07:50:28] PASS  대시보드: 다크 모드 토글 + 분포 스트립 + 이력 섹션  HTTP 200
+[07:50:28] PASS  B 대상: 신규 대상 등록 (소유자·유형·설명)  HTTP 200
+[07:50:28] PASS  B 대상: 중복 이름 409  HTTP 409
+[07:50:28] PASS  B 대상: 외부 URL 등록 400  HTTP 400
+[07:50:28] PASS  B 대상: 미등록 URL 스캔 403 (허용목록)  HTTP 403
+[07:50:28] PASS  B 대상: PATCH 소유자·설명 수정  HTTP 200
+[07:50:29] PASS  B 대상: 비활성화  HTTP 200
+[07:50:29] PASS  B 대상: 비활성화 대상 스캔 403  HTTP 403
+[07:50:29] PASS  B 대상: 재활성화  HTTP 200
+[07:50:29] PASS  B 대상: 재활성화 후 스캔 가능  HTTP 200
+[07:50:29] PASS  B 대상: 삭제  HTTP 200
+[07:50:29] PASS  B 대상: 없는 대상 삭제 404  HTTP 404
+[07:50:30] PASS  B 대상: 조회자 등록 403  HTTP 403
+[07:50:31] PASS  B 대상: 관리자 세션 복원  HTTP 200
+[07:50:31] PASS  B 예약: 잘못된 주기 400  HTTP 400
+[07:50:31] PASS  B 예약: 없는 대상 404  HTTP 404
+[07:50:31] PASS  B 예약: 매시간 예약 생성  HTTP 200, id=1
+[07:50:41] PASS  B 예약: 스케줄러 자동 실행 → 이력에 scheduled 스캔  60초 내 자동 실행 확인
+[07:50:43] PASS  B 예약: 수동 실행  HTTP 200, {'schedule_id': 1, 'status': 'done', 'scan_id': 8}
+[07:50:43] PASS  B 예약: 주기 매일로 수정  HTTP 200
+[07:50:43] PASS  B 예약: 삭제  HTTP 200
+[07:50:43] PASS  B 예약: 삭제 후 목록 비어 있음  HTTP 200
+[07:50:43] PASS  B 웹훅: 외부 URL 설정 400  HTTP 400
+[07:50:43] PASS  B 웹훅: URL 설정  HTTP 200
+[07:50:44] PASS  B 웹훅: 스캔 실행 (취약 11건·심각 3건)  HTTP 200
+[07:50:44] PASS  B 웹훅: 심각 finding POST 수신 (critical 3건)  hits=1
+[07:50:44] PASS  B 웹훅: 발송 기록 저장 (성공)  HTTP 200, deliveries=1
+[07:50:44] PASS  B 이메일: 설정 항목만 저장 (발송 미구현)  HTTP 200
+[07:50:44] PASS  B 웹훅: URL 초기화  HTTP 200
+[07:50:44] PASS  B 내보내기: PDF 생성 (한글 폰트 내장)  HTTP 200, 49908 bytes, application/pdf
+[07:50:44] PASS  B 내보내기: Markdown 보고서  HTTP 200
+[07:50:44] PASS  B 내보내기: JSON에 lifecycle 요약 포함  HTTP 200, lifecycle_total=33
+[07:50:44] PASS  B 감사: 해시 체인 검증 통과  HTTP 200, checked=39
+[07:50:44] PASS  P2 T-03 감사: 꼬리 삭제 후 verify 실패 (체크포인트 대조)  HTTP 200, total=38 (삭제 전 39), reason=감사 행 수 감소: 체크포인트 39건 → 현재 38건 (꼬리 삭제 의심)
+[07:50:44] PASS  B 감사: 위변조 시 검증 실패 (broken_id 식별)  HTTP 200, broken_id=1
+[07:50:44] PASS  B lifecycle: recruiter 신규 케이스 11건 (PP-01 포함)  HTTP 200, cases=11
+[07:50:44] PASS  B lifecycle: SLA 기한 설정 (심각 2일)  sla_due=2026-12-14T07:50:27.611470+00:00
+[07:50:44] PASS  B lifecycle: 담당자 지정  HTTP 200
+[07:50:44] PASS  B lifecycle: 잘못된 전이 400 (담당자 지정 → 재스캔 검증)  HTTP 400
+[07:50:45] PASS  B lifecycle: 조치 중  HTTP 200
+[07:50:45] PASS  B lifecycle: 해결  HTTP 200
+[07:50:46] PASS  B lifecycle: 패치 모드 재스캔 0건  vuln=0
+[07:50:46] PASS  B lifecycle: 재스캔 검증으로 이동 (해결→검증)  HTTP 200, verified=11건
+[07:50:46] PASS  B lifecycle: 종료 + MTTR 기록  HTTP 200, mttr=0.008592343888888888
+[07:50:46] PASS  B lifecycle: MTTR 지표  HTTP 200, total=33, mttr_avg=0.01
+[07:50:46] PASS  B lifecycle: 취약 모드 복원 시 종료 케이스 재오픈  HTTP 200, reopened=11건 신규
+[07:50:46] PASS  B 커스텀 룰: 샘플 CU-01 목록  HTTP 200, count=1
+[07:50:47] PASS  B 커스텀 룰: CU-01 탐지 (취약 모드 /debug 200)  HTTP 200, cu01={'rule': 'CU-01', 'title': '디버그 경로 노출 (커스텀 룰)', 'severity': '보통', 'vulnerable': True, 'status': '취약', 'evidence': 'GET /debug -> HTTP 200 · status=200 (기대 200)', 'detail': '운영 환경에 /debug 같은 디버그 경로가 남아 있으면 정보 노출 위험이 있다. PP-05와 같은 판정이지만 YAML로 정의한 커스텀 룰이다.', 'score': 18, 'band': '보통', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 1.0 x 30 = 18'}
+[07:50:47] PASS  B 커스텀 룰: CU-02 추가  HTTP 200
+[07:50:47] PASS  B 커스텀 룰: CU-02 탐지 (본문 rrn 포함)  HTTP 200, cu02={'rule': 'CU-02', 'title': '민감 필드 노출 (커스텀)', 'severity': '높음', 'vulnerable': True, 'status': '취약', 'evidence': "GET /api/public/loans/1 -> HTTP 200 · 본문 포함 'rrn': True", 'detail': '응답에 rrn이 있으면 취약', 'score': 36, 'band': '높음', 'formula': '노출도 1.0 x 민감도 0.6 x 심각도 2.0 x 30 = 36'}
+[07:50:47] PASS  B 커스텀 룰: 깨진 YAML 400  HTTP 400
+[07:50:47] PASS  B 커스텀 룰: GET 외 메소드 400  HTTP 400
+[07:50:47] PASS  B 커스텀 룰: 미등록 대상 실행 403  HTTP 403
+[07:50:47] PASS  B 커스텀 룰: CU-02 삭제  HTTP 200
+[07:50:47] PASS  B 커스텀 룰: 없는 룰 삭제 404  HTTP 404
+[07:50:48] PASS  B 커스텀 룰: 기본 스캔은 PP 11종 유지  HTTP 200, vuln=11
+[07:50:48] PASS  대시보드: 룰셋 PP-3.2 표기  HTTP 200
+[07:50:48] PASS  C 운영 콘솔: 9개 뷰 존재  뷰 id 누락
+[07:50:48] PASS  C 운영 콘솔: 온보딩 3단계 + 승인 센터 + lifecycle 보드  온보딩/승인/lifecycle 문구 누락
+[07:50:48] PASS  C 운영 콘솔: 역할별 뷰(data-need) + 상태 스트립 + 4밴드  역할/스트립/밴드 마커 누락
+[07:50:48] PASS  C 운영 콘솔: 외부 CDN 없음, 기존 element id 유지  CDN 참조 또는 기존 id 누락
+[07:50:48] PASS  피벗 대상: 중요도 분류 저장 (상)  HTTP 200
+[07:50:48] PASS  피벗 대상: 잘못된 중요도 400  HTTP 400
+[07:50:48] PASS  피벗 대상: PATCH 중요도·책임자 수정  HTTP 200
+[07:50:49] PASS  피벗 대상: 목록 최신화 확인 시 최종 확인일 기록  HTTP 200, last_verified_at=2026-12-12T07:50:48.943834+00:00
+[07:50:49] PASS  피벗 대상: 없는 대상 확인 404  HTTP 404
+[07:50:49] PASS  피벗 미등재: 단일 발견 미등재 3건 (staff/admin/api)  HTTP 200, unregistered=['admin.mock.local', 'api.mock.local', 'staff.mock.local']
+[07:50:49] PASS  피벗 미등재: 안내 문구에 롯데카드 297만 명  미등재 자산은 등록된 대상 목록에 없는 발견 자산이다. 롯데카드 사고는 
+[07:50:49] PASS  피벗 미등재: 전용 엔드포인트 조회  HTTP 200
+[07:50:50] PASS  피벗 미등재: 멀티 발견 전체 미등재 9건  total=9, per={'recruiter': 3, 'ods': 3, 'partner': 3}
+[07:50:53] PASS  피벗 평가기준: JSON 항목·기준·결과·증적 형식  HTTP 200, items=33
+[07:50:53] PASS  피벗 평가기준: 869개 항목 전체 매핑 아님 명시  금융보안원 취약점 평가기준(15개 분야 869개 항목) 형식에 맞춘 참고 매핑이다. 사이드도어 룰 11종만을
+[07:50:53] PASS  피벗 평가기준: CSV 헤더 + PP-01 행  HTTP 200, header=항목,항목명,평가 분야,기준,결과,위험도,점수,증적
+[07:50:53] PASS  피벗 보고서: 미등재 자산 섹션 + 롯데카드 297만 명  HTTP 200
+[07:50:53] PASS  피벗 보고서: 은행 제출용 증적 + 보존 1년 이상  증적 섹션 확인
+[07:50:53] PASS  피벗 보고서: 평가기준 형식 매핑 + 책임자·중요도·최종 확인일  매핑·대상 목록 확인
+[07:50:53] PASS  피벗 보고서: 과장 정정 문구 (ARTEX 대표 유형·KB 2,210명)  정정 문구 확인
+[07:50:53] PASS  피벗 보고서: 새 제목 (보조 시스템 인가 검증)  
+[07:50:53] PASS  피벗 대시보드: 새 포지셔닝 + 미등재 자산 + Atlas 보완  HTTP 200
+[07:50:53] PASS  피벗 대시보드: 대상 관리에 중요도·최종 확인일 + 확인 버튼  대상 관리 필드 확인
+[07:50:53] PASS  피벗 문서: SALES 1차 고객 외주·중소 금융·핀테크 + 가격 미검증  SALES.md 확인
+[07:50:53] PASS  피벗 문서: README 새 포지셔닝 + Atlas 보완 + 정정 문구  README.md 확인
+[07:50:54] PASS  피벗 대상: 테스트 대상 삭제  HTTP 200
+[07:50:54] PASS  Nuclei: 상태 조회 (내장 러너·템플릿 5종)  HTTP 200, {'runner': 'builtin', 'binary_installed': False, 'templates': 5, 'version': '0.1.0', 'rejected': []}
+[07:50:54] PASS  Nuclei: 미로그인 status 401  HTTP 401
+[07:50:54] PASS  Nuclei: 취약 모드 4건 탐지  vuln=4, rules=['NU-admin-exposed', 'NU-debug-path', 'NU-missing-sec-headers', 'NU-public-api']
+[07:50:55] PASS  PP-11: 스캔 결과 포함 (하드코딩 비밀정보)  pp11=True
+[07:50:55] PASS  PP-11: evidence에 비밀값 미포함  evidence=/static/app.js -> 패턴: api_key, password, private_key, secret, slack_token, token
+[07:50:55] PASS  Nuclei: 패치 모드 0건  mode_ok=True, vuln=0
+[07:50:56] PASS  발견: 워드리스트 52개 + 기존 16경로 포함  paths=52
+[07:50:56] PASS  대시보드: AI 에이전트 6단계 체인 문구  HTTP 200
+[07:50:57] PASS  P2 T-11: PP-05 디버그 경로 개별 취약  PP-05=True
+[07:50:57] PASS  P2 T-11: PP-08 보안 헤더 개별 취약  PP-08=True
+[07:50:57] PASS  P2 T-11: PP-10 관리자 경로 개별 취약  PP-10=True
+[07:50:57] PASS  P2 T-10 lifecycle: 재오픈 후 sla_due 재계산 (심각 2일)  sla_due=2026-12-14T07:50:46.338458+00:00, days=2.00
+[07:50:57] PASS  P2 T-10 lifecycle: 재오픈 후 resolved_at·mttr_hours 초기화  resolved_at=, mttr=None
+[07:50:57] PASS  P2 T-02 클라우드: 상관 정확히 8건 (취약 모드, 중복 제거 후)  count=8, events=12, gd=3
+[07:50:57] PASS  P2 T-02 클라우드: distinct(rule, source, reason) 8건  distinct=8, rules=['PP-01', 'PP-03', 'PP-04', 'PP-07', 'PP-10']
+[07:51:01] PASS  P2 T-02 클라우드: 패치 모드 상관 0건  mock_patched=True, patched_vuln=0, count=0
+[07:51:04] PASS  P2 T-02 클라우드: 취약 모드 복원 (멀티 33건)  HTTP 200
+[07:51:05] PASS  P2 T-02 클라우드: 단일 스캔 상태 복원 (취약 11건)  HTTP 200
+[07:51:06] PASS  P2 T-01: operator 계정 생성  HTTP 200
+[07:51:07] PASS  P2 T-01: operator 로그인 + 초기 비밀번호 변경 필요  HTTP 200
+[07:51:08] PASS  P2 T-01: operator 초기 비밀번호 변경  HTTP 200
+[07:51:08] PASS  P2 T-01: operator 변경 비밀번호로 재로그인  HTTP 200
+[07:51:09] PASS  P2 T-01: operator 스캔 200 (operator 이상)  HTTP 200
+[07:51:09] PASS  P2 T-01: operator 계정 생성 403 (admin만)  HTTP 403
+[07:51:09] PASS  P2 T-01: operator 대상 등록 200 (operator 이상)  HTTP 200
+[07:51:10] PASS  P2 T-01: 관리자 세션 복원  HTTP 200
+[07:51:10] PASS  P2 T-01: 테스트 대상 삭제  HTTP 200
+[07:51:10] PASS  P2 T-05 세션: 만료 세션으로 /api/auth/me 401  HTTP 401
+[07:51:10] PASS  P2 T-05 세션: 만료 세션은 조회 시 DB에서 삭제됨  remaining=0
+[07:51:10] PASS  P2 T-06: GET /api/auth/me (admin)  HTTP 200, me={'username': 'admin', 'role': 'admin', 'must_change_password': False}
+[07:51:10] PASS  P2 T-06: GET /api/auth/users 목록 (admin·viewer·operator 포함)  HTTP 200, users=['admin', 'operator1', 'viewer1']
+[07:51:11] PASS  P2 T-06: 임시 사용자 생성 (PATCH/DELETE 대상)  HTTP 200
+[07:51:11] PASS  P2 T-06: PATCH /api/auth/users/{username} 200  HTTP 200
+[07:51:11] PASS  P2 T-06: PATCH 후 목록에서 역할 operator 확인  role=operator
+[07:51:11] PASS  P2 T-06: PATCH 없는 사용자 404  HTTP 404
+[07:51:11] PASS  P2 T-06: DELETE /api/auth/users/{username}  HTTP 200
+[07:51:11] PASS  P2 T-06: DELETE 없는 사용자 404  HTTP 404
+[07:51:11] PASS  P2 T-06: GET /api/audit 목록 (id·entry_hash 포함)  HTTP 200, entries=50
+[07:51:11] PASS  P2 T-06: GET /api/scans/{없는 id} 404  HTTP 404
+[07:51:11] PASS  P2 T-06: POST /api/schedules/{없는 id}/run 404  HTTP 404
+[07:51:11] PASS  P2 T-06: GET /api/state (assets·findings 포함)  HTTP 200, keys=['agent_plan', 'agent_run', 'assets', 'cloud', 'evidence_package', 'findings', 'history', 'multi_assets']
+[07:51:11] PASS  P2 T-06: POST /api/auth/logout  HTTP 200
+[07:51:11] PASS  P2 T-06: 로그아웃 후 /api/auth/me 401  HTTP 401
+[07:51:11] PASS  P2 T-06: 로그아웃 후 관리자 재로그인  HTTP 200
+[07:51:12] PASS  P2 T-12: 틀린 현재 비밀번호로 변경 401  HTTP 401
+[07:51:12] PASS  P2 T-12: 12자 미만 새 비밀번호 400 (정책 12자)  HTTP 400
+[07:51:12] PASS  P2 T-12: 존재하지 않는 사용자 로그인 401  HTTP 401
+[07:51:12] PASS  P2 T-07: 필드 누락 시 422 (사용자 생성)  HTTP 422
+[07:51:12] PASS  P2 T-07: 잘못된 JSON 시 422  HTTP 422
+[07:51:12] PASS  P2 T-07: 알 수 없는 export 형식은 JSON 기본값으로 반환 (400 아님)  HTTP 200, tool=SideDoor
+[07:51:12] PASS  P2 T-07: /api/scans?limit=0 → 400  HTTP 400
+[07:51:12] PASS  P2 T-07: /api/scans?limit=음수 → 400  HTTP 400
+[07:51:12] PASS  P2 T-07: /api/audit?limit=음수 → 400  HTTP 400
+[07:51:12] PASS  P2 T-07: /api/scans?limit=5 → 200, 최대 5건  HTTP 200, scans=5
+[07:51:13] PASS  P2 T-08 웹훅: 닫힌 포트 URL 설정  HTTP 200
+[07:51:14] PASS  P2 T-08 웹훅: 실패 URL 상태에서도 스캔 200  HTTP 200
+[07:51:14] PASS  P2 T-08 웹훅: 재시도 후 실패 기록 (success=0, attempts=2)  HTTP 200, delivery={'id': 2, 'event': 'critical_findings', 'url': 'http://127.0.0.1:8998/hook', 'status_code': 0, 'success': 0, 'attempts': 2, 'detail': 'ConnectError: [Errno 111] Connection refused', 'created_at': '2026-12-12T07:51:14.348257+00:00'}
+[07:51:15] PASS  P2 T-09 스케줄러: next_run_at Z 표기 UTC 정규화  입력=2026-12-12T09:51:14Z, 저장=2026-12-12T09:51:14+00:00
+[07:51:15] PASS  P2 T-09 스케줄러: next_run_at +09:00 표기 UTC 정규화  입력=2026-12-12T18:51:14+09:00, 저장=2026-12-12T09:51:14+00:00
+[07:51:16] PASS  P2 T-09 스케줄러: next_run_at naive 표기 UTC 정규화  입력=2026-12-12T09:51:14, 저장=2026-12-12T09:51:14+00:00
+[07:51:21] PASS  P2 T-09 스케줄러: 과거 Z 시각 예약 자동 실행  60초 내 scheduled 스캔 이력 확인
+[07:51:22] PASS  P2 T-09 스케줄러: 테스트 예약 정리 후 목록 비어 있음  HTTP 200
+[07:51:22] PASS  P2 T-04 동시성: 2스레드 x 25회 record_audit 후 체인 ok·total 50  {"ok": true, "checked": 50, "total": 50, "broken_id": null, "reason": null, "checkpoint": {"count": 50, "last_hash": "e8ceec6d566652644926ed59548fa52e79d3318d5fbe0ef921d28e00215482d9"}, "checkpoint_source": "file"}
+[07:51:22] PASS  P2 T-04 동시성: prev_hash 중복(분기) 없음  rows=50, distinct_prev=50
+[07:51:28] PASS  P2 T-04 동시성: 동시 스캔 2건 모두 200·취약 11건·이력 기록  results=[(200, 22, 11), (200, 23, 11)]
+[07:51:28] PASS  P2 T-13 마이그레이션: 구버전 DB 승격 후 user_version=2·신규 컬럼 추가  user_version=2
+[07:51:28] PASS  P2 T-13 마이그레이션: 감사 백필로 해시 체인 채워짐  hashes=2건
+[07:51:28] PASS  P2 T-13 마이그레이션: 승격 DB 체인 ok + 체크포인트 없음(구버전)  {"ok": true, "checked": 2, "total": 2, "broken_id": null, "reason": null, "checkpoint": null, "checkpoint_source": null}
+[07:51:28] PASS  타임랩스: 포인트 2개 이상 + started_at 오름차순  HTTP 200, points=23
+[07:51:28] PASS  타임랩스: 각 포인트에 scan_id·started_at·assets·vuln·patch_rate  sample={'scan_id': 1, 'started_at': '2026-12-12T07:50:14.937864+00:00', 'assets': 24, 'vuln': 11, 'patch_rate': 0.0}
+[07:51:28] PASS  증적 팩: 승인 없이 호출 거부 (400)  HTTP 400
+[07:51:28] PASS  증적 팩: manifest 필드 (package_id·created_at·audit·before·after·files·download_url)  HTTP 200, keys=['after', 'audit', 'before', 'created_at', 'download_url', 'files', 'package_id']
+[07:51:28] PASS  증적 팩: files 3개 + download_url  files=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif'], download_url=/api/evidence/package/download
+[07:51:28] PASS  증적 팩: 다운로드 zip (evidence.json·pdf·sarif 3개 포함)  HTTP 200, application/zip, names=['evidence.json', 'sidedoor-report.pdf', 'findings.sarif']
+[07:51:28] PASS  시어터 비교: 승인 없이 호출 거부 (400)  HTTP 400
+[07:51:30] PASS  시어터 비교: vulnerable 쪽 6단계 + exfil success  HTTP 200, steps=6, exfil=success, ev=
+[07:51:30] PASS  시어터 비교: patched 쪽 exfil blocked + 단계 축소 (recon+exfil-check)  steps=2, ids=['recon', 'exfil-check'], exfil=blocked, ev=
+[07:51:30] PASS  시어터 비교: 비교 후 취약 모드 복원  HTTP 200
+[07:51:30] PASS  인시던트: 시나리오 3개 이상 (hyundai-card 포함)  HTTP 200, scenarios=4, ids=['fsi', 'hyundai-card', 'kdb', 'nhn-payco']
+[07:51:30] PASS  인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules  sample={'scenario_id': 'hyundai-card', 'incident_name': '현대카드 가맹점주 정보 유출', 'incident_date': '2026-12-08', 'summary': '가맹점별 적립률 조회 페이지(로그인 없이 이용 가능)를 통해 가맹점주 정보 약 80만 건 유출. 성명·휴대전화·자택 전화번호·주소·이메일·암호화된 계좌번호. 주민등록번호·카드 결제정보 유출 없음.', 'mapped_rules': ['PP-01', 'PP-09']}
+[07:51:30] PASS  인시던트 리플레이: 승인 없이 호출 거부 (400)  HTTP 400
+[07:51:30] PASS  인시던트 리플레이: 취약 모드 verdict=reproduced  HTTP 200, verdict=reproduced
+[07:51:30] PASS  인시던트 리플레이: steps에 rule·status 포함  steps=2, sample={'rule': 'PP-01', 'name': 'IDOR/BOLA: 타인 고객 조회', 'status': 'vulnerable', 'evidence': 'GET /recruiter/loans/75 as token-a -> HTTP 200 (고객 데이터 확인)'}
+[07:51:30] PASS  인시던트 리플레이: 패치 모드 verdict=blocked  HTTP 200, verdict=blocked
+[07:51:30] PASS  인가 맵: nodes·edges 비어 있지 않음  HTTP 200, nodes=12, edges=13
+[07:51:30] PASS  인가 맵: 엣지에 from·to·rule·status 포함  sample={'from': 'actor:admin', 'to': 'resource:admin-path', 'label': '관리자 권한 접근', 'rule': '', 'status': 'ok'}
+[07:51:30] PASS  패치 인증서: 승인 없이 호출 거부 (400)  HTTP 400
+[07:51:31] PASS  패치 인증서: 패치 모드 발급 (certificate_id·steps_blocked 6·audit.entry_hash)  HTTP 200, cert=CERT-20261212-8270, steps_blocked=6, audit={'ok': False, 'entry_hash': 'edbfac32b779ebf919aa337068f1c15bc3a8acc9a71c9848b74196f44bebadbb', 'total': 101}
+[07:51:31] PASS  패치 인증서: 다운로드 PDF 200  HTTP 200, application/pdf, 24228 bytes
+[07:51:32] PASS  패치 인증서: 취약 모드에서도 발급 + 발급 후 취약 모드 복원  HTTP 200, issued=True, steps_blocked=6, mode_patched=False
+[07:51:32] ============================================================
+[07:51:32] RESULT: ALL PASS

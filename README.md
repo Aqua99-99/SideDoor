@@ -7,9 +7,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v3.2.0-16283f" alt="version v3.2.0">
+  <img src="https://img.shields.io/badge/version-v3.3.0-16283f" alt="version v3.3.0">
   <img src="https://img.shields.io/badge/ruleset-PP--3.2-16283f" alt="ruleset PP-3.2">
-  <img src="https://img.shields.io/badge/E2E-168%20ALL%20PASS-22c55e" alt="E2E 168 ALL PASS">
+  <img src="https://img.shields.io/badge/E2E-253%20ALL%20PASS-22c55e" alt="E2E 253 ALL PASS">
 </p>
 
 ---
@@ -26,7 +26,7 @@
 
 | 항목 | 결과 |
 | --- | --- |
-| E2E 테스트 | 168개 검사 ALL PASS (2026-12-12 마지막 실행) |
+| E2E 테스트 | 253개 검사 ALL PASS (2026-12-12 마지막 실행) |
 | 발견 자산 | 72개 (시스템 3개 × 24개) |
 | 점검 룰 | PP-01~PP-11, 11종 (룰셋 PP-3.2) |
 | 취약 건수 | 취약 모드 33건 → 패치 후 0건 |
@@ -103,7 +103,7 @@ PDF / Markdown / JSON / CSV / 평가기준 형식(JSON·CSV)으로 내보낸다.
 | PP-03 | 인증 없는 API 노출 | 토큰 없이 200이면 취약, 401이면 양호 |
 | PP-04 | 파일 업로드 무검증 | 마커 `.html` 업로드를 샌드박스에 실제 저장하면 취약, 415로 거부하면 양호 (실행 금지, 점검 후 삭제) |
 | PP-05 | 디버그 경로 노출 | 200이면 취약, 404면 양호 |
-| PP-06 | SQL 인젝션 | `' OR '1'='1` 검색에 실제 SQLite에서 전체 100건이 나오면 취약, 파라미터 바인딩 0건이면 양호 |
+| PP-06 | SQL 인젝션 | `' OR '1'='1` 검색 결과가 무의미한 기준 검색어(베이스라인, 0건 기대)보다 많으면 취약, 같거나 0건이면 양호 (베이스라인 비교 — 절대 건수 임계값 아님) |
 | PP-07 | SSRF 가능 파라미터 | 내부 서비스(8002)로 실제 fetch가 200이면 취약, 400으로 차단하면 양호 (루프백만 요청 가능) |
 | PP-08 | 보안 헤더 누락 | 헤더 누락 시 취약 (낮음) |
 | PP-09 | 대량 조회 허용 | limit=1000 요청에 20건 초과 반환 시 취약 |
@@ -120,7 +120,7 @@ SideDoor/
 ├── mock_app/             취약한 대출모집인 조회 앱 목업 (8001/8003/8004) + 내부 서비스 (8002)
 ├── scanner/              점검 엔진 (발견·PP-01~PP-11·검증·보고서·lifecycle·커스텀 룰·Nuclei 러너)
 ├── agent/                AI 공격 에이전트 (6단계 체인, 승인 게이트, LLM or 휴리스틱 폴백)
-├── cloud/                클라우드 상관 (합성 CloudTrail 12건·GuardDuty 3건 → 상관 10건)
+├── cloud/                클라우드 상관 (합성 CloudTrail 12건·GuardDuty 3건 → 상관 8건(distinct, 취약 모드 기준))
 ├── rules/                Nuclei 템플릿 5종 + YAML 커스텀 룰 (샘플 CU-01)
 ├── wordlists/            발견 워드리스트 (52개 경로)
 ├── docs/                 설치·운영·판매·네트워크·공격 TTP·트렌드 문서 + 브랜드 + 스크린샷
@@ -134,7 +134,7 @@ SideDoor/
 ```bash
 git clone https://github.com/Aqua99-99/SideDoor.git
 cd SideDoor
-cp .env.example .env   # SECRET_KEY와 PERIMETERPROOF_ADMIN_PASSWORD를 바꾼다
+cp .env.example .env   # PERIMETERPROOF_ADMIN_PASSWORD를 바꾼다
 # PDF 한글 폰트 준비 (바이너리라 GitHub에는 포함되지 않는다. 1회만, 인터넷 필요)
 curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
 python3 -m venv .venv && .venv/bin/pip install fonttools
@@ -146,8 +146,12 @@ Docker 없이 로컬 실행만 하려면:
 
 ```bash
 cp .env.example .env
+# PDF 한글 폰트 준비 (바이너리라 GitHub에는 포함되지 않는다. 1회만, 인터넷 필요)
+curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
+python3 -m venv .venv && .venv/bin/pip install fonttools
+.venv/bin/python scripts/subset_font.py /tmp/NotoSansKR.ttf
 ./run.sh          # 목업 3개 + 내부 서비스 + 대시보드 기동
-./run.sh test     # E2E 테스트 1회 (168개 검사 전부 통과 기대)
+./run.sh test     # E2E 테스트 1회 (253개 검사 전부 통과 기대)
 ./stop.sh         # 종료
 ```
 
@@ -162,7 +166,7 @@ cp .env.example .env
 | [`docs/ATTACK-TTP.md`](docs/ATTACK-TTP.md) | PP 룰 ↔ ARTEX TTP 매핑, 재현 범위와 한계, ARTEX 비임베드 근거 |
 | [`docs/TRENDS.md`](docs/TRENDS.md) | GitHub 보안 기술 평가 — Nuclei·ffuf 채택, ZAP·sqlmap·Amass 보류 근거 |
 | [`docs/brand/BRAND.md`](docs/brand/BRAND.md) | 브랜드 가이드라인 — 이름, 로고, 색상, 서체, 톤 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 버전 이력 — v1부터 v3.2.0까지 변경 기록 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 버전 이력 — v1부터 v3.3.0까지 변경 기록 |
 | [`SECURITY.md`](SECURITY.md) | 취약점 신고·지원 범위·책임 있는 공개 |
 | [`FINAL_REPORT.md`](FINAL_REPORT.md) | 최종완료 결과보고서 — 사이클별 검증 기록과 수치 |
 

@@ -13,6 +13,10 @@
 """
 from __future__ import annotations
 
+# A5: 심각도 어휘(심각/높음/보통/낮음)와 가중치 WEIGHT가 단일 기준점이다.
+# scanner/checks.py의 SEVERITY는 여기서 가중치를 가져오고,
+# scanner/nuclei.py의 SEVERITY_MAP 값도 이 키와 같은 라벨을 쓴다.
+# 라벨·가중치를 바꾸면 세 곳을 함께 확인해야 한다.
 WEIGHT = {"심각": 3.0, "높음": 2.0, "보통": 1.0, "낮음": 0.5}
 SENSITIVITY = {"PP-01": 1.0, "PP-02": 1.0, "PP-03": 1.0, "PP-04": 1.0, "PP-05": 0.6, "PP-06": 1.0, "PP-08": 0.6, "PP-09": 1.0, "PP-10": 0.6, "PP-11": 1.0}
 

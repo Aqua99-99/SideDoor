@@ -1,9 +1,14 @@
 """발견 모듈 — 목업 도메인에서 서브도메인/API 자동 목록화.
 
 방법 (기획서 5장 + ffuf 방식 강화):
-1. soft-404 보정: 발견 전에 무작위 경로를 먼저 요청해 기준 응답
-   (상태·본문 해시)을 잡는다. 이후 응답이 기준과 동일하면 없는
-   경로가 200을 돌려주는 soft-404이므로 자산에서 제외한다.
+1. soft-404 보정: 발견 전에 무작위 경로 2~3개를 먼저 요청해 기준 응답
+   (상태·본문 길이 구간·정규화 본문)을 잡는다. 이후 응답이 기준과
+   비슷하면 없는 경로가 200을 돌려주는 soft-404이므로 자산에서
+   제외한다. 본문 비교는 숫자·타임스탬프·16진 토큰을 지운 뒤
+   difflib 유사도로 하므로, 요청마다 본문이 조금씩 달라지는 동적
+   에러 페이지에도 보정이 동작한다. 보정 프로브가 전부 실패하면
+   경고를 남기고 보정 없이 진행하며, 결과에 "soft-404 보정 미적용"
+   표시를 남긴다 (D4).
 2. 경로 열거: 외부 워드리스트(wordlists/paths.txt, 버전 고정 데이터)를
    GET으로 확인해 살아 있는 자산을 찾는다. (method="path-enum")
 3. 재귀 탐색 (깊이 2): 발견된 자산의 1단계 접두사(예: /api/, /recruiter/)
@@ -11,12 +16,18 @@
    요청하지 않으며, 재귀에서 새로 찾은 자산은 method="ffuf"로 표시한다.
 4. Host 헤더 서브도메인 탐색: `<후보>.mock.local` Host 헤더로 요청해
    목업이 구분해 응답하는 자산을 찾는다. (로컬에서만 동작)
+   **목업 전용:** 판정은 목업 index()가 만들어주는 응답 JSON의
+   `host_asset` 필드에 의존한다. 실제 서버는 이 필드를 주지 않으므로
+   이 탐색은 목업 시나리오용이며, 일반 판정(응답 차이 비교)으로
+   바꾸는 것은 하지 않았다 (D5).
 5. 분류: 모집인용 / 직원용 / 관리용 / 외주·제휴 / API 로 태깅한다.
 """
 from __future__ import annotations
 
-import hashlib
+import difflib
+import re
 import secrets
+import statistics
 from pathlib import Path
 
 import httpx
@@ -103,40 +114,131 @@ def _load_wordlist() -> list[str]:
     return paths or [p for p, _ in PATH_CANDIDATES]
 
 
-def _calibrate_soft404(client: httpx.Client, base: str) -> tuple[int, str] | None:
-    """soft-404 보정: 존재하지 않을 무작위 경로를 요청해 기준 응답을 잡는다.
+# soft-404 보정 프로브 수와 본문 유사도 임계값 (D4).
+SOFT404_PROBE_COUNT = 3
+SOFT404_SIMILARITY_THRESHOLD = 0.9
 
-    목업은 없는 경로에 404를 주므로 기준은 보통 (404, 본문 해시)가 된다.
-    없는 경로에도 200을 돌려주는 서버(soft-404)에서는 기준이 (200, 해시)가
-    되어, 이후 모든 동일 응답이 자산에서 제외된다.
+# 본문 길이 허용 오차: 중앙값 기준 max(64바이트, 10%).
+SOFT404_LENGTH_SLACK_BYTES = 64
+SOFT404_LENGTH_SLACK_RATIO = 0.10
+
+
+def _normalize_body(text: str) -> str:
+    """soft-404 비교용 본문 정규화: 동적 토큰을 지운다.
+
+    타임스탬프·요청 ID·CSRF 토큰·16진 토큰·숫자를 지워, 요청마다
+    본문이 조금씩 달라지는 동적 에러 페이지도 같은 템플릿으로
+    비교할 수 있게 한다. 정규화한 본문은 비교용일 뿐 저장하지 않는다.
     """
-    probe = f"/__sidedoor_probe_{secrets.token_hex(4)}"
-    try:
-        resp = client.get(base + probe)
-    except httpx.RequestError:
+    if not text:
+        return ""
+    text = re.sub(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?"
+                  r"(?:Z|[+-]\d{2}:?\d{2})?", " ", text)
+    text = re.sub(r"\b[0-9a-f]{8,}\b", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\d+", "#", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def _calibrate_soft404(client: httpx.Client, base: str) -> dict | None:
+    """soft-404 보정: 존재하지 않을 무작위 경로 2~3개를 요청해 기준을 잡는다.
+
+    기준 = {"status": 대표 상태 코드, "lengths": [본문 길이...],
+            "bodies": [정규화 본문...]}. 프로브가 전부 실패하면 None을
+    반환하고 경고 로그를 남긴다. 그 경우 보정 없이 진행한다 (D4).
+    목업은 없는 경로에 404를 주므로 기준은 보통 (404, ...)가 된다.
+    없는 경로에도 200을 돌려주는 서버(soft-404)에서는 기준이 (200, ...)
+    이 되어, 이후 비슷한 응답이 자산에서 제외된다.
+    """
+    samples: list[tuple[int, int, str]] = []
+    for _ in range(SOFT404_PROBE_COUNT):
+        probe = f"/__sidedoor_probe_{secrets.token_hex(4)}"
+        try:
+            resp = client.get(base + probe)
+        except httpx.RequestError:
+            continue
+        samples.append((resp.status_code, len(resp.content),
+                        _normalize_body(resp.text or "")))
+    if not samples:
+        print("[perimeterproof] 경고: soft-404 보정 프로브가 전부 실패했다 — "
+              "보정 없이 발견을 진행한다 (soft-404 보정 미적용).", flush=True)
         return None
-    return (resp.status_code, hashlib.sha256(resp.content).hexdigest())
+    # 대표 상태는 최빈값, 길이는 중앙값 기준으로 구간을 잡는다.
+    status = statistics.mode([s for s, _, _ in samples])
+    return {
+        "status": status,
+        "lengths": [n for _, n, _ in samples],
+        "bodies": [b for _, _, b in samples],
+    }
 
 
-def _is_soft404(resp: httpx.Response, baseline: tuple[int, str] | None) -> bool:
-    """응답이 보정 기준과 동일(상태 같고 본문 해시 같음)하면 soft-404이다."""
+def _is_soft404(resp: httpx.Response, baseline: dict | None) -> bool:
+    """응답이 보정 기준과 비슷하면 soft-404이다.
+
+    조건 3가지: 상태 코드가 기준과 같고, 본문 길이가 기준 길이
+    구간(중앙값 ± max(64바이트, 10%)) 안에 있고, 정규화 본문과
+    기준 본문 중 하나라도 difflib 유사도 0.9 이상이면 soft-404.
+    기준이 없으면(보정 실패) False — 보정이 꺼진 채로 진행한다.
+    """
     if baseline is None:
         return False
-    return (resp.status_code == baseline[0]
-            and hashlib.sha256(resp.content).hexdigest() == baseline[1])
+    if resp.status_code != baseline["status"]:
+        return False
+    lengths = baseline["lengths"]
+    median_len = statistics.median(lengths)
+    slack = max(SOFT404_LENGTH_SLACK_BYTES,
+                median_len * SOFT404_LENGTH_SLACK_RATIO)
+    if abs(len(resp.content) - median_len) > slack:
+        return False
+    norm = _normalize_body(resp.text or "")
+    if not norm and not any(baseline["bodies"]):
+        return True  # 둘 다 빈 본문이면 같은 템플릿으로 본다
+    for base_body in baseline["bodies"]:
+        if not base_body and not norm:
+            return True
+        if base_body and norm and difflib.SequenceMatcher(
+                None, norm, base_body).ratio() >= SOFT404_SIMILARITY_THRESHOLD:
+            return True
+    return False
 
 
-def _is_asset(resp: httpx.Response, baseline: tuple[int, str] | None) -> bool:
+class DiscoveryResult(list):
+    """discover() 반환값: 자산 dict 목록 + 보정 상태 속성.
+
+    list 그대로 동작하므로 기존 호출처(len, 순회, JSON 직렬화)가
+    그대로 동작한다. soft404_calibrated가 False면 보정이 적용되지
+    않았고, soft404_note에 "soft-404 보정 미적용" 표시가 들어간다 (D4).
+    """
+
+    soft404_calibrated: bool = True
+    soft404_note: str = ""
+
+
+def _is_asset(resp: httpx.Response, baseline: dict | None) -> bool:
     """살아 있는 자산인지 판정한다. 404와 soft-404는 제외한다.
 
     401/403은 존재하지만 인증이 필요한 자산이다.
+    405 Method Not Allowed도 자산이다 (D1): 경로가 존재해 메소드
+    불일치를 돌려준 것이므로, 존재 근거로 충분하다. 예:
+    /recruiter/upload는 POST만 정의돼 있어 GET에 405를 돌려주지만
+    업로드 엔드포인트로 살아 있는 자산이다. 자산 레코드의 "status"
+    필드에 실제 상태 코드(405 등)가, "method" 필드에 발견 방법
+    (path-enum/ffuf/host-header)이 기록되므로, 405 자산은 200/401
+    자산과 구분할 수 있다. 500 이상은 제외한다 — 존재 여부와 건강
+    상태를 구분하지 못하는 한계는 남는다.
     """
     if resp.status_code >= 500 or resp.status_code == 404:
         return False
     return not _is_soft404(resp, baseline)
 
 
-def discover(base_url: str, timeout: float = 5.0) -> list[dict]:
+def discover(base_url: str, timeout: float = 5.0) -> DiscoveryResult:
+    """자산을 발견해 DiscoveryResult(자산 dict 목록)를 반환한다.
+
+    반환값은 list 그대로 동작하며, soft404_calibrated / soft404_note
+    속성에 보정 적용 여부가 들어간다. 보정 프로브가 전부 실패하면
+    soft404_calibrated=False, soft404_note="soft-404 보정 미적용"이다.
+    """
     base = validate_base_url(base_url)
     assets: dict[str, dict] = {}
     visited: set[str] = set()
@@ -182,7 +284,11 @@ def discover(base_url: str, timeout: float = 5.0) -> list[dict]:
             for word in RECURSION_WORDS:
                 _probe(f"{prefix}/{word}", "ffuf", depth=2)
 
-        # 3) Host 헤더 서브도메인 탐색
+        # 3) Host 헤더 서브도메인 탐색 (D5: 목업 전용 — 판정은 목업
+        # index()가 만들어주는 응답 JSON의 host_asset 필드에 의존한다.
+        # 실제 서버는 이 필드를 주지 않으므로 목업 밖에서는 자산으로
+        # 잡히지 않는다. 일반 판정(응답 차이 비교)으로 바꾸는 것은
+        # 하지 않았다.)
         for sub in SUBDOMAIN_CANDIDATES:
             try:
                 resp = client.get(base + "/", headers={"Host": f"{sub}.mock.local"})
@@ -202,4 +308,7 @@ def discover(base_url: str, timeout: float = 5.0) -> list[dict]:
                         "status": 200,
                         "path": info.get("path", "/"),
                     }
-    return sorted(assets.values(), key=lambda a: a["asset"])
+    result = DiscoveryResult(sorted(assets.values(), key=lambda a: a["asset"]))
+    result.soft404_calibrated = baseline is not None
+    result.soft404_note = "" if baseline is not None else "soft-404 보정 미적용"
+    return result

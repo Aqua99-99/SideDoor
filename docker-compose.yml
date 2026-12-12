@@ -1,4 +1,4 @@
-# PerimeterProof — 멀티 시스템 구성 (3단계)
+# SideDoor — 멀티 시스템 구성 (3단계)
 #
 # 서비스 5개:
 # - dashboard (8000): 대시보드. edge 네트워크에만 연결된다.
@@ -14,6 +14,8 @@
 #   이 네트워크에 없어 내부 서비스에 직접 닿을 수 없다. 내부 서비스에는
 #   목업의 /api/fetch(SSRF 취약 경로)로만 닿을 수 있게 설계했다.
 #   이것이 PP-07 피벗 시나리오의 전제다.
+#   단, internal 포트는 호스트 루프백(127.0.0.1:8002)에도 게시돼 있어
+#   호스트에서는 직접 확인용으로 닿을 수 있다. 컨테이너 간 분리는 유지된다.
 # - 컨테이너 안에서는 0.0.0.0에 바인딩하지만, 호스트 게시 포트는
 #   127.0.0.1로만 제한한다. 외부 네트워크 노출은 없다.
 # - PERIMETERPROOF_COMPOSE=1일 때만 스캐너가 서비스 이름을 대상으로
@@ -24,12 +26,12 @@
 services:
   dashboard:
     build: .
+    restart: unless-stopped
     environment:
       - PERIMETERPROOF_COMPOSE=1
       - PERIMETERPROOF_BASE_URL=http://recruiter:8001
-      # v3.0 A단계: 비밀키·초기 관리자 계정은 .env 또는 셸 환경변수로만 주입한다.
-      # 미지정 시 임시 비밀키 + 계정 미생성 상태로 뜨고, 시작 로그에 안내가 나온다.
-      - PERIMETERPROOF_SECRET_KEY=${PERIMETERPROOF_SECRET_KEY:-}
+      # v3.0 A단계: 초기 관리자 계정은 .env 또는 셸 환경변수로만 주입한다.
+      # 미지정 시 계정 미생성 상태로 뜨고, 시작 로그에 안내가 나온다.
       - PERIMETERPROOF_ADMIN_USER=${PERIMETERPROOF_ADMIN_USER:-}
       - PERIMETERPROOF_ADMIN_PASSWORD=${PERIMETERPROOF_ADMIN_PASSWORD:-}
       - PERIMETERPROOF_DB_PATH=/app/data/perimeterproof.db
@@ -48,13 +50,18 @@ services:
       retries: 5
       start_period: 10s
     depends_on:
-      - recruiter
-      - ods
-      - partner
-      - internal
+      recruiter:
+        condition: service_healthy
+      ods:
+        condition: service_healthy
+      partner:
+        condition: service_healthy
+      internal:
+        condition: service_healthy
 
   recruiter:
     build: .
+    restart: unless-stopped
     environment:
       - PERIMETERPROOF_COMPOSE=1
       - MOCK_SERVICE=recruiter
@@ -65,9 +72,17 @@ services:
     networks:
       - edge
       - internal
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   ods:
     build: .
+    restart: unless-stopped
     environment:
       - PERIMETERPROOF_COMPOSE=1
       - MOCK_SERVICE=ods
@@ -78,9 +93,17 @@ services:
     networks:
       - edge
       - internal
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   partner:
     build: .
+    restart: unless-stopped
     environment:
       - PERIMETERPROOF_COMPOSE=1
       - MOCK_SERVICE=partner
@@ -91,9 +114,17 @@ services:
     networks:
       - edge
       - internal
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   internal:
     build: .
+    restart: unless-stopped
     environment:
       - PERIMETERPROOF_COMPOSE=1
     command: python -m uvicorn mock_app.internal_service:app --host 0.0.0.0 --port 8002
@@ -101,6 +132,13 @@ services:
       - "127.0.0.1:8002:8002"
     networks:
       - internal
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 networks:
   edge:
