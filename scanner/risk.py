@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 WEIGHT = {"심각": 3.0, "높음": 2.0, "보통": 1.0, "낮음": 0.5}
-SENSITIVITY = {"PP-01": 1.0, "PP-02": 1.0, "PP-03": 1.0, "PP-05": 0.6, "PP-08": 0.6, "PP-09": 1.0, "PP-10": 0.6}
+SENSITIVITY = {"PP-01": 1.0, "PP-02": 1.0, "PP-03": 1.0, "PP-05": 0.6, "PP-08": 0.6, "PP-09": 1.0, "PP-10": 0.6, "PP-11": 1.0}
 
 
 def score_finding(finding: dict, exposure: float = 1.0) -> dict:

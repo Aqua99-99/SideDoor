@@ -44,7 +44,7 @@ def _env_bool(name: str, default: bool = False) -> bool:
 # --- 대시보드 / 스캐너 기본 설정 ---
 BASE_URL = _env("PERIMETERPROOF_BASE_URL", "http://127.0.0.1:8001")
 COMPOSE_MODE = _env_bool("PERIMETERPROOF_COMPOSE", False)
-RULESET_VERSION = "PP-3.1"  # PP-3.0 + v3.0 B단계(대상 관리·예약·알림·내보내기·해시 체인·lifecycle·커스텀 룰)
+RULESET_VERSION = "PP-3.2"  # PP-3.1 + PP-11 하드코딩 비밀정보 점검 룰
 
 # --- 보안 ---
 # SECRET_KEY가 없으면 프로세스마다 임시 키를 만들어 세션이 재시작 시

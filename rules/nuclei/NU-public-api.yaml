@@ -1,0 +1,15 @@
+# 자사 Nuclei 호환 템플릿 — 인증 없는 공개 API 노출 (PP-03 대응).
+# 목업 동작: 취약 모드 GET /api/public/loans/1 무인증 200, 패치 모드 401.
+id: public-api
+info:
+  name: "인증 없는 공개 API 노출 (Nuclei 호환)"
+  severity: high
+  description: "토큰 없이 공개 API로 고객 정보를 조회할 수 있으면 인증 누락이다."
+  tags: [exposure, api, auth-bypass]
+http:
+  - method: GET
+    path:
+      - /api/public/loans/1
+    matchers:
+      - type: status
+        status: [200]

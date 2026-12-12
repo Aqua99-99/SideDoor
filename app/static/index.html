@@ -291,7 +291,7 @@
     </div>
   </div>
   <div class="top-meta">
-    <span class="pill pill-ruleset">룰셋 PP-3.1</span>
+    <span class="pill pill-ruleset">룰셋 PP-3.2</span>
     <span class="pill pill-mode" id="mode-pill">모드: 확인 중…</span>
     <span class="pill pill-target">대상 127.0.0.1:8001 · 합성 데이터 100명</span>
     <span class="pill" id="user-pill" style="display:none"></span>
@@ -361,7 +361,7 @@
         <div class="onboard-step" id="ob-step2">
           <div class="os-title">2단계 · 첫 스캔</div>
           <div class="os-state" id="ob-state2">확인 중…</div>
-          <p>대출모집인 목업(8001)에 PP-01~PP-10 점검을 한 번 돌립니다. 약 10초 걸립니다.</p>
+          <p>대출모집인 목업(8001)에 PP-01~PP-11 점검을 한 번 돌립니다. 약 10초 걸립니다.</p>
           <button class="btn-primary" data-need="operator" onclick="onboardingScan()">첫 스캔 실행</button>
         </div>
         <div class="onboard-step" id="ob-step3">
@@ -394,7 +394,7 @@
             <h3><span class="band-no">1</span>신뢰 상태 — 지금 이 결과를 믿을 수 있는가</h3>
             <div class="kpis">
               <div class="kpi"><div class="label">발견 자산</div><div class="value" id="kpi-assets">-</div><div class="sub">경로·호스트 열거</div></div>
-              <div class="kpi"><div class="label">취약 건수</div><div class="value" id="kpi-vuln">-</div><div class="sub">PP-01~PP-10 중 취약 판정</div></div>
+              <div class="kpi"><div class="label">취약 건수</div><div class="value" id="kpi-vuln">-</div><div class="sub">PP-01~PP-11 중 취약 판정</div></div>
               <div class="kpi"><div class="label">검증 (패치 전 → 후)</div><div class="value" id="kpi-verify">-</div><div class="sub">패치 전후 비교</div></div>
               <div class="kpi"><div class="label">보고서</div><div class="value" id="kpi-report">미생성</div><div class="sub">outputs/reports/latest.md</div></div>
             </div>
@@ -510,7 +510,7 @@
               </div>
               <div class="step">
                 <span class="num">2</span><h3>점검</h3>
-                <p>PP-01~PP-10 룰셋으로 취약점을 점검하고 위험도를 매깁니다.</p>
+                <p>PP-01~PP-11 룰셋으로 취약점을 점검하고 위험도를 매깁니다.</p>
                 <button class="btn-primary" data-need="operator" onclick="call('/api/scan', {base_url: BASE})">점검 실행</button>
                 <span class="step-status" id="step2-status">대기 중</span>
               </div>
@@ -629,7 +629,7 @@
 
           <section class="card">
             <h2>AI 공격 에이전트</h2>
-            <p class="desc">발견+점검 결과를 보고 다단계 공격 체인(정찰 → PP-01 타인 조회 → PP-07 경유 내부 피벗 → 유출 경로 확인)을 계획합니다.
+            <p class="desc">발견+점검 결과를 보고 6단계 공격 체인(정찰 → PP-01 타인 조회 → PP-06 SQLi 검색 → PP-07 경유 내부 피벗 → PP-09 대량 조회 → 유출 경로 확인)을 계획합니다. 취약한 룰에 해당하는 단계만 포함하는 조건부 체인입니다(패치 모드에서는 정찰+유출 경로 확인만).
             악용 단계는 승인 체크를 켜야 실행되고, 승인 없으면 blocked로 기록됩니다. 대상은 127.0.0.1 목업뿐입니다.
             LLM이 설정되지 않으면 결정적 휴리스틱 플래너(폴백)로 동작합니다.
             LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
@@ -653,7 +653,7 @@
         <section class="view" id="view-rules">
           <section class="card">
             <h2>커스텀 룰 (YAML)</h2>
-            <p class="desc">PP-01~PP-10을 건드리지 않고 YAML로 새 탐지 룰을 추가합니다 (룰 하나 = 파일 하나, id는 <code>CU-01</code> 형식).
+            <p class="desc">PP-01~PP-11을 건드리지 않고 YAML로 새 탐지 룰을 추가합니다 (룰 하나 = 파일 하나, id는 <code>CU-01</code> 형식).
             요청은 GET만 허용하고, 판정은 상태 코드·본문 포함·정규식 매치입니다. 탐지 단계에만 쓰고, 실제 재현·검증은 기존 사람 승인 게이트를 유지합니다.</p>
             <div class="table-wrap">
               <table id="rules-table"><tr><th>ID</th><th>제목</th><th>심각도</th><th>설명</th><th>관리</th></tr></table>
@@ -761,7 +761,7 @@
     </div><!-- /.console-layout -->
   </div><!-- /#console -->
 
-  <footer>사이드도어 SideDoor PP-3.1 · 대상은 로컬 목업뿐입니다 · 실금융망·제3자 시스템에는 절대 적용하지 마세요</footer>
+  <footer>사이드도어 SideDoor PP-3.2 · 대상은 로컬 목업뿐입니다 · 실금융망·제3자 시스템에는 절대 적용하지 마세요</footer>
 </main>
 
 <script>

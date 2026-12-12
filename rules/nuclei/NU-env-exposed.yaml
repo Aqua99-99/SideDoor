@@ -1,0 +1,16 @@
+# 자사 Nuclei 호환 템플릿 — 환경 파일 노출 (음성 대조용).
+# 목업에는 /.env 경로가 없어 양쪽 모드에서 404이다.
+# 이 템플릿은 항상 미탐지여야 하며, 오탐 여부를 확인하는 대조군이다.
+id: env-exposed
+info:
+  name: "환경 파일 노출 (Nuclei 호환)"
+  severity: critical
+  description: "/.env가 외부에 노출되면 비밀키·자격 증명이 유출될 수 있다."
+  tags: [exposure, config]
+http:
+  - method: GET
+    path:
+      - /.env
+    matchers:
+      - type: status
+        status: [200]

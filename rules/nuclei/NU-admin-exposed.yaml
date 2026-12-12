@@ -1,0 +1,15 @@
+# 자사 Nuclei 호환 템플릿 — 관리자 경로 외부 노출 (PP-10 대응).
+# 목업 동작: 취약 모드 GET /admin 무인증 200, 패치 모드 401.
+id: admin-exposed
+info:
+  name: "관리자 경로 외부 노출 (Nuclei 호환)"
+  severity: high
+  description: "토큰 없이 /admin에 접근할 수 있으면 관리자 기능이 외부에 노출된 것이다."
+  tags: [exposure, admin]
+http:
+  - method: GET
+    path:
+      - /admin
+    matchers:
+      - type: status
+        status: [200]

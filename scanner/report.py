@@ -150,7 +150,7 @@ def build_report(base_url: str, assets: list[dict], findings: list[dict],
         f"- 발견 자산: {len(assets)}개"
         + (f", 미등재 자산: {unregistered.get('unregistered_count', 0)}건"
            if unregistered is not None else ""),
-        "- 점검 룰: PP-01~PP-10 (인가·세션 검증, 업로드·SQLi·SSRF 등 ARTEX 대표 취약 유형)",
+        "- 점검 룰: PP-01~PP-11 (인가·세션 검증, 업로드·SQLi·SSRF, 하드코딩 비밀정보 등 ARTEX 대표 취약 유형)",
         "",
         "### 점검 방법",
         "- 발견: 경로 열거 + Host 헤더 서브도메인 탐색 (워드리스트 기반, DNS/CT 로그 연동 없음)",

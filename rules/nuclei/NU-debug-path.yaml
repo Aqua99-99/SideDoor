@@ -1,0 +1,15 @@
+# 자사 Nuclei 호환 템플릿 — 디버그 경로 노출 (PP-05 대응).
+# 목업 동작: 취약 모드 GET /debug 200, 패치 모드 404.
+id: debug-path
+info:
+  name: "디버그 경로 노출 (Nuclei 호환)"
+  severity: medium
+  description: "운영 환경에 /debug 같은 디버그 경로가 남아 있으면 내부 정보가 노출될 수 있다."
+  tags: [exposure, debug]
+http:
+  - method: GET
+    path:
+      - /debug
+    matchers:
+      - type: status
+        status: [200]

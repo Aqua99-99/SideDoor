@@ -1,0 +1,19 @@
+# 자사 Nuclei 호환 템플릿 — 보안 헤더 누락 (PP-08 대응).
+# 목업 동작: 취약 모드에는 X-Content-Type-Options 헤더가 없고,
+# 패치 모드에는 nosniff로 설정된다. negative 매처로 부재를 탐지한다.
+id: missing-sec-headers
+info:
+  name: "보안 헤더 누락 (Nuclei 호환)"
+  severity: low
+  description: "X-Content-Type-Options 헤더가 없으면 MIME 스니핑으로 콘텐츠가 오해석될 수 있다."
+  tags: [misconfig, headers]
+http:
+  - method: GET
+    path:
+      - /
+    matchers:
+      - type: word
+        part: header
+        words:
+          - x-content-type-options
+        negative: true

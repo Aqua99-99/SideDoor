@@ -244,7 +244,7 @@ def main() -> int:
                     any("recruiter" in a for a in assets) and any("ods" in a for a in assets)
                     and any("admin" in a for a in assets), str(assets))
 
-        # 2) 점검 (취약 모드) — PP-01~PP-10 전종 10건
+        # 2) 점검 (취약 모드) — PP-01~PP-11 전종 11건
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
         data = json.loads(body) if s == 200 else {}
         findings = {f["rule"]: f for f in data.get("findings", [])}
@@ -255,15 +255,15 @@ def main() -> int:
         ok &= check("점검: PP-04/06/07 신규 취약 검출",
                     all(findings.get(r, {}).get("vulnerable") for r in ("PP-04", "PP-06", "PP-07")),
                     f"신규: {[r for r in ('PP-04', 'PP-06', 'PP-07') if findings.get(r, {}).get('vulnerable')]}")
-        ok &= check("점검: 총 취약 10건 (PP-01~PP-10 전종)",
-                    len(vuln) == 10 and len(findings) == 10, f"{len(vuln)}건 / 룰 {len(findings)}종")
+        ok &= check("점검: 총 취약 11건 (PP-01~PP-11 전종)",
+                    len(vuln) == 11 and len(findings) == 11, f"{len(vuln)}건 / 룰 {len(findings)}종")
         # v3.0 A단계: 스캔 이력이 SQLite DB에 남는다
         scan_id = data.get("scan_id")
         s, body = get(f"{APP}/api/scans/{scan_id}") if scan_id else (0, "{}")
         saved = json.loads(body) if s == 200 else {}
         ok &= check("영속 저장소: 스캔 이력 DB 저장·조회",
-                    s == 200 and saved.get("vuln_count") == 10
-                    and len(saved.get("findings", [])) == 10,
+                    s == 200 and saved.get("vuln_count") == 11
+                    and len(saved.get("findings", [])) == 11,
                     f"scan_id={scan_id}, vuln={saved.get('vuln_count')}")
 
         # 3) 패치 전 뚫림 직접 확인 (PP-01)
@@ -347,7 +347,7 @@ def main() -> int:
         ok &= check("보고서: latest.md 생성", s == 200 and latest.exists() and "위험도" in body,
                     f"HTTP {s}, {latest.stat().st_size if latest.exists() else 0} bytes")
         ok &= check("보고서: 패치 전후 비교 포함",
-                    "패치 전 취약: 10건" in body and "패치 후 취약: 0건" in body, "전후 비교 섹션 확인")
+                    "패치 전 취약: 11건" in body and "패치 후 취약: 0건" in body, "전후 비교 섹션 확인")
         ok &= check("보고서: PP-01 항목 포함", "PP-01" in body and "IDOR" in body, "")
         ok &= check("보고서: PP-04/06/07 항목 포함",
                     "PP-04" in body and "PP-06" in body and "PP-07" in body, "")
@@ -465,21 +465,21 @@ def main() -> int:
         ok &= check("멀티: 전체 발견 63개 (시스템당 21개)",
                     s == 200 and data.get("total") == 63 and all(c == 21 for c in per.values()),
                     f"total={data.get('total')}, per={per}")
-        # 3개 시스템 전체 점검: 10건 x 3 = 30건 취약
+        # 3개 시스템 전체 점검: 11건 x 3 = 33건 취약
         s, body = post(f"{APP}/api/scan-all", {})
         data = json.loads(body) if s == 200 else {}
         per_v = {n: v.get("vuln_count") for n, v in data.get("systems", {}).items()}
-        ok &= check("멀티: 전체 점검 취약 30건 (시스템당 10건)",
-                    s == 200 and data.get("total_vuln") == 30
-                    and all(c == 10 for c in per_v.values()),
+        ok &= check("멀티: 전체 점검 취약 33건 (시스템당 11건)",
+                    s == 200 and data.get("total_vuln") == 33
+                    and all(c == 11 for c in per_v.values()),
                     f"total_vuln={data.get('total_vuln')}, per={per_v}")
-        # 3개 시스템 전체 검증: 30건 -> 0건 (승인 필요)
+        # 3개 시스템 전체 검증: 33건 -> 0건 (승인 필요)
         s, body = post(f"{APP}/api/verify-all", {"approved": False})
         ok &= check("멀티 가드레일: 승인 없는 전체 검증 거부", s == 400, f"HTTP {s}")
         s, body = post(f"{APP}/api/verify-all", {"approved": True})
         data = json.loads(body) if s == 200 else {}
-        ok &= check("멀티: 전체 검증 30건 -> 0건",
-                    data.get("total_before") == 30 and data.get("total_after") == 0,
+        ok &= check("멀티: 전체 검증 33건 -> 0건",
+                    data.get("total_before") == 33 and data.get("total_after") == 0,
                     f"{data.get('total_before')} -> {data.get('total_after')}")
         # 클라우드 상관: 합성 로그 생성 + 연관
         s, body = post(f"{APP}/api/cloud", {})
@@ -505,30 +505,30 @@ def main() -> int:
                     s == 200 and "멀티 시스템" in body, f"HTTP {s}")
 
         # 9) 이력·조치 가이드·내보내기 + 다크 모드 (PP-2.1)
-        # 조치 가이드: 룰 10종 전종, PP-06은 파라미터 바인딩 코드
+        # 조치 가이드: 룰 11종 전종, PP-06은 파라미터 바인딩 코드
         s, body = get(f"{APP}/api/remediation")
         data = json.loads(body) if s == 200 else {}
         rules = data.get("rules", {})
         pp06 = rules.get("PP-06", {})
-        ok &= check("조치 가이드: 룰 10종 전종",
-                    s == 200 and data.get("count") == 10 and len(rules) == 10,
+        ok &= check("조치 가이드: 룰 11종 전종",
+                    s == 200 and data.get("count") == 11 and len(rules) == 11,
                     f"HTTP {s}, count={data.get('count')}")
         ok &= check("조치 가이드: PP-06 파라미터 바인딩",
                     "?" in pp06.get("code", "") and "CWE-89" in pp06.get("ref", ""),
                     f"code={pp06.get('code', '')[:40]}")
-        # 이력: 점검을 실행하면 스냅샷이 남는다 (취약 10건)
+        # 이력: 점검을 실행하면 스냅샷이 남는다 (취약 11건)
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
         s, body = get(f"{APP}/api/history")
         data = json.loads(body) if s == 200 else {}
         snaps = data.get("snapshots", [])
         delta = data.get("delta_single") or {}
         ok &= check("이력: 점검 스냅샷 저장",
-                    s == 200 and len(snaps) >= 2 and snaps[0].get("vuln_count") == 10,
+                    s == 200 and len(snaps) >= 2 and snaps[0].get("vuln_count") == 11,
                     f"snapshots={len(snaps)}, latest_vuln={snaps[0].get('vuln_count') if snaps else None}")
-        ok &= check("이력: 추세 비교 (이전도 10건이면 지속 10건)",
-                    delta.get("persisted_count") == 10 and delta.get("fixed_count") == 0,
+        ok &= check("이력: 추세 비교 (이전도 11건이면 지속 11건)",
+                    delta.get("persisted_count") == 11 and delta.get("fixed_count") == 0,
                     f"fixed={delta.get('fixed_count')}, persisted={delta.get('persisted_count')}")
-        # 패치 모드로 바꾸고 다시 점검하면 해결 10건으로 추세가 바뀐다
+        # 패치 모드로 바꾸고 다시 점검하면 해결 11건으로 추세가 바뀐다
         s, body = post(f"{APP}/api/mode", {"patched": True, "approved": True})
         mode_ok = s == 200
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
@@ -546,22 +546,22 @@ def main() -> int:
         s, body = get(f"{APP}/api/history")
         data = json.loads(body) if s == 200 else {}
         delta = data.get("delta_single") or {}
-        ok &= check("이력: 추세 비교 (해결 10건)",
-                    delta.get("fixed_count") == 10 and delta.get("new_count") == 0
-                    and delta.get("before_vuln") == 10 and delta.get("after_vuln") == 0,
+        ok &= check("이력: 추세 비교 (해결 11건)",
+                    delta.get("fixed_count") == 11 and delta.get("new_count") == 0
+                    and delta.get("before_vuln") == 11 and delta.get("after_vuln") == 0,
                     f"fixed={delta.get('fixed_count')}, {delta.get('before_vuln')} -> {delta.get('after_vuln')}")
         # 취약 모드로 복원하고 다시 점검해 상태를 되돌린다
         s, body = post(f"{APP}/api/mode", {"patched": False, "approved": True})
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
         data = json.loads(body) if s == 200 else {}
-        ok &= check("이력: 취약 모드 복원 후 점검 10건",
-                    data.get("vuln_count") == 10, f"vuln={data.get('vuln_count')}")
-        # 내보내기: JSON은 findings 10건, CSV는 헤더 + PP-01 행
+        ok &= check("이력: 취약 모드 복원 후 점검 11건",
+                    data.get("vuln_count") == 11, f"vuln={data.get('vuln_count')}")
+        # 내보내기: JSON은 findings 11건, CSV는 헤더 + PP-01 행
         s, body = get(f"{APP}/api/export?format=json")
         data = json.loads(body) if s == 200 else {}
-        ok &= check("내보내기: JSON findings 10건",
-                    s == 200 and len(data.get("findings", [])) == 10
-                    and data.get("vuln_count") == 10 and data.get("ruleset") == "PP-3.1",
+        ok &= check("내보내기: JSON findings 11건",
+                    s == 200 and len(data.get("findings", [])) == 11
+                    and data.get("vuln_count") == 11 and data.get("ruleset") == "PP-3.2",
                     f"HTTP {s}, findings={len(data.get('findings', []))}, ruleset={data.get('ruleset')}")
         s, body = get(f"{APP}/api/export?format=csv")
         ok &= check("내보내기: CSV 헤더 + PP-01 행",
@@ -613,7 +613,7 @@ def main() -> int:
                     f"HTTP {s}")
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
         ok &= check("B 대상: 재활성화 후 스캔 가능", s == 200
-                    and json.loads(body).get("vuln_count") == 10, f"HTTP {s}")
+                    and json.loads(body).get("vuln_count") == 11, f"HTTP {s}")
         s, body = delete(f"{APP}/api/targets/test-target")
         ok &= check("B 대상: 삭제", s == 200, f"HTTP {s}")
         s, body = delete(f"{APP}/api/targets/test-target")
@@ -701,7 +701,7 @@ def main() -> int:
                     == "http://127.0.0.1:8899/hook", f"HTTP {s}")
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
         ok &= check("B 웹훅: 스캔 실행 (심각 3건)", s == 200
-                    and json.loads(body).get("vuln_count") == 10, f"HTTP {s}")
+                    and json.loads(body).get("vuln_count") == 11, f"HTTP {s}")
         hook_ok = False
         for _ in range(10):
             if webhook_hits and webhook_hits[0].get("critical_count") == 3:
@@ -770,8 +770,8 @@ def main() -> int:
         s, body = get(f"{APP}/api/findings?" + urllib.parse.urlencode({"system": "recruiter", "status": "신규"}))
         cases = json.loads(body).get("findings", []) if s == 200 else []
         pp01 = next((c for c in cases if c.get("rule") == "PP-01"), None)
-        ok &= check("B lifecycle: recruiter 신규 케이스 10건 (PP-01 포함)",
-                    s == 200 and len(cases) == 10 and pp01 is not None,
+        ok &= check("B lifecycle: recruiter 신규 케이스 11건 (PP-01 포함)",
+                    s == 200 and len(cases) == 11 and pp01 is not None,
                     f"HTTP {s}, cases={len(cases)}")
         ok &= check("B lifecycle: SLA 기한 설정 (심각 2일)",
                     pp01 is not None and pp01.get("sla_due") != "",
@@ -863,17 +863,17 @@ def main() -> int:
         ok &= check("B 커스텀 룰: CU-02 삭제", s == 200, f"HTTP {s}")
         s, body = delete(f"{APP}/api/custom-rules/CU-02")
         ok &= check("B 커스텀 룰: 없는 룰 삭제 404", s == 404, f"HTTP {s}")
-        # 기본 스캔은 여전히 PP-01~PP-10 전종 10건 (커스텀 룰 영향 없음)
+        # 기본 스캔은 여전히 PP-01~PP-11 전종 11건 (커스텀 룰 영향 없음)
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
         data = json.loads(body) if s == 200 else {}
-        ok &= check("B 커스텀 룰: 기본 스캔은 PP 10종 유지",
-                    s == 200 and data.get("vuln_count") == 10
-                    and len(data.get("findings", [])) == 10,
+        ok &= check("B 커스텀 룰: 기본 스캔은 PP 11종 유지",
+                    s == 200 and data.get("vuln_count") == 11
+                    and len(data.get("findings", [])) == 11,
                     f"HTTP {s}, vuln={data.get('vuln_count')}")
         # 대시보드: B단계 섹션 표기 확인 (대상 관리·예약·lifecycle 문구)
         s, body = get(f"{APP}/")
-        ok &= check("대시보드: 룰셋 PP-3.1 표기",
-                    s == 200 and "PP-3.1" in body, f"HTTP {s}")
+        ok &= check("대시보드: 룰셋 PP-3.2 표기",
+                    s == 200 and "PP-3.2" in body, f"HTTP {s}")
         # C단계 운영 콘솔: 뷰·온보딩·역할별 뷰 마커 확인
         ok &= check("C 운영 콘솔: 9개 뷰 존재",
                     all(v in body for v in
@@ -951,14 +951,14 @@ def main() -> int:
                     and all(c == 3 for c in per_unreg.values()),
                     f"total={data.get('unregistered_total', {}).get('unregistered_count')}, per={per_unreg}")
 
-        # 11d) 평가기준 형식 내보내기 (JSON/CSV) — 멀티 점검 30건 기준
+        # 11d) 평가기준 형식 내보내기 (JSON/CSV) — 멀티 점검 33건 기준
         s, body = post(f"{APP}/api/scan-all", {})
         s, body = get(f"{APP}/api/export?format=eval")
         data = json.loads(body) if s == 200 else {}
         items = data.get("항목", [])
         pp01 = next((i for i in items if i.get("항목") == "PP-01"), None)
         ok &= check("피벗 평가기준: JSON 항목·기준·결과·증적 형식",
-                    s == 200 and len(items) == 30 and pp01 is not None
+                    s == 200 and len(items) == 33 and pp01 is not None
                     and pp01.get("평가_분야") == "접근통제" and pp01.get("결과") == "취약"
                     and pp01.get("증적") != "",
                     f"HTTP {s}, items={len(items)}")
@@ -1009,6 +1009,67 @@ def main() -> int:
         # 11g) 정리: 피벗 테스트 대상 삭제
         s, body = delete(f"{APP}/api/targets/pivot-target")
         ok &= check("피벗 대상: 테스트 대상 삭제", s == 200, f"HTTP {s}")
+
+        # 12) GitHub 트렌드 사이클 (2026-12-12) — Nuclei 호환 러너·PP-11·발견 강화
+        # 12a) Nuclei 상태: 내장 러너, 바이너리 미설치, 자사 템플릿 5종
+        s, body = get(f"{APP}/api/engines/nuclei/status")
+        data = json.loads(body) if s == 200 else {}
+        ok &= check("Nuclei: 상태 조회 (내장 러너·템플릿 5종)",
+                    s == 200 and data.get("runner") == "builtin"
+                    and data.get("binary_installed") is False
+                    and data.get("templates") == 5,
+                    f"HTTP {s}, {data}")
+        # 미로그인 401 (쿠키를 잠시 비우고 복원)
+        _saved_cookie = COOKIE
+        globals()["COOKIE"] = ""
+        s, _ = get(f"{APP}/api/engines/nuclei/status")
+        globals()["COOKIE"] = _saved_cookie
+        ok &= check("Nuclei: 미로그인 status 401", s == 401, f"HTTP {s}")
+        # 12b) 취약 모드 Nuclei 실행: 4건 탐지 (NU-env-exposed는 음성 대조로 미탐지)
+        s, body = post(f"{APP}/api/engines/nuclei/run", {"base_url": MOCK})
+        data = json.loads(body) if s == 200 else {}
+        _nu = [f["rule"] for f in data.get("findings", []) if f.get("vulnerable")]
+        ok &= check("Nuclei: 취약 모드 4건 탐지",
+                    s == 200 and data.get("vuln_count") == 4
+                    and set(_nu) == {"NU-debug-path", "NU-admin-exposed",
+                                     "NU-public-api", "NU-missing-sec-headers"},
+                    f"vuln={data.get('vuln_count')}, rules={sorted(_nu)}")
+        # 12c) PP-11: 스캔 결과에 포함되고 evidence에 비밀값이 없음
+        s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
+        data = json.loads(body) if s == 200 else {}
+        _pp11 = next((f for f in data.get("findings", [])
+                      if f.get("rule") == "PP-11"), None)
+        ok &= check("PP-11: 스캔 결과 포함 (하드코딩 비밀정보)",
+                    _pp11 is not None and _pp11.get("vulnerable") is True
+                    and "api_key" in (_pp11.get("evidence") or ""),
+                    f"pp11={bool(_pp11)}")
+        ok &= check("PP-11: evidence에 비밀값 미포함",
+                    _pp11 is not None and "SYNTHETIC" not in (_pp11.get("evidence") or ""),
+                    f"evidence={(_pp11 or {}).get('evidence', '')[:80]}")
+        # 12d) 패치 모드 Nuclei 실행: 0건, 이후 취약 모드 복원
+        s, body = post(f"{APP}/api/mode", {"patched": True, "approved": True})
+        _mode_ok = s == 200
+        s, body = post(f"{APP}/api/engines/nuclei/run", {"base_url": MOCK})
+        data = json.loads(body) if s == 200 else {}
+        ok &= check("Nuclei: 패치 모드 0건",
+                    _mode_ok and s == 200 and data.get("vuln_count") == 0,
+                    f"mode_ok={_mode_ok}, vuln={data.get('vuln_count')}")
+        s, body = post(f"{APP}/api/mode", {"patched": False, "approved": True})
+        # 12e) 발견 강화: 외부 워드리스트 49개 + 기존 16경로 포함
+        # (파일은 `#` 주석·빈 줄 포함 — 경로만 센다)
+        _wl = [w.strip() for w in
+               (ROOT / "wordlists" / "paths.txt").read_text(encoding="utf-8").splitlines()
+               if w.strip() and not w.strip().startswith("#")]
+        ok &= check("발견: 워드리스트 49개 + 기존 16경로 포함",
+                    len(_wl) == 49 and len(set(_wl)) == 49
+                    and "/recruiter/search" in _wl and "/admin" in _wl,
+                    f"paths={len(_wl)}")
+        # 12f) 대시보드: AI 에이전트 6단계 체인 문구 (ARTEX P0+P1 이후 실제 구조)
+        s, body = get(f"{APP}/")
+        ok &= check("대시보드: AI 에이전트 6단계 체인 문구",
+                    s == 200 and "6단계 공격 체인" in body
+                    and "PP-06 SQLi 검색" in body and "PP-09 대량 조회" in body,
+                    f"HTTP {s}")
     finally:
         mock.terminate()
         internal.terminate()

@@ -1,7 +1,7 @@
 # 사이드도어(SideDoor) 최종완료 결과보고서
 
 2027년 영남이공대학교 사이버보안과 졸업작품 — 보조 시스템 인가 검증·패치 재검증·증적 플랫폼
-작성일: 2026-12-11 · 룰셋 버전: PP-3.1 (PP-2.0 + v3.0 A단계 영속 저장소·인증 + B단계 운영 기능)
+작성일: 2026-12-11 · 룰셋 버전: PP-3.2 (PP-3.1 + PP-11 하드코딩 비밀정보 점검 룰)
 기준 기획서: `~/workspace/goals/graduation-project-topic-for-2027/files/geumyung-oegwak-gonggyeongmyeon-gihoekseo/geumyung-oegwak-gonggyeongmyeon-gihoekseo.pdf`
 
 > **확장 완료:** 1단계 진짜 재현, 2단계 AI 공격 에이전트, 3단계 멀티 시스템 +
@@ -12,7 +12,9 @@
 > **피벗 #1 (2026-12-12):** 금융권 수요 검증 결과에 따라 타깃을 외주·협력사 +
 > 중소 금융기관의 보조 시스템으로 바꾸고, 자산 책임자·분류·최종 확인일,
 > 미등재 자산 찾기, 평가기준 형식 내보내기, 은행 제출용 증적을 추가했다 (16장).
-> 현재 기준: E2E 151개 검사 ALL PASS, 발견 63개, 취약 30건 → 패치 후 0건.
+> 현재 기준: E2E 168개 검사 ALL PASS, 발견 63개, 취약 33건 → 패치 후 0건.
+> **GitHub 트렌드 사이클 (2026-12-12):** Nuclei 템플릿 호환 러너, ffuf 방식 발견 강화,
+> PP-11 하드코딩 비밀정보 점검을 추가했다 (20장).
 
 > **한 문장 요약 (발표·면접용):** 외주·협력사 시스템과 중소 금융기관의 보조
 > 시스템을 대상으로, 인가 검증을 자동으로 하고 패치가 실제로 막는지 재검증해,
@@ -126,7 +128,7 @@ chmod +x run.sh stop.sh
 검증 패치 전 10건 → 패치 후 0건, PP-01 200 → 403, 보고서 6140 bytes,
 E2E 19개 검사 전 항목 통과, 전체 사이클 6회 중 최종 3회 연속 ALL PASS.**
 
-## 4. PP-01~PP-10 전체 결과표
+## 4. PP-01~PP-11 전체 결과표
 
 | 룰 | 항목 | 위험도 | 취약 모드 (패치 전) | 패치 모드 (패치 후) | 패치 내용 |
 |---|---|---|---|---|---|
@@ -140,6 +142,7 @@ E2E 19개 검사 전 항목 통과, 전체 사이클 6회 중 최종 3회 연속
 | PP-08 | 보안 헤더 누락 | 낮음 | 헤더 누락 | 헤더 설정 (`X-Content-Type-Options`, `X-Frame-Options`) | 패치 모드 보안 헤더 미들웨어 |
 | PP-09 | 대량 조회 허용 | 높음 | limit=1000에 100건 반환 | **20건 상한** | 조회 상한 20건 적용 |
 | PP-10 | 관리자 경로 외부 노출 | 높음 | 토큰 없이 200 | **401 차단** | 관리자 경로 인증 필수 |
+| PP-11 | 하드코딩 비밀정보 노출 | 높음 | `/static/app.js`에 합성 키·토큰·개인키 패턴 6종 검출 (값은 evidence에 기록 안 함) | **404** (파일 제거) | 정적 파일에서 비밀정보 제거, 환경변수·비밀정보 저장소 주입, 배포 전 시크릿 스캔 게이트 |
 
 ## 5. 이번 FINAL 작업에서 만든/고친 파일
 
@@ -160,6 +163,17 @@ E2E 19개 검사 전 항목 통과, 전체 사이클 6회 중 최종 3회 연속
 ## 6. 아직 안 되는 것 / 한계 (솔직하게)
 
 - **발견은 워드리스트 기반 열거다.** 실제 DNS/CT 로그 연동은 미구현이다.
+  다만 2026-12-12 트렌드 사이클에서 soft-404 보정 + 재귀(깊이 2) + 외부
+  워드리스트(49개 경로) 방식을 추가했다. 여전히 워드리스트 열거이며,
+  Amass식 CT 로그·패시브 발견은 미구현이다.
+- **Nuclei 호환 러너는 템플릿 부분집합만 실행한다.**
+  `id`·`info`·`http`·`matchers`(status/word/regex)·`matchers-condition`만
+  지원하고, payloads·extractors·DSL·fuzzing·raw 요청은 미지원이다.
+  Nuclei 바이너리 서브프로세스 연동도 미구현이다 (이 VM에 Go·바이너리 없음).
+  자사 템플릿 5종만 실행하며 외부 커뮤니티 템플릿은 가져오지 않는다.
+- **PP-11은 이름 기반 패턴 탐지라 오탐이 가능하다.** `secret`·`token` 같은
+  일반 단어도 매치될 수 있다. Gitleaks식 할당 컨텍스트·엔트로피 검사는
+  향후 과제다. evidence에는 패턴 이름과 파일명만 기록하고 값은 기록하지 않는다.
 - **PP-04/06/07은 1단계 확장으로 진짜 재현이 됐다.** PP-06은 실제
   SQLite에 진짜 SQL을 실행하고, PP-04는 샌드박스 임시 디렉토리에 실제
   저장(실행 금지, 점검 후 삭제)하며, PP-07은 내부 서비스(8002)로 실제
@@ -808,3 +822,49 @@ PerimeterProof는 내부 인가 검증·패치 재검증·증적까지).
 - CISA, "Defending Against Malicious Use of Agentic Offensive Frameworks" (2026-11-30): `https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks`
 - CSA 연구 노트 (트로이 이미지 백도어, 2026-11-06): `https://labs.cloudsecurityalliance.org/research/csa-research-note-trojanized-offensive-ai-tooling-20261106-c/`
 - 상세 근거·확인 못 한 항목은 조사 보고서 `~/workspace/research_notes/artex-ttp-mapping-20261212/report.md` (§3, §4, §8) 참조.
+
+---
+
+## 20장. GitHub 트렌드 사이클 — Nuclei·ffuf·PP-11 (2026-12-12)
+
+**배경:** 2026-12-12 사용자가 "깃허브를 살펴보고 최근 인기 있는 보안기술, 사이드도어에 관련된 기술을 비교해보고 평가하고 넣을건 넣고 하자"고 지시했다. 조사 근거는 `~/workspace/research_notes/github-trending-security-20261212/report.md`(트렌드 조사, 372줄)와 `p2-engine-design.md`(P2 엔진 연동 설계)다. 평가 기준은 (a) 포지셔닝 적합성, (b) 외주·협력사 + 중소 금융 타깃 도움, (c) 구현 비용·안전성, (d) 라이선스 호환성(상용 판매)이다. 평가표 전문은 `docs/TRENDS.md` §7 참조. 유행만 따라가지 않고 방향에 맞는 것만 넣었다.
+
+### 20.1 평가 요약
+
+| 기술 | 결정 | 이유 |
+|---|---|---|
+| Nuclei (33.7k★, MIT) | 넣는다 | PP 룰의 공백(CVE·오설정 탐지)을 메움. 템플릿=룰 확장성이 판매 포인트 |
+| ffuf (17.2k★, MIT) | 넣는다 | 고정 16경로 열거의 한계를 메움. 미등재 자산 찾기와 직결 |
+| PP-11 하드코딩 비밀정보 (Gitleaks/Betterleaks 기법, MIT) | 넣는다 | 외주 시스템 설정·JS 번들에 박힌 키 탐지. PP 룰의 자연스러운 확장 |
+| BOLA/IDOR 심화 (BreakCurl식 교차 검증) | 보류 | PP-01이 1차 커버 중. 다음 사이클에 PP-01 확장으로 검토 |
+| Amass (15.5k★, Apache-2.0) | 보류 | 외부 CT 로그 네트워크 필요, 오프라인 테스트 불가 |
+| OWASP ZAP (16.4k★, Apache-2.0) | 보류 | PP 룰과 중복 크고 데몬 운영 부담(Java). 패시브부터 다음 단계 검토 |
+| sqlmap (39k★, GPL-2.0) | 보류 | PP-06 교차 검증 외 새 기여 없음. GPL 법무 검토 선행 필요 |
+| Strix·PentAGI·Probo·DefectDojo | 설계 참고만 | 아이디어만 참고, 통째로 내장하지 않음 |
+| Trivy·OSV-Scanner·Semgrep | 보류 | 컨테이너·의존성·정적 점검은 다음 확장 시 검토 |
+| OASM·reNgine·Shannon·TruffleHog·Tracecat·Comp AI | 안 넣는다 | AGPL/GPL-3.0 내장 금지. 참고·외부 호출만 |
+| Wazuh·SIEM / Decepticon / ARTEX | 안 넣는다 | 범위 밖(C2·풀체인·관제) 또는 내장 금지 확정 |
+
+### 20.2 구현 내용 (상위 3개)
+
+**① Nuclei 템플릿 호환 러너** — `scanner/nuclei.py` + `rules/nuclei/` 자사 템플릿 5종 + `app/routers_engines.py`(`POST /api/engines/nuclei/run`, `GET /api/engines/nuclei/status`). 이 VM에 Nuclei 바이너리·Go가 없어 바이너리 서브프로세스 연동이 아니라 Nuclei 템플릿 형식을 읽는 Python 러너(부분집합)를 구현했다. GET/HEAD 탐지만, 자사 템플릿 화이트리스트, 대상은 `validate_base_url()`로 목업만, 재현 단계는 승인 게이트 유지. 취약 모드 4건 탐지(NU-debug-path·NU-admin-exposed·NU-public-api·NU-missing-sec-headers), 패치 모드 0건. Nuclei 바이너리 서브프로세스 연동은 배포 환경에 바이너리가 있을 때 후속 단계로 남겼다.
+
+**② ffuf 방식 발견 강화** — `scanner/discovery.py`에 soft-404 보정(무작위 경로 기준 응답과 비교해 제외) + 재귀(깊이 2, `visited` 집합으로 중복 방지) + 외부 워드리스트 `wordlists/paths.txt`(49개, 기존 16개 필수 포함, 버전 고정, 다운로드 없음). FastAPI 자동 문서(`/docs`·`/openapi.json`·`/redoc`)는 프레임워크 메타데이터라 자산에서 제외한다. 자산 수 회귀 유지: 시스템당 21개·전체 63개.
+
+**③ PP-11 하드코딩 비밀정보 점검** — `scanner/checks.py` 신규 룰. 목업 취약 모드의 `GET /static/app.js`에 합성 비밀정보(`SYNTHETIC-` 접두사)가 포함되고 패치 모드에서는 404(파일 제거)다. 패턴 7종(api_key·secret·token·password·private_key·aws_access_key·slack_token). evidence에는 패턴 이름과 파일명만 기록하고 값은 절대 기록하지 않는다. 룰셋 PP-3.1 → **PP-3.2**. 조치 가이드(`scanner/remediation.py`)와 평가 매핑(`scanner/eval_export.py`)에도 PP-11을 추가했다.
+
+**대시보드 문구 정정 (같은 사이클):** 승인 센터 AI 에이전트 설명이 ARTEX P0+P1 이전의 4단계 체인으로 적혀 있어, 실제 6단계 체인(정찰 → PP-01 타인 조회 → PP-06 SQLi 검색 → PP-07 경유 내부 피벗 → PP-09 대량 조회 → 유출 경로 확인, 조건부)으로 고쳤다. 같은 파일의 "PP-01~PP-10" 표기 4곳도 "PP-01~PP-11"로 고쳤다. README 개편 코디네이터의 후속 요청 사항이며, 승인 화면 스크린샷(06)은 수정 후 다시 찍어야 한다.
+
+### 20.3 검증 결과
+
+- E2E **`tests/test_e2e.py` 168개 검사 ALL PASS** (기존 160개 + 신규 8개: Nuclei 상태·401·취약 4건·패치 0건, PP-11 포함·evidence 비밀값 미포함, 워드리스트 49개, 대시보드 6단계 문구).
+- 독립 테스트: `tests/test_nuclei.py` 26개, `tests/test_pp11.py` 26개, `tests/test_discovery.py` 15개 — 각자 ALL PASS.
+- 최종 수치: 발견 63개(시스템당 21개), 점검 룰 11종, 취약 모드 **33건**(시스템당 11건) → 패치 후 **0건**, 평가기준 내보내기 항목 33개(룰 11종 × 시스템 3개).
+- 테스트 후 서버 종료 확인 (8000~8004 포트 비어 있음).
+
+### 20.4 한계 (솔직하게)
+
+- Nuclei 호환 러너는 부분집합이다(payloads·extractors·DSL·fuzzing 미지원). 외부 커뮤니티 템플릿을 그대로 가져오면 대부분 로드 거부·건너뜀 처리된다.
+- 발견은 여전히 워드리스트 열거다. DNS/CT 로그 연동은 미구현(Amass 보류).
+- PP-11은 이름 기반 패턴이라 오탐이 가능하다(정밀도 개선은 향후 과제).
+- ZAP·sqlmap·Amass 바이너리 연동은 미구현이며, 각각 안전·라이선스 검토가 선행돼야 한다.

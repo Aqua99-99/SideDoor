@@ -1,0 +1,76 @@
+# 사이드도어 발견 워드리스트 (ffuf 방식 경로 열거용)
+#
+# - 한 줄에 경로 하나. `#`으로 시작하는 줄과 빈 줄은 무시한다.
+# - 버전 고정 데이터 파일이다. 외부에서 다운로드하지 않고 직접 선별했다.
+# - 앞 16개는 기존 고정 경로(PATH_CANDIDATES)이며 반드시 유지한다.
+#   이 파일이 없으면 discovery.py가 내장 16개 경로로 폴백한다.
+# - FastAPI 자동 문서 경로(/docs, /openapi.json, /redoc, /openapi.yaml)는
+#   워드리스트에 넣어 탐색은 하되, 프레임워크 메타데이터라 자산으로는
+#   세지 않는다 (discovery.py의 FRAMEWORK_METADATA_PATHS 참고).
+
+# --- 기존 고정 경로 16개 (반드시 유지) ---
+/
+/recruiter/loans
+/recruiter
+/recruiter/search
+/recruiter/upload
+/api/fetch
+/api/loans/1
+/api/public/loans/1
+/api/v1/loans/1
+/ods
+/staff
+/admin
+/debug
+/partner
+/login
+/health
+
+# --- 흔한 관리·인증 경로 ---
+/admin/login
+/administrator
+/console
+/dashboard
+/internal
+
+# --- 설정·환경·버전 관리 노출 ---
+/config
+/config.json
+/settings
+/.env
+/.git/config
+
+# --- 백업·덤프 ---
+/backup
+/backup.zip
+/db.sql
+
+# --- 크롤러·정적 파일 ---
+/robots.txt
+/sitemap.xml
+/favicon.ico
+
+# --- 상태·진단 ---
+/status
+/metrics
+/version
+
+# --- API 하위 경로 ---
+/api/status
+/api/health
+/api/v1
+/api/docs
+
+# --- FastAPI 자동 문서 (탐색은 하되 자산으로 세지 않음) ---
+/docs
+/openapi.json
+/redoc
+/openapi.yaml
+
+# --- 일반 웹 경로 ---
+/test
+/search
+/users
+/uploads
+/files
+/swagger.json

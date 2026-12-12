@@ -127,6 +127,18 @@ REMEDIATION: dict[str, dict] = {
         "verify": "토큰 없이 /admin 요청 시 HTTP 401을 확인한다.",
         "ref": "OWASP Top 10:2021 A01 Broken Access Control",
     },
+    "PP-11": {
+        "title": "하드코딩 비밀정보 노출",
+        "cause": "정적 JS·설정 파일에 API 키·토큰·개인키가 평문으로 박혀 있어 누구나 읽을 수 있다.",
+        "fix": [
+            "비밀정보는 코드·정적 파일에서 제거하고 환경변수나 비밀정보 저장소에서 주입한다.",
+            "이미 노출된 키는 즉시 폐기·재발급하고, 유출 범위를 감사 로그에서 확인한다.",
+            "정적 파일 배포 전 시크릿 스캔(Gitleaks 계열 규칙)을 게이트로 둔다.",
+        ],
+        "code": "API_KEY = os.environ['API_KEY']  # 정적 파일에 평문 키 금지",
+        "verify": "/static/app.js와 /config.json에 비밀정보 패턴이 없는지 확인한다.",
+        "ref": "OWASP Top 10:2021 A07 Identification and Authentication Failures",
+    },
 }
 
 

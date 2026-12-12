@@ -207,3 +207,46 @@ Splunk Dashboard Studio 색상 가이드의 다크 테마 의미 색상을 기�
 - https://ingotui.com/blog/security-dashboard-design
 - https://github.com/lyderhansen/splunk-knowledge/blob/HEAD/plugins/splunk-dashboard-studio/skills/ds-ref-color/SKILL.md
 - https://www.mejba.me/prompts/cybersecurity-platform-dark-ui-designer
+
+---
+
+## 7. 2026-12-12 2차 조사 — GitHub 트렌드 보안 기술 평가 (2차)
+
+- 조사일: 2026-12-12. 근거: `~/workspace/research_notes/github-trending-security-20261212/report.md` (트렌드 조사, 372줄), `p2-engine-design.md` (P2 엔진 연동 설계).
+- 기준 시점: E2E 160개 ALL PASS, 룰셋 PP-3.1, 에이전트 6단계 조건부 체인. v3.0 P1~P3(YAML 커스텀 룰·발견 lifecycle·예약 스캔)는 이미 구현됨.
+- 평가 기준: (a) 포지셔닝(보조 시스템 인가 검증·패치 재검증·증적) 적합성, (b) 외주·협력사 + 중소 금융 타깃에 도움, (c) 구현 비용·안전성(목업·격리, 승인 게이트 유지), (d) 라이선스 호환성(상용 판매).
+
+### 7.1 평가표 — 넣는다 / 보류한다 / 안 넣는다
+
+| 기술 | 분야 | 결정 | 이유 | 라이선스 |
+|---|---|---|---|---|
+| Nuclei (33.7k★) | 템플릿 스캐너 | **넣는다** | PP 룰 10종의 공백(CVE·오설정 탐지)을 메움. 템플릿=룰 확장성이 판매 포인트. 이번에는 Nuclei 템플릿 호환 러너를 Python으로 구현(자사 템플릿만, GET/HEAD 탐지). Nuclei 바이너리 서브프로세스 연동은 후속 단계 | MIT |
+| ffuf (17.2k★) | 웹 퍼저 | **넣는다** | 워드리스트 열거의 한계(고정 16경로)를 메움. soft-404 보정 + 재귀 + 외부 워드리스트로 발견 강화. 미등재 자산 찾기와 직결 | MIT |
+| PP-11 하드코딩 비밀정보 | 비밀정보 탐지 (Gitleaks/Betterleaks 기법) | **넣는다** | 외주 시스템 설정·JS 번들에 박힌 키 탐지. PP 룰의 자연스러운 확장. 네이티브 룰로 구현(바이너리 미사용) | MIT 참고 |
+| BOLA/IDOR 심화 | API 보안 (BreakCurl식 두 사용자 교차 검증) | 보류 | PP-01이 IDOR 1차 커버 중. 심화 룰은 다음 사이클에 PP-01 확장으로 검토 | BreakCurl MIT |
+| Amass (15.5k★) | 패시브 발견 | 보류 | CT 로그·패시브 소스 발견은 유효하나 외부 네트워크 필요, 오프라인 테스트 불가. 설계만 참고 | Apache-2.0 |
+| OWASP ZAP (16.4k★) | DAST | 보류 | 패시브 보완 유용하나 PP 룰과 중복 크고 데몬 운영 부담(Java). 패시브부터 다음 단계 검토 | Apache-2.0 |
+| sqlmap (39k★) | SQLi 검증 | 보류 | PP-06 교차 검증 외 새 기여 없음. GPL-2.0 법무 검토 선행 필요 | GPL-2.0 |
+| Strix·PentAGI | AI 레드팀 에이전트 | 설계 참고만 | 에이전트 그래프·익스플로잇 증명 아이디어만 참고. 통째로 내장하지 않음 | Apache-2.0 / MIT |
+| Trivy·OSV-Scanner | 컨테이너·의존성 CVE | 보류 | 웹 보조 시스템과 직접 관련 낮음. 패치 재검증 범위 확장 시 검토 | Apache-2.0 |
+| Semgrep (17.8k★) | 정적 점검 | 보류 | 소스코드 접근 전제. 외주 시스템 정적 보완 시 검토 | LGPL-2.1 |
+| Probo·Comp AI | 증적·GRC | 설계 참고만 | 증거 체인·전자 서명 아이디어만 참고. Comp AI는 AGPL이라 내장 금지 | Probo MIT / Comp AI AGPL-3.0 |
+| DefectDojo | 발견 관리 | 설계 참고만 | 중복제거·파서 생태계 아이디어 참고. lifecycle은 이미 구현됨 | BSD-3-Clause |
+| Wazuh·SIEM | 관제 | 안 넣는다 | 범위 밖. 웹훅 연동 지점으로만 | — |
+| OASM·reNgine·Shannon·TruffleHog·Tracecat | ASM·시크릿·SOAR | 안 넣는다 | AGPL/GPL-3.0 내장 금지. 참고·외부 호출만 | AGPL/GPL-3.0 |
+| Decepticon | 풀체인 C2 에이전트 | 안 넣는다 | C2·횡적이동은 범위·신뢰 부담이 큼. 공격 경로 그래프 설계 참고만 | Apache-2.0 |
+| ARTEX | AI 펜테스트 | 제외 | 내장 금지 확정(트로이 이미지·AGPL·스코프 미비) | — |
+
+### 7.2 이번 사이클 구현 (상위 3개)
+
+1. **Nuclei 템플릿 호환 러너** — `scanner/nuclei.py` + `rules/nuclei/` 자사 템플릿 + `/api/engines/nuclei/run`·`/status`. GET/HEAD 탐지만, 자사 템플릿 화이트리스트, 재현 단계는 승인 게이트 유지. Nuclei 바이너리 서브프로세스 연동은 배포 환경에 바이너리가 있을 때 후속 단계로.
+2. **ffuf 방식 발견 강화** — `scanner/discovery.py`에 soft-404 보정 + 재귀(깊이 2) + 외부 워드리스트 `wordlists/paths.txt`. 기존 16경로는 필수 포함. 자산 수 회귀(E2E 63개) 유지가 조건.
+3. **PP-11 하드코딩 비밀정보 점검** — `scanner/checks.py` 신규 룰. 목업 취약 모드에 합성 비밀정보가 든 JS/설정 파일을 두고 패치 모드에서 제거. 룰셋 PP-3.1 → PP-3.2.
+
+**구현 완료 (2026-12-12):** 위 3개 전부 구현·검증 완료. E2E `tests/test_e2e.py` **168개 ALL PASS**(기존 160개 + 신규 8개), 독립 테스트 Nuclei 26개·PP-11 26개·발견 15개 각자 ALL PASS. 최종 수치: 발견 63개, 룰 11종, 취약 33건 → 패치 후 0건. 상세는 `FINAL_REPORT.md` 20장 참조. 대시보드 승인 센터의 AI 에이전트 문구도 4단계 → 6단계 체인으로 정정했다.
+
+### 7.3 미확인 사항
+
+- 각 저장소 LICENSE·최근 릴리스는 2차 출처 기준. 도입 전 직접 확인 필요(BBOT·APIGuard·AKCA 등 일부 라이선스 미확인).
+- Nuclei 바이너리 서브프로세스 연동의 실제 동작은 이 VM에서 확인 못 함(Go·바이너리 미설치).
+- 스타 수는 2026-11~12월 집계 시점 스냅샷.

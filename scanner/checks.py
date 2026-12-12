@@ -1,6 +1,6 @@
 """점검 엔진 — PP 룰셋 (기획서 6장).
 
-구현 룰: PP-01~PP-10 전종 (10종).
+구현 룰: PP-01~PP-11 전종 (11종).
 교차 계정 2개(token-a / token-b)로 인가를 점검한다.
 룰셋 PP-1.2 (진짜 재현):
 - PP-04: 무해한 마커 파일(.html, 실행 코드 없음)을 실제로 업로드하고,
@@ -10,8 +10,15 @@
   전체 100건이 나오면 취약, 리터럴 매칭 0건이면 양호.
 - PP-07: 내부 서비스(127.0.0.1:8002/metadata)로 실제 HTTP 요청을
   보내 200이면 취약, 400 차단이면 양호. 루프백 외 대상은 요청하지 않는다.
+룰셋 PP-3.2:
+- PP-11: 정적 파일(/static/app.js, /config.json)을 GET으로 가져와
+  비밀정보 패턴을 검사한다. Gitleaks/Betterleaks 기법의 네이티브 Python
+  구현(바이너리 없음). evidence에는 패턴 이름과 파일명만 적고, 비밀정보
+  값 자체는 절대 적지 않는다. 파일이 없으면(404) 양호.
 """
 from __future__ import annotations
+
+import re
 
 import httpx
 
@@ -33,7 +40,33 @@ SEVERITY = {
     "PP-08": ("낮음", 0.5),
     "PP-09": ("높음", 2.0),
     "PP-10": ("높음", 2.0),
+    "PP-11": ("높음", 2.0),
 }
+
+
+# PP-11 비밀정보 패턴 (Gitleaks/Betterleaks 기법의 네이티브 Python 구현 —
+# 바이너리를 쓰지 않고 정규식으로 검사한다).
+# - api_key/secret/token/password는 키워드 이름 패턴이다. 값은 검사하지 않고
+#   evidence에도 절대 기록하지 않는다 (값 유출 방지).
+# - aws_access_key/slack_token/private_key는 형식 기반 패턴이다.
+#   테스트는 합성 샘플로만 한다 (AWS 문서 예시 키 등 실제 키 아님).
+SECRET_PATTERNS: dict[str, re.Pattern] = {
+    "api_key": re.compile(r"api[_-]?key", re.IGNORECASE),
+    "secret": re.compile(r"secret", re.IGNORECASE),
+    "token": re.compile(r"token", re.IGNORECASE),
+    "password": re.compile(r"passw(?:or)?d", re.IGNORECASE),
+    "private_key": re.compile(r"BEGIN (?:RSA|EC|OPENSSH|PGP) PRIVATE KEY"),
+    "aws_access_key": re.compile(r"AKIA[0-9A-Z]{16}"),
+    "slack_token": re.compile(r"xox[baprs]-"),
+}
+
+# PP-11이 가져와 검사하는 정적 파일 경로 (로컬 목업 기준).
+SECRET_CHECK_PATHS = ("/static/app.js", "/config.json")
+
+
+def find_secret_patterns(text: str) -> list[str]:
+    """본문에서 매치되는 비밀정보 패턴 '이름'만 반환한다. 값은 반환하지 않는다."""
+    return sorted(name for name, pat in SECRET_PATTERNS.items() if pat.search(text))
 
 
 def _finding(rule: str, title: str, vulnerable: bool, evidence: str, detail: str = "") -> dict:
@@ -193,4 +226,39 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
             f"GET /admin (토큰 없음) -> HTTP {r.status_code}",
             "토큰 없이 200이면 취약. 401이면 양호.",
         ))
+        # PP-11 하드코딩 비밀정보 노출: 정적 파일(/static/app.js, /config.json)
+        # 을 GET으로 가져와 비밀정보 패턴을 검사한다. evidence에는 패턴 이름과
+        # 파일명만 적고, 비밀정보 값 자체는 절대 적지 않는다.
+        matched11: dict[str, list[str]] = {}
+        statuses11: list[str] = []
+        for path11 in SECRET_CHECK_PATHS:
+            try:
+                r11 = client.get(f"{base}{path11}")
+            except Exception:
+                statuses11.append(f"{path11} 요청 실패")
+                continue
+            statuses11.append(f"{path11} HTTP {r11.status_code}")
+            if r11.status_code == 200:
+                hits = find_secret_patterns(r11.text[:200_000])
+                if hits:
+                    matched11[path11] = hits
+        if matched11:
+            ev11 = "; ".join(
+                f"{p} -> 패턴: {', '.join(names)}"
+                for p, names in sorted(matched11.items())
+            )
+            findings.append(_finding(
+                "PP-11", "하드코딩 비밀정보 노출",
+                True,
+                f"{ev11} (값은 기록하지 않음)",
+                "정적 파일에 API 키·토큰·개인키 등 하드코딩 비밀정보 패턴이 있으면 취약. "
+                "파일을 제거하면(404) 양호.",
+            ))
+        else:
+            findings.append(_finding(
+                "PP-11", "하드코딩 비밀정보 노출",
+                False,
+                f"{'; '.join(statuses11)} — 비밀정보 패턴 없음",
+                "정적 파일에 비밀정보 패턴이 없거나 파일이 없으면(404) 양호.",
+            ))
     return findings

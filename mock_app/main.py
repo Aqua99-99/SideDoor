@@ -9,10 +9,12 @@
 모드:
 - vulnerable (기본): PP-01 인가 누락, PP-02 과도한 응답, PP-03 무인증
   API, PP-09 대량 조회, PP-05 디버그 노출, PP-10 관리자 경로 노출,
-  PP-04 업로드 무검증, PP-06 SQLi 입력 검증 누락, PP-07 SSRF 허용.
+  PP-04 업로드 무검증, PP-06 SQLi 입력 검증 누락, PP-07 SSRF 허용,
+  PP-11 정적 파일 하드코딩 비밀정보 노출(/static/app.js).
 - patched: 인가 검증(타인 조회 403), 최소 필드만 반환, 무인증 401,
   대량 조회 20건 상한, /debug 404, /admin 401, 업로드 허용 확장자만
-  허용, 검색은 파라미터 바인딩 SQL, 내부 주소 fetch 400 차단.
+  허용, 검색은 파라미터 바인딩 SQL, 내부 주소 fetch 400 차단,
+  /static/app.js 404(파일 제거).
 
 1단계 진짜 재현 (룰셋 PP-1.2):
 - PP-06: 합성 고객 100명을 담은 실제 SQLite DB(mock_app/db.py)에
@@ -41,7 +43,7 @@ from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from .data import CUSTOMERS, DISPLAY_FIELDS, TOKENS, get_customer, owner_of
 from .db import search as db_search
@@ -197,6 +199,31 @@ def debug():
 @app.get("/login")
 def login():
     return {"login": "mock login page"}
+
+
+# --- PP-11: 정적 JS 파일에 하드코딩된 비밀정보 (합성 데이터만) ---
+# 취약 모드에서는 합성 비밀정보가 들어간 app.js를 반환하고, 패치 모드에서는
+# 파일을 제거한 것으로 간주해 404를 반환한다. 값은 전부 SYNTHETIC- 접두사로
+# 합성임을 표시하며, 실제 비밀정보 형식을 그대로 흉내 내지 않는다
+# (예: AKIA 뒤 16자 같은 실제 형식을 쓰지 않는다).
+SYNTHETIC_APP_JS = """\
+// 합성 데이터: 실제 비밀정보가 아님. 모든 값은 SYNTHETIC- 접두사로 표시한다.
+const API_KEY = "SYNTHETIC-KEY-2026-XXXX";
+const CLIENT_SECRET = "SYNTHETIC-SECRET-2026";
+const DB_PASSWORD = "SYNTHETIC-PASS-2026";
+const SLACK_TOKEN = "xoxb-SYNTHETIC-2026";
+// -----BEGIN RSA PRIVATE KEY-----
+// SYNTHETIC-KEY-MATERIAL-NOT-REAL
+// -----END RSA PRIVATE KEY-----
+"""
+
+
+@app.get("/static/app.js")
+def static_app_js():
+    # PP-11: vulnerable에서는 합성 비밀정보 포함 JS 반환. patched에서는 404(파일 제거).
+    if MODE["patched"]:
+        raise HTTPException(status_code=404, detail="not found")
+    return PlainTextResponse(SYNTHETIC_APP_JS, media_type="application/javascript")
 
 
 # --- PP-04: 파일 업로드 (실제 저장: 샌드박스 임시 디렉토리) ---

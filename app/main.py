@@ -52,6 +52,7 @@ from cloud.correlate import correlate as correlate_cloud  # noqa: E402
 from cloud.synth import write_logs as write_cloud_logs  # noqa: E402
 from scanner.history import history_overview, save_snapshot  # noqa: E402
 from scanner.remediation import get_all as get_remediation_all  # noqa: E402
+from app.routers_engines import router as engines_router  # noqa: E402
 
 
 def _run_scheduled_scan(target_name: str, base_url: str) -> int:
@@ -98,6 +99,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="SideDoor", lifespan=lifespan)
+# 외부 엔진(Nuclei 호환 러너) 라우터 연결
+app.include_router(engines_router)
 BASE_URL = settings.BASE_URL
 STATE: dict = {"assets": [], "findings": [], "verify": None, "report_path": None,
                "agent_plan": None, "agent_run": None,
