@@ -6,13 +6,13 @@
 
 > **확장 완료:** 1단계 진짜 재현, 2단계 AI 공격 에이전트, 3단계 멀티 시스템 +
 > 클라우드 전부 완료 (PP-2.0). 단계별 기록은 9~11장 참고.
-> **제품화 진행 중:** v3.0 A단계(영속 저장소·인증·설정 정리, 13장),
+> **제품화 완료:** v3.0 A단계(영속 저장소·인증·설정 정리, 13장),
 > B단계(대상 관리·예약 스캔·알림·내보내기·해시 체인·lifecycle·커스텀 룰, 14장),
-> C단계(GUI 운영 콘솔, 15장) 완료.
+> C단계(GUI 운영 콘솔, 15장), D단계(검증·문서·배포, 16장).
 > **피벗 #1 (2026-12-12):** 금융권 수요 검증 결과에 따라 타깃을 외주·협력사 +
 > 중소 금융기관의 보조 시스템으로 바꾸고, 자산 책임자·분류·최종 확인일,
 > 미등재 자산 찾기, 평가기준 형식 내보내기, 은행 제출용 증적을 추가했다 (16장).
-> 현재 기준: E2E 168개 검사 ALL PASS, 발견 63개, 취약 33건 → 패치 후 0건.
+> 현재 기준: 제품 버전 v3.2.0 · E2E 167개 검사 ALL PASS, 발견 63개, 취약 33건 → 패치 후 0건.
 > **GitHub 트렌드 사이클 (2026-12-12):** Nuclei 템플릿 호환 러너, ffuf 방식 발견 강화,
 > PP-11 하드코딩 비밀정보 점검을 추가했다 (20장).
 
@@ -30,7 +30,7 @@
 ```
 perimeterproof/
 ├── FINAL_REPORT.md           이 문서 (최종완료 결과보고서)
-├── README.md                 실행 방법, 데모 5분 흐름, 룰셋 10종 (최종 기준 업데이트)
+├── README.md                 실행 방법, 데모 5분 흐름, 룰셋 11종 (최종 기준 업데이트)
 ├── requirements.txt          fastapi 0.167.0, uvicorn, httpx, python-multipart
 ├── run.sh / stop.sh          실행 / 종료
 ├── Dockerfile                Docker 격리용 (이 VM에는 Docker가 없어 로컬 격리로 구현)
@@ -39,7 +39,7 @@ perimeterproof/
 │   ├── data.py               합성 고객 100명 (실제 식별번호 형식 사용 안 함)
 │   ├── db.py                 실제 SQLite DB — PP-06 진짜 SQL 실행 (1단계)
 │   └── internal_service.py   내부 메타데이터 서비스 목업 (8002) — PP-07 진짜 fetch 대상 (1단계)
-├── scanner/                  점검 엔진 (룰셋 PP-3.1)
+├── scanner/                  점검 엔진 (룰셋 PP-3.2)
 │   ├── config.py             허용 대상 127.0.0.1/localhost 강제 (Compose 모드에서만 서비스 이름 허용)
 │   ├── discovery.py          경로 열거 + Host 헤더 서브도메인 탐색 (자산 21개/시스템)
 │   ├── multisystem.py        3개 시스템 전체 발견·점검·검증 (3단계, B단계: 대상 필터)
@@ -55,7 +55,7 @@ perimeterproof/
 │   └── correlate.py          로그를 PP 점검 결과와 연관
 ├── docker-compose.yml        멀티 시스템 구성 (5개 서비스, edge/internal 분리)
 ├── agent/                      AI 공격 에이전트 (2단계)
-│   ├── planner.py            발견+점검 결과로 4단계 공격 체인 계획 (LLM or 휴리스틱 폴백)
+│   ├── planner.py            발견+점검 결과로 6단계 조건부 공격 체인 계획 (LLM or 휴리스틱 폴백)
 │   ├── executor.py           가드레일 안에서만 실행 — 승인 필요, 파괴적 행동 금지
 │   └── llm.py                플러그형 LLM 백엔드 (OpenAI 호환, 환경변수로 설정)
 ├── app/                      대시보드 백엔드 + 프론트 (8000)
@@ -70,12 +70,18 @@ perimeterproof/
 ├── rules/custom/             YAML 커스텀 룰 (B단계, 샘플 CU-01)
 ├── scripts/subset_font.py    PDF 폰트 서브셋 빌드 스크립트 (B단계)
 ├── docs/
+│   ├── INSTALL.md            설치·환경 설정·문제 해결·망분리 설치
+│   ├── OPERATIONS.md         운영 매뉴얼 — 대상·예약·승인·lifecycle·감사·알림
+│   ├── SALES.md              판매 관점 문서 — 구매자·도입 효과·차별점
+│   ├── ATTACK-TTP.md         PP 룰 ↔ ARTEX TTP 매핑·재현 범위·비임베드 근거
 │   ├── NETWORK.md            네트워크 분리 설계 문서
 │   ├── DOCKER.md             Docker 실제 실행 검증 기록 (v3.0 A단계)
 │   ├── TRENDS.md             트렌드·디자인 조사 (P1 커스텀 룰, P2 lifecycle 근거)
-│   └── PDF_FONT.md           PDF 한글 폰트 선정·준비 방법 (B단계)
+│   ├── PDF_FONT.md           PDF 한글 폰트 선정·준비 방법 (B단계)
+│   ├── brand/                브랜드 가이드라인·로고 SVG·파비콘
+│   └── screenshots/          README용 실제 화면 스크린샷 7장
 ├── tests/
-│   ├── test_e2e.py           발견→점검→검증→보고서 E2E 테스트 (125개 검사, B단계 기준)
+│   ├── test_e2e.py           발견→점검→검증→보고서 E2E 테스트 (167개 검사, 현재 기준)
 │   └── test_cycle.log        테스트 사이클 전 기록
 └── outputs/reports/          생성된 보고서 (latest.md)
 ```
@@ -857,7 +863,7 @@ PerimeterProof는 내부 인가 검증·패치 재검증·증적까지).
 
 ### 20.3 검증 결과
 
-- E2E **`tests/test_e2e.py` 168개 검사 ALL PASS** (기존 160개 + 신규 8개: Nuclei 상태·401·취약 4건·패치 0건, PP-11 포함·evidence 비밀값 미포함, 워드리스트 49개, 대시보드 6단계 문구).
+- E2E **`tests/test_e2e.py` 167개 검사 ALL PASS** (신규 8개: Nuclei 상태·401·취약 4건·패치 0건, PP-11 포함·evidence 비밀값 미포함, 워드리스트 49개, 대시보드 6단계 문구).
 - 독립 테스트: `tests/test_nuclei.py` 26개, `tests/test_pp11.py` 26개, `tests/test_discovery.py` 15개 — 각자 ALL PASS.
 - 최종 수치: 발견 63개(시스템당 21개), 점검 룰 11종, 취약 모드 **33건**(시스템당 11건) → 패치 후 **0건**, 평가기준 내보내기 항목 33개(룰 11종 × 시스템 3개).
 - 테스트 후 서버 종료 확인 (8000~8004 포트 비어 있음).
@@ -868,3 +874,53 @@ PerimeterProof는 내부 인가 검증·패치 재검증·증적까지).
 - 발견은 여전히 워드리스트 열거다. DNS/CT 로그 연동은 미구현(Amass 보류).
 - PP-11은 이름 기반 패턴이라 오탐이 가능하다(정밀도 개선은 향후 과제).
 - ZAP·sqlmap·Amass 바이너리 연동은 미구현이며, 각각 안전·라이선스 검토가 선행돼야 한다.
+
+## 21장. 브랜드 구축 — 진짜 제품 수준의 브랜드·리드미·뼈대 (2026-12-12)
+
+### 21.1 배경
+
+사용자가 리드미를 하나하나 보고 "디자인 자체가 아쉽고 허접하다, AI가 만든 느낌이 강하다"고 지적했다. 원하는 것은 진짜 본인이 만든 시스템으로서 판매되는 수준 — 로고(마크)가 있고 진짜 브랜드가 되는 것, 작은 개발 느낌이 아니라 큰 프로젝트의 뼈대다. 이에 따라 브랜드 아이덴티티 설계 → 대시보드 적용 → 리드미 전문 제품 수준 재작성 → 큰 프로젝트 뼈대(CHANGELOG·SECURITY) → 스크린샷 7장 재촬영 순서로 진행했다. GitHub 푸시는 하지 않았다(PNG는 스냅샷 푸시 불가라 부모 에이전트가 웹 업로드로 이미지를 먼저 올린 뒤 README를 푸시한다).
+
+### 21.2 브랜드 시스템 (`docs/brand/`)
+
+- **조사 기준:** Nuclei(33,711★)·ZAP(약 16,400★)·Semgrep(약 18,000★)의 README·브랜드를 조사했다. 공통 기준 5가지 — 로고 1개·정의 1줄·배지 1행으로 최상단 고정, 숫자는 검증 가능한 것만, 스크린샷은 실제 화면만, 색 3~5개·서체 2개 고정, 이름의 근거·한계를 밝히는 것이 신뢰를 만든다.
+- **로고 마크 (SVG 벡터, 직접 디자인):** "옆문(side door)" + 검증(체크) 모티브. 둥근 네이비 타일 안에 문틀, 비스듬히 서 있는 열린 문짝, 문 안쪽 초록 체크. 패스·도형만으로 그려 서체 의존이 없다. `logo.svg`(라이트 배경용, 타일 `#16283f`), `logo-dark.svg`(다크 배경용, 타일 `#1e3a5f`), `favicon.svg`(마크만). librsvg로 직접 렌더링해 밝은 배경·다크 배경·16px 파비콘 크기까지 확인했다. SVG는 텍스트 파일이라 스냅샷 푸시가 가능하다.
+- **브랜드 가이드라인 (`docs/brand/BRAND.md`, v1.0):** 팔레트(Deep Navy `#0b1220`, Brand Navy `#16283f`, Verified Green `#22c55e`, Approval Yellow `#e6c200`, Critical Red `#b00020` 등), 타이포그래피(CDN 없이 시스템 폰트 스택), 톤앤매너(한국어·전문적·직접적, "혁신적·완벽·최첨단" 같은 빈말·과장·이모지 남발 금지, 한계를 먼저 밝히기), 로고 사용 규칙(최소 여백 마크 높이 1/4, 최소 크기 160px/16px).
+
+### 21.3 대시보드 브랜드 적용 (`app/static/index.html`만 수정)
+
+- 헤더: 기존 "PP" 자리 표시자를 로고 마크 인라인 SVG(44×44)로 교체. 워드마크(`사이드도어(SideDoor)` + 태그라인)는 그대로 두어 "사이드도어/SideDoor 포함" 테스트 단언을 유지했다.
+- 로그인 화면: 로그인 카드 최상단에 Deep Navy 패널(`.login-brand`)을 두고 `logo-dark.svg` 전체(마크 + 워드마크)를 인라인으로 삽입(너비 204px).
+- 파비콘: `favicon.svg` 내용을 URL 인코딩한 data URI(1,248자)로 `<head>`에 삽입. 외부 파일 의존 없음, 단일 파일·CDN 없음 원칙 유지.
+- 팔레트: 라이트 테마 `--navy`·`--accent` 등을 Brand Navy `#16283f`·Ink `#334155`·Muted `#475569`·High Orange `#d97706`으로 정리. 다크 테마는 이미 브랜드 값과 일치해 변경 없음. 다크 모드 링크/버튼 파랑(`--accent: #60a5fa`)은 링크 색과 버튼 배경을 겸하고 있어 팔레트 색으로 바꾸면 한쪽 대비가 깨지므로 기존 값을 의도적으로 유지했다.
+- "4단계 체인" 잔재는 없었다(0건). "6단계 체인" 문구는 이미 올바른 상태였다.
+
+### 21.4 README 전문 제품 수준 재작성 (`README.md`만 수정)
+
+- 최상단: `docs/brand/logo.svg` 히어로(너비 320px) + 한 줄 정의 + shields.io 배지 3개(버전 v3.2.0, 룰셋 PP-3.2, E2E 167 ALL PASS).
+- 검증된 숫자 표(E2E·자산·룰·취약·평가기준·감사·발견 방식, 출처 `tests/test_cycle.log`·`FINAL_REPORT.md` 명시), 사용 과정 7단계 + 스크린샷, 핵심 기능, 룰셋 PP-01~PP-11 표(에이전트 체인 순서 PP-06 → PP-07 → PP-09로 정정), 구조·빠른 시작·문서 링크(CHANGELOG·SECURITY 포함)·안전 원칙·솔직한 한계.
+- 톤 검수: 빈말("혁신적·완벽·최첨단") 0건, 이모지 0건. ARTEX 표현은 `docs/ATTACK-TTP.md` 한정 문구 그대로("초기 접근·정찰 단계까지 재현, ARTEX 자체는 임베드하지 않음").
+- 저장소 개명 반영: 클론 URL을 `https://github.com/Aqua99-99/SideDoor.git`로, `cd PerimeterProof`를 `cd SideDoor`로 고쳤다. `docs/INSTALL.md` 클론 URL·디렉터리도 같이 고쳤다. sync 기록(`perimeterproof.muse-github-snapshot-sync.json`)의 `repo` 필드 10건도 `PerimeterProof` → `SideDoor`로 갱신했다(같은 저장소의 개명이라 커밋 SHA는 그대로).
+
+### 21.5 큰 프로젝트 뼈대
+
+- **`CHANGELOG.md` (신규):** Keep a Changelog 스타일, 간결한 한국어. 제품 버전(v3.0부터 부여)과 룰셋 버전(PP-x.y)을 구분 표기. v1 MVP → PP-2.0 → v3.0 A~D단계 → 피벗 #1·SideDoor 개명·ARTEX P0+P1 → v3.2.0 트렌드 사이클. 날짜·검사 수는 FINAL_REPORT와 test_cycle.log에 기록된 것만 사용했다.
+- **`SECURITY.md` (신규):** 지원 버전(v3.2.0만 지원), 신고 방법(이메일 채널은 "추후 공개"로 정직하게 표기, 주소 지어내지 않음; GitHub Issues는 공개 이슈에 세부 내용 올리지 않는 조건으로 안내), 책임 있는 공개 절차(기한 숫자 지어내지 않음), 지원 범위(목업·격리 환경 전용, 등록·활성화 대상만), 범위 밖(실금융망·제3자 시스템 금지, 후반 킬체인 범위 밖, ARTEX 내장 안 함).
+- **버전 단일 기준점 (신규):** 코드 어디에도 제품 버전 상수가 없어 `app/settings.py`에 `APP_VERSION = "3.2.0"`을 추가하고, `SETTINGS_SUMMARY`에 `version`을 넣고, `app/main.py`의 `FastAPI(title="SideDoor", version=...)`와 `/api/health` 응답(`version`·`ruleset`)에 연결했다. 룰셋은 이미 `RULESET_VERSION = "PP-3.2"`로 일원화돼 있었다. `py_compile` 통과, 임포트 확인(3.2.0 / PP-3.2).
+- FINAL_REPORT 버전 표기 최소 수정 6건: 헤더 배너 "제품화 진행 중" → "제품화 완료 (v3.0 A~D단계)", 헤더 "현재 기준" 줄에 "제품 버전 v3.2.0" 추가, §1 구조도 `scanner/` "룰셋 PP-3.1" → PP-3.2, `agent/planner.py` "4단계 공격 체인" → "6단계 조건부 공격 체인", `tests/test_e2e.py` "(125개 검사, B단계 기준)" → "(167개 검사, 현재 기준)", `README.md` "룰셋 10종" → "룰셋 11종". §1 구조도의 `docs/` 목록도 현재 문서(ATTACK-TTP·INSTALL·OPERATIONS·SALES·NETWORK·DOCKER·TRENDS·PDF_FONT·brand/·screenshots/)로 고쳤다.
+
+### 21.6 스크린샷 7장 재촬영 (`docs/screenshots/`만 교체)
+
+브랜드 적용 후 실제 앱을 기동해 7장을 전부 새로 찍었다(1280×800). 01-login(로그인 카드 + 헤더 로고, 입력란 비어 있음), 02-dashboard(헤더 로고, 최근 스캔 #3·취약 33건), 03-targets(대상 3개 + 등록 폼), 04-scan(워크플로우·예약·이력 3건), 05-findings(케이스 33건·SLA), 06-approval(6단계 공격 체인 계획표 + ATT&CK 매핑 + 공격 경로 그래프 — "6단계 공격 체인(정찰 → PP-01 타인 조회 → PP-06 SQLi 검색 → PP-07 경유 내부 피벗 → PP-09 대량 조회 → 유출 경로 확인)" 문구 확인), 07-report(보고서 생성 완료 + Markdown 본문). 비밀번호·비밀키 노출 없음, 로컬 목업 합성 데이터만 사용. 촬영용 임시 DB와 임시 관리자 계정을 썼고 실제 DB(`data/perimeterproof.db`)는 작업 전후 SHA-256 동일하게 유지했다.
+
+### 21.7 검증 결과
+
+- `./run.sh test`를 코디네이터가 직접 2회 실행: **E2E 167개 검사 ALL PASS (PASS 167건, FAIL 0건)**. 테스트 후 서버 종료 확인(8000~8004 포트 비어 있음).
+- **검사 수 정정 (중요):** 기존에 쓰던 "168개"는 `grep -c "check("` 집계에 `def check` 정의 줄 1개가 포함된 오류였다. `tests/test_e2e.py`의 실제 `check()` 호출은 167개이고, 전부 조건문 밖에서 항상 실행된다. 직접 실행한 2회의 PASS 줄 수도 167건이다. README·FINAL_REPORT·CHANGELOG·TRENDS의 "168개" 표기를 전부 167개로 고쳤다. `test_cycle.log`에 168 PASS 줄이 나온 실행이 1회 있으나, 이후 연속 6회 실행이 모두 167건으로 안정돼 있다. 다음 매시간 점검 사이클에서 계속 확인할 것.
+- E2E 역사 수치 주의: PP-2.0은 로그 48건 vs FINAL_REPORT 49건, v3.0 A단계는 로그 70건 vs FINAL_REPORT 71건으로 1건씩 차이가 있다(CHANGELOG 각주에 기록). 다음 검증 사이클에서 정정 필요.
+
+### 21.8 한계 (솔직하게)
+
+- 다크 모드 링크 파랑(`--accent: #60a5fa`)은 브랜드 팔레트 색으로 바꾸지 않았다(의도된 미적용, 21.3 참조).
+- 대시보드 로고의 시각적 모습(여백·크기·대비)은 HTML 소스 수준에서만 확인했고, 브라우저 화면으로 직접 보지 못했다. 단, 로고 SVG 자체는 librsvg 렌더링 검증을 마쳤고, 스크린샷 7장은 파일을 직접 열어 로고·6단계 문구·한글을 확인했다.
+- 저장소 개명 후에도 디렉터리·모듈·API 이름과 `PERIMETERPROOF_*` 환경 변수는 그대로다(이전 개명 결정 유지). 기획서 PDF는 이 사이클에서 건드리지 않았다.

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="96" viewBox="0 0 340 96" role="img" aria-label="SideDoor — 사이드도어">
+  <title>SideDoor — 사이드도어</title>
+  <desc>열린 옆문(사이드 도어)과 그 안의 검증 체크. 다크 배경용. 보조 시스템 인가 검증 · 패치 재검증 · 증적 플랫폼.</desc>
+  <!-- Mark: rounded navy tile, lighter than a dark background so the edge reads -->
+  <rect x="0.5" y="0.5" width="95" height="95" rx="20" fill="#1e3a5f" stroke="#33507a" stroke-width="1"/>
+  <!-- Door frame -->
+  <rect x="26" y="16" width="38" height="64" rx="3" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+  <!-- Open side door: thin slanted leaf standing open to the right of the frame -->
+  <polygon points="68,22 76,26 76,74 68,78" fill="#cfe3ff"/>
+  <!-- Verification check inside the doorway -->
+  <path d="M34 52 L44 62 L60 40" fill="none" stroke="#22c55e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Wordmark -->
+  <text x="112" y="50" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="36" font-weight="700" fill="#f1f5f9" letter-spacing="-0.5">SideDoor</text>
+  <text x="113" y="78" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="18" font-weight="500" fill="#94a3b8" letter-spacing="2">사이드도어</text>
+</svg>

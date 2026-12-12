@@ -18,8 +18,8 @@
 ## 2. Docker Compose로 실행 (권장)
 
 ```bash
-git clone https://github.com/Aqua99-99/PerimeterProof.git
-cd PerimeterProof
+git clone https://github.com/Aqua99-99/SideDoor.git
+cd SideDoor
 cp .env.example .env
 # .env를 열어 SECRET_KEY와 PERIMETERPROOF_ADMIN_PASSWORD를 바꾼다
 # PDF 한글 폰트 준비 (바이너리라 GitHub에는 포함되지 않는다. 1회만, 인터넷 필요)

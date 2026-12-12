@@ -4,12 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사이드도어(SideDoor) — 운영 콘솔</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22SideDoor%22%3E%20%3Ctitle%3ESideDoor%3C%2Ftitle%3E%20%3Cdesc%3E%EC%97%B4%EB%A6%B0%20%EC%98%86%EB%AC%B8%EA%B3%BC%20%EA%B2%80%EC%A6%9D%20%EC%B2%B4%ED%81%AC.%20%EC%82%AC%EC%9D%B4%EB%93%9C%EB%8F%84%EC%96%B4%20%ED%8C%8C%EB%B9%84%EC%BD%98.%3C%2Fdesc%3E%20%3C%21--%20Tile%20--%3E%20%3Crect%20x%3D%220.5%22%20y%3D%220.5%22%20width%3D%2263%22%20height%3D%2263%22%20rx%3D%2214%22%20fill%3D%22%2316283f%22%20stroke%3D%22%2333507a%22%20stroke-width%3D%221%22%2F%3E%20%3C%21--%20Door%20frame%20--%3E%20%3Crect%20x%3D%2217%22%20y%3D%2210%22%20width%3D%2226%22%20height%3D%2244%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%23f1f5f9%22%20stroke-width%3D%223.5%22%2F%3E%20%3C%21--%20Open%20side%20door%20leaf%20--%3E%20%3Cpolygon%20points%3D%2245%2C14%2051%2C17%2051%2C47%2045%2C50%22%20fill%3D%22%23cfe3ff%22%2F%3E%20%3C%21--%20Verification%20check%20--%3E%20%3Cpath%20d%3D%22M23%2035%20L29%2041%20L41%2027%22%20fill%3D%22none%22%20stroke%3D%22%2322c55e%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%20%3C%2Fsvg%3E">
 <style>
+  /* 브랜드 팔레트 (docs/brand/BRAND.md v1.0): Deep Navy #0b1220, Panel Navy #111c2e,
+     Brand Navy #16283f(주 색·버튼), Mid Navy #1e3a5f, Line Navy #33507a,
+     Door Light #cfe3ff, Verified Green #22c55e, Approval Yellow #e6c200,
+     Critical Red #b00020, High Orange #d97706. 다크 테마의 네이비는 이미 브랜드 값과 일치한다. */
   :root {
-    --navy: #0d1b2e; --navy-2: #16283f; --ink: #1c2733; --muted: #5b6b7c;
-    --line: #dde4ec; --bg: #eef1f5; --card: #ffffff; --accent: #2563eb;
-    --accent-dark: #1d4ed8; --green: #0a7a2f; --green-bg: #e6f4ea;
-    --red: #b00020; --red-bg: #fdecea; --orange: #c2410c; --orange-bg: #ffedd5;
+    --navy: #16283f; --navy-2: #16283f; --ink: #334155; --muted: #475569;
+    --line: #dde4ec; --bg: #eef1f5; --card: #ffffff; --accent: #16283f;
+    --accent-dark: #0b1220; --green: #0a7a2f; --green-bg: #e6f4ea;
+    --red: #b00020; --red-bg: #fdecea; --orange: #d97706; --orange-bg: #ffedd5;
     --amber: #92400e; --amber-bg: #fef3c7; --gray: #475569; --gray-bg: #f1f5f9;
     --teal: #0f766e; --teal-bg: #ccfbf1;
   }
@@ -53,10 +58,14 @@
   .topbar { background: var(--navy); color: #fff; padding: 16px 24px;
     display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   .brand { display: flex; align-items: center; gap: 12px; }
-  .logo { width: 44px; height: 44px; border-radius: 10px; background: var(--accent);
-    color: #fff; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  /* 브랜드 마크: docs/brand/favicon.svg 마크를 인라인으로 넣는다. 로고에 그림자·테두리·회전을 덧씌우지 않는다(BRAND.md 7장). */
+  .brand-mark { width: 44px; height: 44px; flex: 0 0 44px; display: block; }
   .brand h1 { font-size: 1.35rem; margin: 0; line-height: 1.2; }
-  .brand p { margin: 0; font-size: 0.85rem; color: #b8c4d4; }
+  .brand p { margin: 0; font-size: 0.85rem; color: #94a3b8; }
+  /* 로그인 화면 브랜드 블록: 다크 배경용 로고(logo-dark.svg 계열)는 Deep Navy 패널 안에서만 쓴다. */
+  .login-brand { background: #0b1220; border-radius: 12px; padding: 18px 20px;
+    display: flex; justify-content: center; margin-bottom: 16px; }
+  .login-brand svg { display: block; height: 58px; width: auto; }
   .top-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .pill { display: inline-block; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
   .pill-ruleset { background: #1e3a5f; color: #cfe3ff; border: 1px solid #33507a; }
@@ -284,7 +293,7 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="logo">PP</div>
+    <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 64 64" role="img" aria-label="SideDoor — 사이드도어"><title>SideDoor</title><desc>열린 옆문과 검증 체크. 사이드도어 마크.</desc><rect x="0.5" y="0.5" width="63" height="63" rx="14" fill="#16283f" stroke="#33507a" stroke-width="1"/><rect x="17" y="10" width="26" height="44" rx="2" fill="none" stroke="#f1f5f9" stroke-width="3.5"/><polygon points="45,14 51,17 51,47 45,50" fill="#cfe3ff"/><path d="M23 35 L29 41 L41 27" fill="none" stroke="#22c55e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div>
       <h1>사이드도어(SideDoor)</h1>
       <p>보조 시스템 인가 검증 + 패치 재검증 + 증적 · 운영 콘솔</p>
@@ -303,6 +312,9 @@
 <main>
   <!-- 로그인하지 않으면 로그인 화면만 보인다 (C단계). -->
   <section class="card" id="login-card" style="display:none">
+    <div class="login-brand">
+      <svg xmlns="http://www.w3.org/2000/svg" width="204" height="58" viewBox="0 0 340 96" role="img" aria-label="SideDoor — 사이드도어"><title>SideDoor — 사이드도어</title><desc>열린 옆문(사이드 도어)과 그 안의 검증 체크. 다크 배경용. 보조 시스템 인가 검증 · 패치 재검증 · 증적 플랫폼.</desc><rect x="0.5" y="0.5" width="95" height="95" rx="20" fill="#1e3a5f" stroke="#33507a" stroke-width="1"/><rect x="26" y="16" width="38" height="64" rx="3" fill="none" stroke="#e2e8f0" stroke-width="4"/><polygon points="68,22 76,26 76,74 68,78" fill="#cfe3ff"/><path d="M34 52 L44 62 L60 40" fill="none" stroke="#22c55e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><text x="112" y="50" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="36" font-weight="700" fill="#f1f5f9" letter-spacing="-0.5">SideDoor</text><text x="113" y="78" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="18" font-weight="500" fill="#94a3b8" letter-spacing="2">사이드도어</text></svg>
+    </div>
     <h2>로그인</h2>
     <p class="desc">사이드도어 운영 콘솔입니다. 계정이 없으면 관리자에게 문의하세요.
     초기 비밀번호로 로그인하면 비밀번호 변경이 강제됩니다.</p>
