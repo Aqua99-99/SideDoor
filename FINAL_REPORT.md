@@ -1057,5 +1057,5 @@ README·FINAL_REPORT §1/§2·INSTALL.md·ATTACK-TTP.md의 관련 숫자를 전�
 ### 23.7 GitHub 푸시 결과
 
 - **스냅샷 푸시 완료 — 커밋 `2e83cee`** (2026-12-12 16:01 KST). 78개 텍스트 파일, P0+P1 수정분(22장) + 23장 문서 반영분 포함. 제외: `.venv/`, `__pycache__/`, `*.pyc`, `outputs/reports/*.md`, `dashboard-data/`, `cloud/logs/*.json`, `mock_app/customers*.db`, 폰트·스크린샷·DB 등 바이너리, sync 기록. 푸시 뒤 GitHub에서 확인: 원격 head가 `2e83cee`이고, `FINAL_REPORT.md`에 23장과 NHN페이코 내용이 들어 있다. sync 기록(`perimeterproof.muse-github-snapshot-sync.json`)에 12번째 항목으로 추가했다.
-- 본 절(23.7) 추가 후 `FINAL_REPORT.md`만 추가 스냅샷으로 푸시해 원격과 로컬을 일치시켰다.
+- 본 절(23.7)은 2e83cee 푸시 직후(16:01 KST) 로컬에 추가된 것으로, 이 스냅샷에서 `FINAL_REPORT.md`만 따로 푸시해 원격과 로컬을 일치시킨다.
 - **기획서 PDF v2.3 재생성 완료:** 13쪽 A4 유지, 폰트 누락 없음(Noto Sans CJK KR), overflow 없음, 전 페이지 직접 확인. 1쪽 개정 이력 v2.3, 3쪽 사례표 12월 4건, 4쪽 FBI 12월 경보·MadPot·Hex, 13쪽 부록 12월 수치 반영. 12월 추가분 때문에 1·3·13쪽이 넘쳐 `.tight` 국소 압축(표 셀 패딩·차트 높이·여백 축소)으로 내용을 자르지 않고 13쪽으로 되돌렸다. 3쪽 차트(그림 2)는 다소 작아졌으나 축·수치 라벨 판독 가능. PDF는 바이너리라 GitHub 스냅샷 푸시 대상이 아니다.
