@@ -267,7 +267,7 @@
     <div class="logo">PP</div>
     <div>
       <h1>PerimeterProof</h1>
-      <p>금융 외곽 공격면 점검기 · 운영 콘솔</p>
+      <p>보조 시스템 인가 검증 + 패치 재검증 + 증적 · 운영 콘솔</p>
     </div>
   </div>
   <div class="top-meta">
@@ -311,7 +311,10 @@
   <!-- 운영 콘솔 본체: 로그인 후에만 보인다 -->
   <div id="console" style="display:none">
     <p class="scope-note">대상은 로컬 목업(<code>http://127.0.0.1:8001</code> 외 8003/8004, 합성 데이터 100명)뿐입니다.
-    실금융망·제3자 시스템은 점검하지 않습니다. 스캐너는 코드 차원에서 외부 호스트를 거부합니다.</p>
+    실금융망·제3자 시스템은 점검하지 않습니다. 스캐너는 코드 차원에서 외부 호스트를 거부합니다.
+    PerimeterProof는 외주·협력사 시스템과 중소 금융기관의 보조 시스템을 대상으로 인가 검증·패치 재검증·증적을
+    남기는 도구이며, 금융보안원 Atlas ASM과는 대체가 아니라 보완 관계다 (Atlas는 외부 발견까지,
+    PerimeterProof는 내부 인가 검증과 패치 후 실제 재검증·증적까지).</p>
     <div class="statusline" id="status">대기 중…</div>
 
     <!-- 상태 스트립: 스캔 상태 · 승인 대기 · 수집 건강 · 시간 -->
@@ -331,7 +334,8 @@
         <div class="onboard-step" id="ob-step1">
           <div class="os-title">1단계 · 대상 등록</div>
           <div class="os-state" id="ob-state1">확인 중…</div>
-          <p>점검할 보조 시스템을 등록합니다. 로컬 목업 3개가 기본으로 등록돼 있습니다.</p>
+          <p>점검할 보조 시스템을 등록합니다. 로컬 목업 3개가 기본으로 등록돼 있습니다.
+          책임자·중요도 분류·최종 확인일까지 함께 적으면 자산 목록 최신화 증적이 됩니다.</p>
           <button class="btn-primary" onclick="showView('targets')">대상 관리로 이동</button>
         </div>
         <div class="onboard-step" id="ob-step2">
@@ -413,10 +417,13 @@
           <!-- 자산 지도 -->
           <section class="card">
             <h2>자산 지도</h2>
-            <p class="desc">발견된 자산 목록입니다. 종류별로 필터링할 수 있습니다.</p>
+            <p class="desc">발견된 자산 목록입니다. 종류별로 필터링할 수 있습니다.
+            <b>미등재 자산</b>은 등록된 대상 목록에 없는 발견 자산입니다. 롯데카드 사고는 자산목록에서 빠진
+            서버 1대가 약 297만 명 유출의 출발점이 됐습니다 (검증 보고서 5.1절).</p>
+            <p class="desc" id="unregistered-note"></p>
             <div class="filters" id="asset-filters"></div>
             <div class="table-wrap">
-              <table id="assets"><tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr></table>
+              <table id="assets"><tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th><th>등재</th></tr></table>
             </div>
           </section>
 
@@ -443,9 +450,11 @@
           <section class="card">
             <h2>대상 관리</h2>
             <p class="desc">점검 대상은 로컬 목업(127.0.0.1/localhost)만 등록할 수 있습니다. 외부 호스트는 코드 차원에서 거부됩니다.
-            스캔은 등록되고 활성화된 대상만 가능합니다.</p>
+            스캔은 등록되고 활성화된 대상만 가능합니다. 책임자·중요도·최종 확인일은 전자금융감독규정 개정안
+            제14조(자산 식별·분류·책임자 지정·목록 최신화) 형식이며, 개정안은 아직 시행 전(2027년 1분기 시행 목표)이다.
+            "확인" 버튼을 누르면 목록을 직접 확인했다는 최종 확인일이 찍힌다.</p>
             <div class="table-wrap">
-              <table id="targets-table"><tr><th>이름</th><th>URL</th><th>시스템</th><th>소유자</th><th>유형</th><th>활성화</th><th>관리</th></tr></table>
+              <table id="targets-table"><tr><th>이름</th><th>URL</th><th>시스템</th><th>소유자</th><th>유형</th><th>중요도</th><th>최종 확인일</th><th>활성화</th><th>관리</th></tr></table>
             </div>
             <h3>대상 등록</h3>
             <div data-need="operator">
@@ -455,6 +464,9 @@
                 <label>시스템 <input id="tgt-system" type="text" placeholder="recruiter"></label>
                 <label>소유자 <input id="tgt-owner" type="text" placeholder="담당 팀"></label>
                 <label>유형 <input id="tgt-type" type="text" placeholder="직원용 포털"></label>
+                <label>중요도
+                  <select id="tgt-criticality"><option value="">미분류</option><option value="상">상</option><option value="중">중</option><option value="하">하</option><option value="핵심">핵심</option><option value="일반">일반</option></select>
+                </label>
                 <label>설명 <input id="tgt-desc" type="text" placeholder="설명"></label>
               </div>
               <button class="btn-primary" onclick="createTarget()">대상 등록</button>
@@ -648,12 +660,16 @@
         <section class="view" id="view-reports">
           <section class="card">
             <h2>보고서</h2>
-            <p class="desc">점검 형식 보고서를 생성하고 내보냅니다. PDF는 내장 한글 폰트로 오프라인 생성합니다. JSON에는 lifecycle 요약이 포함됩니다.</p>
+            <p class="desc">점검 형식 보고서를 생성하고 내보냅니다. PDF는 내장 한글 폰트로 오프라인 생성합니다. JSON에는 lifecycle 요약이 포함됩니다.
+            보고서에는 미등재 자산, 평가기준 형식 매핑(금융보안원 평가기준 형식, 869개 항목 전체 매핑 아님),
+            은행 제출용 증적(점검 범위·방법·결과·재검증·감사 로그 해시, 증적 보존 1년 이상)이 들어갑니다.</p>
             <button class="btn-primary" onclick="report()">보고서 생성</button>
             <a class="btn-ghost" href="/api/export?format=pdf" download style="text-decoration:none;display:inline-block;padding:9px 15px">PDF 내보내기</a>
             <a class="btn-ghost" href="/api/export?format=md" download style="text-decoration:none;display:inline-block;padding:9px 15px">Markdown 내보내기</a>
             <a class="btn-ghost" href="/api/export?format=json" download style="text-decoration:none;display:inline-block;padding:9px 15px">JSON 내보내기</a>
             <a class="btn-ghost" href="/api/export?format=csv" download style="text-decoration:none;display:inline-block;padding:9px 15px">CSV 내보내기</a>
+            <a class="btn-ghost" href="/api/export?format=eval" download style="text-decoration:none;display:inline-block;padding:9px 15px">평가기준 형식(JSON) 내보내기</a>
+            <a class="btn-ghost" href="/api/export?format=eval-csv" download style="text-decoration:none;display:inline-block;padding:9px 15px">평가기준 형식(CSV) 내보내기</a>
             <pre id="report">아직 생성하지 않았습니다.</pre>
           </section>
         </section>
@@ -891,8 +907,13 @@ function setAssetFilter(kind) {
 function renderAssets() {
   renderAssetFilters();
   const list = assetFilter === "전체" ? allAssets : allAssets.filter(a => a.kind === assetFilter);
-  document.getElementById("assets").innerHTML = "<tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th></tr>" +
-    list.map(a => `<tr><td class="mono">${a.asset}</td><td>${a.kind}</td><td>${a.method}</td><td><span class="http ${httpClass(a.status)}">${a.status}</span></td></tr>`).join("");
+  const unreg = allAssets.filter(a => a.registered === false).length;
+  const note = document.getElementById("unregistered-note");
+  if (note) note.innerHTML = allAssets.length
+    ? `미등재 자산 <b class="vuln">${unreg}건</b> / 전체 ${allAssets.length}건 — 미등재 자산은 등록 대상 목록에 없어 점검 대상에서 빠질 수 있는 자산입니다.`
+    : "";
+  document.getElementById("assets").innerHTML = "<tr><th>자산</th><th>분류</th><th>방법</th><th>상태</th><th>등재</th></tr>" +
+    list.map(a => `<tr><td class="mono">${a.asset}</td><td>${a.kind}</td><td>${a.method}</td><td><span class="http ${httpClass(a.status)}">${a.status}</span></td><td>${a.registered === false ? '<span class="chip chip-vuln">미등재</span>' : (a.registered === true ? '<span class="chip chip-ok">등재</span>' : "-")}</td></tr>`).join("");
 }
 function renderSevDist(findings) {
   const order = ["심각", "높음", "보통", "낮음"];
@@ -1089,11 +1110,13 @@ async function loadTargets() {
   const canOp = currentUser && (currentUser.role === "operator" || currentUser.role === "admin");
   const canAdmin = currentUser && currentUser.role === "admin";
   document.getElementById("targets-table").innerHTML =
-    "<tr><th>이름</th><th>URL</th><th>시스템</th><th>소유자</th><th>유형</th><th>활성화</th><th>관리</th></tr>" +
+    "<tr><th>이름</th><th>URL</th><th>시스템</th><th>소유자</th><th>유형</th><th>중요도</th><th>최종 확인일</th><th>활성화</th><th>관리</th></tr>" +
     targetsCache.map(t => `<tr><td><b>${esc(t.name)}</b><br><span class="hint">${esc(t.description || "")}</span></td>` +
       `<td class="mono">${esc(t.base_url)}</td><td>${esc(t.system)}</td><td>${esc(t.owner || "-")}</td><td>${esc(t.type || "-")}</td>` +
+      `<td>${esc(t.criticality || "미분류")}</td><td class="mono">${t.last_verified_at ? esc(t.last_verified_at.slice(0, 10)) : "미확인"}</td>` +
       `<td>${t.enabled ? '<span class="chip chip-ok">활성</span>' : '<span class="chip">비활성</span>'}</td>` +
-      `<td>${canOp ? `<button class="btn-ghost" style="padding:4px 10px" onclick="toggleTarget('${esc(t.name)}', ${t.enabled ? "false" : "true"})">${t.enabled ? "비활성화" : "활성화"}</button>` : ""}` +
+      `<td>${canOp ? `<button class="btn-ghost" style="padding:4px 10px" onclick="verifyTarget('${esc(t.name)}')">확인</button> ` : ""}` +
+      `${canOp ? `<button class="btn-ghost" style="padding:4px 10px" onclick="toggleTarget('${esc(t.name)}', ${t.enabled ? "false" : "true"})">${t.enabled ? "비활성화" : "활성화"}</button>` : ""}` +
       `${canAdmin ? ` <button class="btn-danger" style="padding:4px 10px" onclick="deleteTarget('${esc(t.name)}')">삭제</button>` : ""}</td></tr>`).join("");
   const sel = document.getElementById("sch-target");
   if (sel) sel.innerHTML = targetsCache.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("");
@@ -1106,10 +1129,16 @@ async function createTarget() {
     system: document.getElementById("tgt-system").value.trim(),
     owner: document.getElementById("tgt-owner").value.trim(),
     type: document.getElementById("tgt-type").value.trim(),
+    criticality: document.getElementById("tgt-criticality").value,
     description: document.getElementById("tgt-desc").value.trim()};
   const r = await apiSend("/api/targets", "POST", body);
   document.getElementById("target-status").textContent = r.ok ? "등록 완료" : "등록 실패: " + (r.data.detail || r.status);
   if (r.ok) { loadTargets(); maybeShowOnboarding(); }
+}
+async function verifyTarget(name) {
+  const r = await apiSend("/api/targets/" + encodeURIComponent(name) + "/verify", "POST", {});
+  document.getElementById("target-status").textContent = r.ok ? "목록 최신화 확인 완료" : "확인 실패: " + (r.data.detail || r.status);
+  if (r.ok) loadTargets();
 }
 async function toggleTarget(name, enabled) {
   const r = await apiSend("/api/targets/" + encodeURIComponent(name), "PATCH", {enabled});

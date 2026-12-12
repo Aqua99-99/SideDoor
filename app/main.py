@@ -36,6 +36,8 @@ from scanner.custom_rules import (  # noqa: E402
     delete_rule, load_rules, run_custom_rules, save_rule,
 )
 from scanner.discovery import discover  # noqa: E402
+from scanner.eval_export import build_eval_csv, build_eval_export  # noqa: E402
+from scanner.unregistered import classify_assets  # noqa: E402
 from scanner.lifecycle import (  # noqa: E402
     can_transition, sync_from_scan, sync_from_verify,
 )
@@ -100,7 +102,8 @@ BASE_URL = settings.BASE_URL
 STATE: dict = {"assets": [], "findings": [], "verify": None, "report_path": None,
                "agent_plan": None, "agent_run": None,
                "multi_assets": None, "multi_findings": None, "multi_verify": None,
-               "cloud": None, "history": None}
+               "cloud": None, "history": None,
+               "unregistered": None, "multi_unregistered": None}
 
 
 class BaseUrlIn(BaseModel):
@@ -145,6 +148,9 @@ class TargetIn(BaseModel):
     owner: str = ""
     type: str = ""
     description: str = ""
+    # 피벗 #1: 자산 중요도 분류(상/중/하/핵심/일반) + 최종 확인일(목록 최신화일)
+    criticality: str = ""
+    last_verified_at: str = ""
 
 
 class TargetPatchIn(BaseModel):
@@ -153,6 +159,8 @@ class TargetPatchIn(BaseModel):
     owner: str | None = None
     type: str | None = None
     description: str | None = None
+    criticality: str | None = None
+    last_verified_at: str | None = None
     enabled: bool | None = None
 
 
@@ -327,16 +335,27 @@ def api_add_target(body: TargetIn, user: dict = Depends(require_operator)):
         validate_base_url(body.base_url)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    if body.last_verified_at:
+        try:
+            datetime.fromisoformat(body.last_verified_at)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="last_verified_at은 ISO 8601 형식이어야 합니다.")
     store = get_store()
     if store.get_target(body.name):
         raise HTTPException(status_code=409, detail="이미 존재하는 대상 이름입니다.")
     if store.get_target_by_url(body.base_url.rstrip("/")):
         raise HTTPException(status_code=409, detail="이미 등록된 URL입니다.")
-    target = store.create_target(body.name, body.base_url.rstrip("/"),
-                                 body.system or body.name, body.owner,
-                                 body.type, body.description)
+    try:
+        target = store.create_target(body.name, body.base_url.rstrip("/"),
+                                     body.system or body.name, body.owner,
+                                     body.type, body.description,
+                                     criticality=body.criticality,
+                                     last_verified_at=body.last_verified_at)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     _audit(user, "target_created",
-           f"{body.name} {body.base_url} owner={body.owner} type={body.type}")
+           f"{body.name} {body.base_url} owner={body.owner} type={body.type} "
+           f"criticality={body.criticality}")
     return {"target": target}
 
 
@@ -350,13 +369,50 @@ def api_update_target(name: str, body: TargetPatchIn, user: dict = Depends(requi
             validate_base_url(body.base_url)
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
-    target = store.update_target(
-        name, base_url=body.base_url.rstrip("/") if body.base_url else None,
-        system=body.system, owner=body.owner, type_=body.type,
-        description=body.description, enabled=body.enabled)
+    if body.last_verified_at is not None and body.last_verified_at:
+        try:
+            datetime.fromisoformat(body.last_verified_at)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="last_verified_at은 ISO 8601 형식이어야 합니다.")
+    try:
+        target = store.update_target(
+            name, base_url=body.base_url.rstrip("/") if body.base_url else None,
+            system=body.system, owner=body.owner, type_=body.type,
+            description=body.description, criticality=body.criticality,
+            last_verified_at=body.last_verified_at, enabled=body.enabled)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     _audit(user, "target_updated",
-           f"{name} enabled={body.enabled} owner={body.owner} type={body.type}")
+           f"{name} enabled={body.enabled} owner={body.owner} type={body.type} "
+           f"criticality={body.criticality}")
     return {"target": target}
+
+
+@app.post("/api/targets/{name}/verify")
+def api_verify_target(name: str, user: dict = Depends(require_operator)):
+    """자산 목록 최신화 확인 (피벗 #1): 최종 확인일을 지금으로 찍는다.
+
+    스캔이 끝났다고 자동으로 찍지 않는다. 사람이 등록 대상 목록을 직접
+    확인했다는 표시다 (개정안 제14조 '목록 최신화' 형식).
+    """
+    store = get_store()
+    if not store.get_target(name):
+        raise HTTPException(status_code=404, detail="대상을 찾을 수 없습니다.")
+    target = store.mark_target_verified(name)
+    _audit(user, "target_verified",
+           f"{name} 목록 최신화 확인 last_verified_at={target['last_verified_at']}")
+    return {"target": target}
+
+
+@app.get("/api/unregistered-assets")
+def api_unregistered_assets(user: dict = Depends(require_viewer)):
+    """현재 발견 자산 중 미등재 자산 목록 (피벗 #1).
+
+    스캔을 아직 실행하지 않았으면 빈 목록을 반환한다.
+    """
+    assets = STATE.get("assets", [])
+    result = classify_assets(assets, get_store().list_targets())
+    return result
 
 
 @app.delete("/api/targets/{name}")
@@ -586,7 +642,12 @@ def api_discover(body: BaseUrlIn, user: dict = Depends(require_operator)):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     STATE["assets"] = assets
-    return {"assets": assets, "count": len(assets)}
+    # 피벗 #1: 발견 자산 중 미등재 자산을 구분해 함께 반환한다.
+    STATE["unregistered"] = classify_assets(assets, get_store().list_targets())
+    STATE["assets"] = (STATE["unregistered"]["registered"]
+                       + STATE["unregistered"]["unregistered"])
+    return {"assets": assets, "count": len(assets),
+            "unregistered": STATE["unregistered"]}
 
 
 @app.post("/api/scan")
@@ -664,7 +725,11 @@ def api_report(user: dict = Depends(require_viewer)):
             "conclusion": "3개 시스템 전체 패치 후 취약 0건이면 검증 성공.",
         }
     md = build_report(BASE_URL, STATE["assets"], findings, verify,
-                      cloud=STATE.get("cloud"))
+                      cloud=STATE.get("cloud"),
+                      targets=get_store().list_targets(),
+                      unregistered=classify_assets(
+                          STATE["assets"], get_store().list_targets()),
+                      audit=get_store().verify_audit_chain())
     outdir = ROOT / "outputs" / "reports"
     outdir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -682,6 +747,17 @@ def api_discover_all(user: dict = Depends(require_operator)):
     result = discover_all(names)
     STATE["multi_assets"] = result
     STATE["assets"] = [a for s in result["systems"].values() for a in s["assets"]]
+    # 피벗 #1: 시스템별 + 전체 미등재 자산 분류.
+    targets = get_store().list_targets()
+    per_system = {n: classify_assets(s["assets"], targets)
+                  for n, s in result["systems"].items()}
+    total_unreg = classify_assets(STATE["assets"], targets)
+    STATE["multi_unregistered"] = per_system
+    STATE["unregistered"] = total_unreg
+    # STATE 자산에는 등재 여부 플래그를 달아 대시보드·보고서가 그대로 쓴다.
+    STATE["assets"] = total_unreg["registered"] + total_unreg["unregistered"]
+    result["unregistered"] = per_system
+    result["unregistered_total"] = total_unreg
     return result
 
 
@@ -723,10 +799,12 @@ def api_remediation(user: dict = Depends(require_viewer)):
 
 @app.get("/api/export")
 def api_export(format: str = "json", user: dict = Depends(require_viewer)):
-    """점검 결과를 JSON·CSV·Markdown·PDF로 내보낸다 (B단계: md/pdf 추가).
+    """점검 결과를 JSON·CSV·Markdown·PDF·평가기준 형식으로 내보낸다 (B단계: md/pdf 추가).
 
     PDF는 내장 한글 폰트로 오프라인 생성한다. Markdown은 /api/report와
     같은 본문을 파일 형태로 내린다.
+    format=eval / eval-csv: 금융보안원 평가기준 형식(항목·기준·결과·증적).
+    869개 항목 전체 매핑이 아니라 PP 룰 10종의 참고 매핑이다.
     """
     from scanner.config import RULESET_VERSION
     # JSON/CSV는 기존 동작 유지: 현재 단일 스캔 상태 기준 (기존 테스트와 호환).
@@ -745,9 +823,22 @@ def api_export(format: str = "json", user: dict = Depends(require_viewer)):
             "patched_pp01_status": 403,
             "conclusion": "3개 시스템 전체 패치 후 취약 0건이면 검증 성공.",
         }
+    targets = get_store().list_targets()
+    unregistered = classify_assets(STATE.get("assets", []), targets)
+    audit = get_store().verify_audit_chain()
+    if format == "eval":
+        # 피벗 #1: 평가기준 형식 JSON 내보내기.
+        return build_eval_export(report_findings, verify=verify)
+    if format == "eval-csv":
+        # 피벗 #1: 평가기준 형식 CSV 내보내기.
+        return PlainTextResponse(build_eval_csv(report_findings),
+                                 media_type="text/csv",
+                                 headers={"Content-Disposition":
+                                          "attachment; filename=perimeterproof-eval.csv"})
     if format == "md":
         md = build_report(BASE_URL, STATE["assets"], report_findings, verify,
-                          cloud=STATE.get("cloud"))
+                          cloud=STATE.get("cloud"), targets=targets,
+                          unregistered=unregistered, audit=audit)
         return PlainTextResponse(md, media_type="text/markdown",
                                  headers={"Content-Disposition":
                                           "attachment; filename=perimeterproof-report.md"})
@@ -756,7 +847,8 @@ def api_export(format: str = "json", user: dict = Depends(require_viewer)):
             pdf_bytes = build_pdf_report(
                 BASE_URL, STATE["assets"], report_findings, verify,
                 cloud=STATE.get("cloud"),
-                lifecycle=get_store().finding_metrics())
+                lifecycle=get_store().finding_metrics(),
+                targets=targets, unregistered=unregistered, audit=audit)
         except RuntimeError as e:
             raise HTTPException(status_code=500, detail=str(e))
         from fastapi.responses import Response as FastAPIResponse
@@ -775,6 +867,8 @@ def api_export(format: str = "json", user: dict = Depends(require_viewer)):
         "verify": verify,
         "cloud": STATE.get("cloud"),
         "lifecycle": get_store().finding_metrics(),
+        "targets": targets,
+        "unregistered_assets": unregistered,
         "note": "합성 데이터 기준 로컬 목업 점검 결과. 실금융망 데이터가 아니다.",
     }
     if format == "csv":

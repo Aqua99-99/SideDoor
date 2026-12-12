@@ -6,6 +6,8 @@
 - 현재 기준(PP-2.0): 룰 PP-01~PP-10, AI 공격자 에이전트(사람 승인 필수), 멀티 시스템(대출모집인/ODS/파트너 포털 + 내부 시스템), 합성 CloudTrail 12 / GuardDuty 3 / 상관 11, 단일 파일 한국어 대시보드. v3.0 예정 기능: 로그인, 대상 관리, 예약 스캔, 보고서 PDF 내보내기, 감사로그.
 - 표기 규칙: 웹 검색으로 확인하지 못한 내용은 '미확인'이라고 적었다. 출처 URL은 각 주장 뒤에 붙였다.
 
+> **포지셔닝 (2026-12-12 금융권 수요 검증·피벗 #1 반영).** PerimeterProof의 중심은 "외부 공격면 스캔"이 아니라 **보조 시스템 인가 검증 + 패치 재검증 + 증적**이다. 1차 대상은 **외주·협력사와 중소 금융기관의 보조 시스템**이며, 은행 본점 직판이 아니다. 금융보안원 Atlas ASM(외부 발견·CVE 매칭, 무상)과는 **대체가 아니라 보완** 관계다. ISMS-P 증적 자동화는 보조 논리로만 쓴다(ISMS-P는 은행의 법정 의무가 아니다).
+
 ---
 
 ## 1. GitHub 트렌드 조사 — 인기 보안 도구와 PerimeterProof 적합성
@@ -31,7 +33,7 @@
 #### (1) Nuclei — YAML 템플릿 기반 검사
 - 핵심 기능: 검사 하나가 YAML 파일 하나다. 요청(HTTP 메소드·경로·헤더·본문, 또는 DNS/TCP/SSL 프로브)과 매처(상태 코드·본문 문자열·정규식 등), 메타데이터(id·심각도·설명·태그)로 구성된다. 커뮤니티 템플릿 라이브러리는 수천 개이며 새 CVE 템플릿이 공개 직후 빠르게 추가된다. 출처: https://qaskills.sh/blog/nuclei-security-scanning-qa-guide-2026 , https://oneuptime.com/blog/post/2026-03-02-run-nuclei-automated-vulnerability-scanning-ubuntu/view
 - 내장 티켓팅 모듈로 GitHub·GitLab·Jira에 이슈를 만들 수 있다. 출처: https://attaxion.com/blog/vulnerability-scanning-tools/
-- **적합 — 매우 높음.** PerimeterProof의 PP-01~PP-10 룰이 지금은 코드에 박혀 있는 형태인데, Nuclei식 YAML 선언형 룰로 바꾸면 (a) 금융·공공 고객이 자사 보조 시스템 전용 검사(예: 특정 노출 경로, 필수 보안 헤더)를 코드 수정 없이 추가할 수 있고, (b) 룰 추가·버전 관리·공유가 쉬워져 '판매용 제품'의 확장성이 생긴다. 단, Nuclei 템플릿을 그대로 가져오면 PerimeterProof의 강점인 '실제 재현(Real reproduction) + 사람 승인'과 충돌할 수 있으므로, 템플릿은 탐지 단계에 쓰고 재현·검증 단계는 기존 승인 게이트를 유지해야 한다.
+- **적합 — 매우 높음.** PerimeterProof의 PP-01~PP-10 룰이 지금은 코드에 박혀 있는 형태인데, Nuclei식 YAML 선언형 룰로 바꾸면 (a) 외주·협력사·중소 금융 고객이 자사 보조 시스템 전용 검사(예: 특정 노출 경로, 필수 보안 헤더)를 코드 수정 없이 추가할 수 있고, (b) 룰 추가·버전 관리·공유가 쉬워져 '판매용 제품'의 확장성이 생긴다. 단, Nuclei 템플릿을 그대로 가져오면 PerimeterProof의 강점인 '실제 재현(Real reproduction) + 사람 승인'과 충돌할 수 있으므로, 템플릿은 탐지 단계에 쓰고 재현·검증 단계는 기존 승인 게이트를 유지해야 한다.
 
 #### (2) DefectDojo — 취약점 관리·재현 검증·SLA
 - 핵심 기능: 200개 이상 스캐너 결과를 한 데이터 모델로 정규화·가져오고, 해시 기반 중복 제거(동일 도구 내·도구 간·재가져오기), 자산 모델(버전·관계·배포 맥락·노출 여부), 심각도·SLA 기반 트리아지, Jira·GitHub Issues 연동, 규정 준수 보고를 제공한다. Pro에는 노코드 룰 엔진, AI 스캔-앤-픽스(Sensei, 미리보기 후 승인 방식)가 있다. 출처: https://testguild.com/tools/defectdojo , https://defectdojo.com/blog/10-new-defectdojo-features-changing-how-teams-manage-vulnerability-risk
@@ -90,7 +92,7 @@
 
 ### 방향 4. 역할별 뷰 분리 — 분석가 / 관리자 / 경영진·감사
 - 분석가 뷰는 실시간 큐 중심, 경영진 뷰는 30~90일 추세·자세·커버리지 중심, 감사 뷰는 규정 매핑 중심으로 완전히 다르게 만든다. 같은 화면을 역할마다 다르게 보여주는 것이 아니라, 뷰 자체를 분리한다. 출처: https://www.codesecure.in/blogs/wazuh-custom-dashboards-executive-reporting , https://staging.fuselabcreative.com/cybersecurity-dashboard-design/
-- PerimeterProof 적용 (v3.0 로그인·권한과 연결): 분석가 = 스캔·검증·승인 콘솔, 관리자 = 대상·예약·SLA·팀 현황, 경영진/감사 = 월간 추세·패치율·ISMS-P 증적 보고서(PDF). 한국 규정 매핑표는 미확인이므로, 감사 뷰의 규정 항목은 ISMS-P 대조 후 확정한다.
+- PerimeterProof 적용 (v3.0 로그인·권한과 연결): 분석가 = 스캔·검증·승인 콘솔, 관리자 = 대상·예약·SLA·팀 현황, 경영진/감사 = 월간 추세·패치율·ISMS-P 증적 보고서(PDF). ISMS-P는 은행의 법정 의무가 아니므로 증적 자동화는 보조 논리로만 쓴다. 한국 규정 매핑표는 미확인이므로, 감사 뷰의 규정 항목은 ISMS-P 대조 후 확정한다.
 
 ### 방향 5. 색상 절제 + 색맹 안전 — 심각도 색은 상태에만 쓴다
 - 색상 예산은 작고 의미가 크다. 60%는 조용한 배경·크롬, 30%는 데이터 색(6~8개 시리즈 이하), 10%만 상태·강조색에 쓴다. 빨강은 나쁨, 초록은 좋음, 노랑은 주의라는 의미는 협상 불가다. 색맹(약 8%의 남성) 대응을 위해 색만으로 의미를 전달하지 말고 아이콘·도형·글자를 함께 쓴다. 출처: https://github.com/lyderhansen/splunk-knowledge/blob/HEAD/plugins/splunk-dashboard-studio/skills/ds-ref-color/SKILL.md , https://dpopstudio.co/blog/security-dashboard-ui-teardown-alert-hierarchy-log-density-guardianops

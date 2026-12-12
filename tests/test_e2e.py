@@ -693,7 +693,7 @@ def main() -> int:
                     f"HTTP {s}, {len(pdf_bytes)} bytes, {ctype}")
         s, body = get(f"{APP}/api/export?format=md")
         ok &= check("B 내보내기: Markdown 보고서",
-                    s == 200 and "# 금융 외곽 공격면 점검 보고서" in body
+                    s == 200 and "# 보조 시스템 인가 검증·패치 재검증 점검 보고서" in body
                     and "PP-01" in body, f"HTTP {s}")
         s, body = get(f"{APP}/api/export?format=json")
         data = json.loads(body) if s == 200 else {}
@@ -851,6 +851,121 @@ def main() -> int:
                             ["kpi-assets", "step1-status", "approve-state", "agent-status",
                              "multi-status", "history-delta", "sev-dist"]),
                     "CDN 참조 또는 기존 id 누락")
+
+        # 11) 피벗 #1 — 자산 책임자·분류·최종 확인일, 미등재 자산, 평가기준 형식, 제출용 증적
+        # 11a) 대상 등록 시 중요도 분류 저장, 최종 확인일은 비어 있음
+        s, body = post(f"{APP}/api/targets",
+                       {"name": "pivot-target", "base_url": "http://127.0.0.1:8999",
+                        "system": "pivot", "owner": "외주팀", "type": "외주 운영",
+                        "criticality": "상", "description": "피벗 테스트 대상"})
+        data = json.loads(body) if s == 200 else {}
+        ok &= check("피벗 대상: 중요도 분류 저장 (상)",
+                    s == 200 and data.get("target", {}).get("criticality") == "상"
+                    and data.get("target", {}).get("last_verified_at") == ""
+                    and data.get("target", {}).get("owner") == "외주팀",
+                    f"HTTP {s}")
+        s, body = patch(f"{APP}/api/targets/pivot-target", {"criticality": "최고"})
+        ok &= check("피벗 대상: 잘못된 중요도 400", s == 400, f"HTTP {s}")
+        s, body = patch(f"{APP}/api/targets/pivot-target",
+                        {"criticality": "핵심", "owner": "외주팀-수정"})
+        data = json.loads(body) if s == 200 else {}
+        ok &= check("피벗 대상: PATCH 중요도·책임자 수정",
+                    s == 200 and data.get("target", {}).get("criticality") == "핵심"
+                    and data.get("target", {}).get("owner") == "외주팀-수정",
+                    f"HTTP {s}")
+        s, body = post(f"{APP}/api/targets/pivot-target/verify", {})
+        data = json.loads(body) if s == 200 else {}
+        ok &= check("피벗 대상: 목록 최신화 확인 시 최종 확인일 기록",
+                    s == 200 and data.get("target", {}).get("last_verified_at") != "",
+                    f"HTTP {s}, last_verified_at={data.get('target', {}).get('last_verified_at')}")
+        s, body = post(f"{APP}/api/targets/no-such-target/verify", {})
+        ok &= check("피벗 대상: 없는 대상 확인 404", s == 404, f"HTTP {s}")
+
+        # 11b) 미등재 자산: 단일 발견에서 staff/admin/api 3건
+        # (목업 HOST_ASSETS에 external 항목이 없어 발견되지 않는다 — 발견 기준은 목업 응답이다)
+        s, body = post(f"{APP}/api/discover", {"base_url": MOCK})
+        data = json.loads(body) if s == 200 else {}
+        unreg = data.get("unregistered", {})
+        unreg_names = [a["asset"] for a in unreg.get("unregistered", [])]
+        ok &= check("피벗 미등재: 단일 발견 미등재 3건 (staff/admin/api)",
+                    s == 200 and unreg.get("unregistered_count") == 3
+                    and set(unreg_names) == {"staff.mock.local", "admin.mock.local",
+                                             "api.mock.local"},
+                    f"HTTP {s}, unregistered={unreg_names}")
+        ok &= check("피벗 미등재: 안내 문구에 롯데카드 297만 명",
+                    "297만" in unreg.get("note", ""), unreg.get("note", "")[:40])
+        s, body = get(f"{APP}/api/unregistered-assets")
+        data = json.loads(body) if s == 200 else {}
+        ok &= check("피벗 미등재: 전용 엔드포인트 조회",
+                    s == 200 and data.get("unregistered_count") == 3, f"HTTP {s}")
+
+        # 11c) 멀티 발견: 시스템당 미등재 3건, 전체 9건
+        s, body = post(f"{APP}/api/discover-all", {})
+        data = json.loads(body) if s == 200 else {}
+        per_unreg = {n: v.get("unregistered_count") for n, v in data.get("unregistered", {}).items()}
+        ok &= check("피벗 미등재: 멀티 발견 전체 미등재 9건",
+                    s == 200 and data.get("unregistered_total", {}).get("unregistered_count") == 9
+                    and all(c == 3 for c in per_unreg.values()),
+                    f"total={data.get('unregistered_total', {}).get('unregistered_count')}, per={per_unreg}")
+
+        # 11d) 평가기준 형식 내보내기 (JSON/CSV) — 멀티 점검 30건 기준
+        s, body = post(f"{APP}/api/scan-all", {})
+        s, body = get(f"{APP}/api/export?format=eval")
+        data = json.loads(body) if s == 200 else {}
+        items = data.get("항목", [])
+        pp01 = next((i for i in items if i.get("항목") == "PP-01"), None)
+        ok &= check("피벗 평가기준: JSON 항목·기준·결과·증적 형식",
+                    s == 200 and len(items) == 30 and pp01 is not None
+                    and pp01.get("평가_분야") == "접근통제" and pp01.get("결과") == "취약"
+                    and pp01.get("증적") != "",
+                    f"HTTP {s}, items={len(items)}")
+        ok &= check("피벗 평가기준: 869개 항목 전체 매핑 아님 명시",
+                    "869개 항목 전체" in data.get("주의", "") and "아니다" in data.get("주의", ""),
+                    data.get("주의", "")[:60])
+        s, body = get(f"{APP}/api/export?format=eval-csv")
+        ok &= check("피벗 평가기준: CSV 헤더 + PP-01 행",
+                    s == 200 and body.startswith("항목,항목명,평가 분야,기준,결과")
+                    and "\nPP-01," in body and "869개 항목 전체" in body,
+                    f"HTTP {s}, header={body.splitlines()[0] if body else ''}")
+
+        # 11e) 보고서: 미등재 자산·제출용 증적·평가 매핑·책임자 노출·정정 문구
+        s, body = get(f"{APP}/api/report")
+        ok &= check("피벗 보고서: 미등재 자산 섹션 + 롯데카드 297만 명",
+                    s == 200 and "미등재 자산" in body and "297만" in body, f"HTTP {s}")
+        ok &= check("피벗 보고서: 은행 제출용 증적 + 보존 1년 이상",
+                    "은행 제출용 증적" in body and "1년 이상" in body
+                    and "제15조 제3항" in body, "증적 섹션 확인")
+        ok &= check("피벗 보고서: 평가기준 형식 매핑 + 책임자·중요도·최종 확인일",
+                    "평가기준 형식 매핑" in body and "책임자" in body
+                    and "중요도" in body and "최종 확인일" in body, "매핑·대상 목록 확인")
+        ok &= check("피벗 보고서: 과장 정정 문구 (ARTEX 대표 유형·KB 2,210명)",
+                    "ARTEX가 자동으로 찾도록 설계된 대표 취약 유형" in body
+                    and "2,210명" in body, "정정 문구 확인")
+        ok &= check("피벗 보고서: 새 제목 (보조 시스템 인가 검증)",
+                    "# 보조 시스템 인가 검증·패치 재검증 점검 보고서" in body, "")
+        # 11f) 포지셔닝 문구: 대시보드·README·SALES
+        s, body = get(f"{APP}/")
+        ok &= check("피벗 대시보드: 새 포지셔닝 + 미등재 자산 + Atlas 보완",
+                    s == 200 and "보조 시스템 인가 검증 + 패치 재검증 + 증적" in body
+                    and "미등재 자산" in body and "보완 관계" in body,
+                    f"HTTP {s}")
+        ok &= check("피벗 대시보드: 대상 관리에 중요도·최종 확인일 + 확인 버튼",
+                    "중요도" in body and "최종 확인일" in body
+                    and "tgt-criticality" in body and "verifyTarget" in body,
+                    "대상 관리 필드 확인")
+        sales = (ROOT / "docs" / "SALES.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        ok &= check("피벗 문서: SALES 1차 고객 외주·중소 금융·핀테크 + 가격 미검증",
+                    "외주 개발·운영사" in sales and "중소 금융" in sales
+                    and "핀테크" in sales and "미검증 가설" in sales
+                    and "₩" not in sales, "SALES.md 확인")
+        ok &= check("피벗 문서: README 새 포지셔닝 + Atlas 보완 + 정정 문구",
+                    "보조 시스템 인가 검증" in readme and "보완 관계" in readme
+                    and "2,210명" in readme and "47.3만 건" in readme,
+                    "README.md 확인")
+        # 11g) 정리: 피벗 테스트 대상 삭제
+        s, body = delete(f"{APP}/api/targets/pivot-target")
+        ok &= check("피벗 대상: 테스트 대상 삭제", s == 200, f"HTTP {s}")
     finally:
         mock.terminate()
         internal.terminate()

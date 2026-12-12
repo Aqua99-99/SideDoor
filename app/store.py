@@ -169,6 +169,20 @@ def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
 
 
+# 피벗 #1: 자산 중요도 분류 허용값 (개정안 제14조 "자산 식별·분류" 형식).
+# '상/중/하'와 '핵심/일반' 표기를 모두 받는다. 빈 값은 '미분류' 취급이다.
+CRITICALITY_VALUES = {"상", "중", "하", "핵심", "일반"}
+
+
+def _validate_criticality(value: str | None) -> str | None:
+    if value is None or value == "":
+        return value
+    if value not in CRITICALITY_VALUES:
+        raise ValueError(
+            f"criticality는 상/중/하/핵심/일반 중 하나여야 합니다: {value}")
+    return value
+
+
 class Store:
     def __init__(self, db_path: str | Path):
         self.db_path = Path(db_path)
@@ -200,6 +214,9 @@ class Store:
             ("type", "ALTER TABLE targets ADD COLUMN type TEXT NOT NULL DEFAULT ''"),
             ("description", "ALTER TABLE targets ADD COLUMN description TEXT NOT NULL DEFAULT ''"),
             ("enabled", "ALTER TABLE targets ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1"),
+            # 피벗 #1 (개정안 제14조 형식): 자산 중요도 분류 + 목록 최신화일
+            ("criticality", "ALTER TABLE targets ADD COLUMN criticality TEXT NOT NULL DEFAULT ''"),
+            ("last_verified_at", "ALTER TABLE targets ADD COLUMN last_verified_at TEXT NOT NULL DEFAULT ''"),
         ):
             if col not in cols:
                 conn.execute(ddl)
@@ -347,14 +364,18 @@ class Store:
             return dict(row) if row else None
 
     def create_target(self, name: str, base_url: str, system: str = "",
-                      owner: str = "", type_: str = "", description: str = "") -> dict | None:
+                      owner: str = "", type_: str = "", description: str = "",
+                      criticality: str = "", last_verified_at: str = "") -> dict | None:
+        _validate_criticality(criticality)
         now = _now()
         try:
             with self._connect() as conn:
                 conn.execute(
                     "INSERT INTO targets (name, base_url, system, owner, type, description,"
-                    " enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)",
-                    (name, base_url, system or name, owner, type_, description, now, now),
+                    " criticality, last_verified_at,"
+                    " enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                    (name, base_url, system or name, owner, type_, description,
+                     criticality, last_verified_at, now, now),
                 )
                 row = conn.execute("SELECT * FROM targets WHERE name = ?", (name,)).fetchone()
                 return dict(row) if row else None
@@ -364,10 +385,15 @@ class Store:
     def update_target(self, name: str, base_url: str | None = None,
                       system: str | None = None, owner: str | None = None,
                       type_: str | None = None, description: str | None = None,
+                      criticality: str | None = None,
+                      last_verified_at: str | None = None,
                       enabled: bool | None = None) -> dict | None:
+        _validate_criticality(criticality)
         sets, params = [], []
         for col, val in (("base_url", base_url), ("system", system), ("owner", owner),
-                         ("type", type_), ("description", description)):
+                         ("type", type_), ("description", description),
+                         ("criticality", criticality),
+                         ("last_verified_at", last_verified_at)):
             if val is not None:
                 sets.append(f"{col} = ?")
                 params.append(val)
@@ -393,6 +419,14 @@ class Store:
         if existing:
             return self.update_target(name, base_url=base_url, system=system) or existing
         return self.create_target(name, base_url, system) or self.get_target(name)
+
+    def mark_target_verified(self, name: str) -> dict | None:
+        """자산 목록 최신화 확인: 최종 확인일(last_verified_at)을 지금으로 찍는다.
+
+        개정안 제14조 "목록 최신화" 형식. 스캔이 끝난 대상은 이력에 남되,
+        사람이 목록을 직접 확인한 날짜는 별도로 찍는다.
+        """
+        return self.update_target(name, last_verified_at=_now())
 
     def delete_target(self, name: str) -> bool:
         with self._connect() as conn:

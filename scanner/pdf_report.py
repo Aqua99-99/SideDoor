@@ -3,8 +3,10 @@
 - reportlab Platypus로 만든다. 외부 폰트 CDN을 쓰지 않고, 리포에 내장한
   Noto Sans KR 서브셋 폰트(app/fonts/NotoSansKR-*.ttf, OFL)를 쓴다.
   폰트 준비 과정은 scripts/subset_font.py와 docs/PDF_FONT.md를 본다.
-- 내용: 스캔 요약, 규칙별 결과, 패치 전후 비교, 클라우드 상관, lifecycle 요약.
-- 폰트 파일이 없으면 RuntimeError를 내고, 원인은 docs/PDF_FONT.md에 적는다.
+- 내용: 스캔 요약, 규칙별 결과, 패치 전후 비교, 클라우드 상관, lifecycle 요약,
+  미등재 자산, 평가기준 형식 매핑, 은행 제출용 증적 (피벗 #1).
+- 포지셔닝: 외부 공격면 스캔이 아니라 보조 시스템 인가 검증 + 패치 재검증 + 증적.
+  Atlas ASM과는 대체가 아니라 보완 관계다.
 """
 from __future__ import annotations
 
@@ -22,6 +24,9 @@ from reportlab.platypus import (Paragraph, SimpleDocTemplate, Spacer,
                                 Table, TableStyle)
 
 from scanner.config import RULESET_VERSION
+from scanner.eval_export import EVAL_DISCLAIMER, RULE_EVAL_MAP
+from scanner.report import (CORRECTION_NOTE, EVIDENCE_RETENTION_NOTE,
+                            LOTTE_NOTE)
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT_DIR = ROOT / "app" / "fonts"
@@ -90,8 +95,14 @@ def _table(header: list[str], rows: list[list[str]], widths: list[float],
 
 def build_pdf_report(base_url: str, assets: list[dict], findings: list[dict],
                      verify: dict | None = None, cloud: dict | None = None,
-                     lifecycle: dict | None = None) -> bytes:
+                     lifecycle: dict | None = None,
+                     targets: list[dict] | None = None,
+                     unregistered: dict | None = None,
+                     audit: dict | None = None) -> bytes:
     """점검 결과를 A4 PDF 바이트로 만든다."""
+    from scanner.unregistered import classify_assets
+    if unregistered is None and targets is not None:
+        unregistered = classify_assets(assets, targets)
     st = _styles()
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     vulns = [f for f in findings if f.get("vulnerable")]
@@ -105,17 +116,22 @@ def build_pdf_report(base_url: str, assets: list[dict], findings: list[dict],
                             leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=15 * mm, bottomMargin=15 * mm)
     story: list = [
-        Paragraph("금융 외곽 공격면 점검 보고서", st["title"]),
+        Paragraph("보조 시스템 인가 검증·패치 재검증 점검 보고서", st["title"]),
         Paragraph(f"대상: {base_url} (로컬 목업, 합성 데이터 100명)", st["body"]),
         Paragraph(f"일시: {now} · 점검자: PerimeterProof (룰셋 {RULESET_VERSION})", st["body"]),
         Paragraph("허가 범위: 자체 목업만. 실금융망·제3자 시스템은 점검 대상이 아니다.",
                   st["small"]),
+        Paragraph("보조 시스템 인가 검증 + 패치 재검증 + 증적 — 외주·협력사 시스템과 "
+                  "중소 금융기관의 보조 시스템이 대상이다. 금융보안원 Atlas ASM과는 "
+                  "대체가 아니라 보완 관계다.", st["body"]),
         Paragraph("1. 스캔 요약", st["h1"]),
         Paragraph(
             f"발견 자산 {len(assets)}개 · 점검 룰 {len(findings)}종 · "
             f"취약 판정 {len(vulns)}건 "
             f"(심각 {by_sev.get('심각', 0)}건 · 높음 {by_sev.get('높음', 0)}건 · "
-            f"보통 {by_sev.get('보통', 0)}건 · 낮음 {by_sev.get('낮음', 0)}건)",
+            f"보통 {by_sev.get('보통', 0)}건 · 낮음 {by_sev.get('낮음', 0)}건)"
+            + (f" · 미등재 자산 {unregistered.get('unregistered_count', 0)}건"
+               if unregistered is not None else ""),
             st["body"]),
         Paragraph("2. 규칙별 결과", st["h1"]),
         _table(
@@ -160,12 +176,70 @@ def build_pdf_report(base_url: str, assets: list[dict], findings: list[dict],
                 f"평균 MTTR {lifecycle.get('mttr_hours_avg')}시간",
                 st["body"]),
         ]
+    if targets:
+        rows = [[t.get("name", ""), t.get("owner") or "미지정",
+                 t.get("criticality") or "미분류",
+                 (t.get("last_verified_at") or "")[:10] or "미확인"]
+                for t in targets]
+        story += [
+            Paragraph("6. 등록 대상 목록 (책임자·중요도·최종 확인일)", st["h1"]),
+            Paragraph("전자금융감독규정 개정안 제14조 형식 — 자산 식별·분류·책임자 지정·목록 최신화. "
+                      "개정안은 아직 시행 전(2027년 1분기 시행 목표)이다.", st["body"]),
+            Spacer(1, 2 * mm),
+            _table(["대상", "책임자", "중요도", "최종 확인일"], rows,
+                   [40 * mm, 40 * mm, 30 * mm, 64 * mm], st),
+        ]
+    if unregistered is not None:
+        rows = [[a.get("asset", ""), a.get("kind", ""), a.get("method", "")]
+                for a in unregistered.get("unregistered", [])]
+        story += [
+            Paragraph("7. 미등재 자산", st["h1"]),
+            Paragraph(
+                f"미등재 자산 {unregistered.get('unregistered_count', 0)}건 · "
+                f"등재 {unregistered.get('registered_count', 0)}건 · "
+                f"전체 {len(assets)}건", st["body"]),
+            Paragraph(LOTTE_NOTE, st["body"]),
+        ]
+        if rows:
+            story += [Spacer(1, 2 * mm),
+                      _table(["자산", "분류", "발견 방법"], rows,
+                             [70 * mm, 40 * mm, 64 * mm], st)]
+    story += [
+        Paragraph("8. 평가기준 형식 매핑", st["h1"]),
+        Paragraph(EVAL_DISCLAIMER, st["small"]),
+        Spacer(1, 2 * mm),
+        _table(["PP 룰", "평가 분야", "기준", "결과"],
+               [[f.get("rule", ""),
+                 RULE_EVAL_MAP.get(f.get("rule", ""), ("기타", ""))[0],
+                 RULE_EVAL_MAP.get(f.get("rule", ""), ("", "PerimeterProof 커스텀 점검 항목"))[1],
+                 f.get("status", "")]
+                for f in findings],
+               [16 * mm, 24 * mm, 106 * mm, 28 * mm], st),
+        Paragraph("9. 은행 제출용 증적", st["h1"]),
+        Paragraph(
+            f"점검 범위: {base_url} (등록 대상 목록 6장 참고) · 발견 자산 {len(assets)}개 · "
+            f"점검 룰 {len(findings)}종 중 취약 {len(vulns)}건 · "
+            f"방법: 발견(경로·Host 열거) → 점검(PP 룰셋 재현) → 검증(패치 전후 비교, 사람 승인 후 실행).",
+            st["body"]),
+        Paragraph(
+            f"재검증: 패치 전 취약 {verify.get('before_vuln')}건 → 패치 후 취약 "
+            f"{verify.get('after_vuln')}건" if verify else
+            "재검증: 아직 패치 전후 검증을 실행하지 않았다.",
+            st["body"]),
+        Paragraph(EVIDENCE_RETENTION_NOTE, st["body"]),
+    ]
+    if audit is not None:
+        story.append(Paragraph(
+            f"감사 로그 체인 검증: {'통과' if audit.get('ok') else '실패'} "
+            f"(확인 {audit.get('checked', 0)}건 / 전체 {audit.get('total', 0)}건)",
+            st["body"]))
     story += [
         Paragraph("부록", st["h1"]),
         Paragraph(
             f"룰셋 버전: {RULESET_VERSION} · 한계: 목업 기준. 실금융망에 그대로 "
             "적용할 수 없으며, 데이터는 합성 데이터만 사용했다.",
             st["small"]),
+        Paragraph(CORRECTION_NOTE, st["small"]),
     ]
     doc.build(story)
     return buf.getvalue()
