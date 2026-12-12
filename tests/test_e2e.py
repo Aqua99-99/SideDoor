@@ -1699,8 +1699,8 @@ def main() -> int:
         else:
             _scen_list = []
         _scen_ids = {x.get("scenario_id") for x in _scen_list if isinstance(x, dict)}
-        ok &= check("인시던트: 시나리오 3개 이상 (hyundai-card 포함)",
-                    s == 200 and len(_scen_list) >= 3 and "hyundai-card" in _scen_ids,
+        ok &= check("인시던트: 시나리오 5개 이상 (artex-financial 포함)",
+                    s == 200 and len(_scen_list) >= 5 and "artex-financial" in _scen_ids,
                     f"HTTP {s}, scenarios={len(_scen_list)}, ids={sorted(_scen_ids)}")
         ok &= check("인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules",
                     len(_scen_list) > 0
@@ -1736,6 +1736,28 @@ def main() -> int:
         ok &= check("인시던트 리플레이: 패치 모드 verdict=blocked",
                     s == 200 and _rep_p.get("verdict") == "blocked",
                     f"HTTP {s}, verdict={_rep_p.get('verdict')}")
+
+        # 15b-2) 인시던트 리플레이 — artex-financial (PP-06·PP-09·PP-11 매핑)
+        s, body = post(f"{APP}/api/mode", {"patched": False, "approved": True})
+        s, body = post(f"{APP}/api/incidents/replay",
+                       {"scenario_id": "artex-financial", "approved": True})
+        _rep_a = json.loads(body) if s == 200 else {}
+        _rep_a_steps = _rep_a.get("steps", []) if isinstance(_rep_a, dict) else []
+        _rep_a_rules = [x.get("rule") for x in _rep_a_steps
+                        if isinstance(x, dict)]
+        ok &= check("인시던트 리플레이: artex-financial 매핑 PP-06·PP-09·PP-11",
+                    _rep_a_rules == ["PP-06", "PP-09", "PP-11"],
+                    f"rules={_rep_a_rules}")
+        ok &= check("인시던트 리플레이: artex-financial 취약 모드 verdict=reproduced",
+                    s == 200 and _rep_a.get("verdict") == "reproduced",
+                    f"HTTP {s}, verdict={_rep_a.get('verdict')}")
+        s, body = post(f"{APP}/api/mode", {"patched": True, "approved": True})
+        s, body = post(f"{APP}/api/incidents/replay",
+                       {"scenario_id": "artex-financial", "approved": True})
+        _rep_ap = json.loads(body) if s == 200 else {}
+        ok &= check("인시던트 리플레이: artex-financial 패치 모드 verdict=blocked",
+                    s == 200 and _rep_ap.get("verdict") == "blocked",
+                    f"HTTP {s}, verdict={_rep_ap.get('verdict')}")
 
         # 15c) 인가 맵
         s, body = get(f"{APP}/api/authz/map")

@@ -7,9 +7,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v3.3.0-16283f" alt="version v3.3.0">
+  <img src="https://img.shields.io/badge/version-v3.3.1-16283f" alt="version v3.3.1">
   <img src="https://img.shields.io/badge/ruleset-PP--3.2-16283f" alt="ruleset PP-3.2">
-  <img src="https://img.shields.io/badge/E2E-253%20ALL%20PASS-22c55e" alt="E2E 253 ALL PASS">
+  <img src="https://img.shields.io/badge/E2E-256%20ALL%20PASS-22c55e" alt="E2E 256 ALL PASS">
 </p>
 
 ---
@@ -26,7 +26,7 @@
 
 | 항목 | 결과 |
 | --- | --- |
-| E2E 테스트 | 253개 검사 ALL PASS (2026-12-12 마지막 실행) |
+| E2E 테스트 | 256개 검사 ALL PASS (2026-12-12 마지막 실행) |
 | 발견 자산 | 72개 (시스템 3개 × 24개) |
 | 점검 룰 | PP-01~PP-11, 11종 (룰셋 PP-3.2) |
 | 취약 건수 | 취약 모드 33건 → 패치 후 0건 |
@@ -151,7 +151,7 @@ curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/no
 python3 -m venv .venv && .venv/bin/pip install fonttools
 .venv/bin/python scripts/subset_font.py /tmp/NotoSansKR.ttf
 ./run.sh          # 목업 3개 + 내부 서비스 + 대시보드 기동
-./run.sh test     # E2E 테스트 1회 (253개 검사 전부 통과 기대)
+./run.sh test     # E2E 테스트 1회 (256개 검사 전부 통과 기대)
 ./stop.sh         # 종료
 ```
 
@@ -166,7 +166,7 @@ python3 -m venv .venv && .venv/bin/pip install fonttools
 | [`docs/ATTACK-TTP.md`](docs/ATTACK-TTP.md) | PP 룰 ↔ ARTEX TTP 매핑, 재현 범위와 한계, ARTEX 비임베드 근거 |
 | [`docs/TRENDS.md`](docs/TRENDS.md) | GitHub 보안 기술 평가 — Nuclei·ffuf 채택, ZAP·sqlmap·Amass 보류 근거 |
 | [`docs/brand/BRAND.md`](docs/brand/BRAND.md) | 브랜드 가이드라인 — 이름, 로고, 색상, 서체, 톤 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 버전 이력 — v1부터 v3.3.0까지 변경 기록 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 버전 이력 — v1부터 v3.3.1까지 변경 기록 |
 | [`SECURITY.md`](SECURITY.md) | 취약점 신고·지원 범위·책임 있는 공개 |
 | [`FINAL_REPORT.md`](FINAL_REPORT.md) | 최종완료 결과보고서 — 사이클별 검증 기록과 수치 |
 

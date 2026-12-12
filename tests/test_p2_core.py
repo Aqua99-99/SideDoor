@@ -38,7 +38,8 @@ def check(name: str, ok: bool, detail: str = "") -> bool:
 def fake_findings(vuln_rules: set[str], undetermined: set[str] | None = None):
     undetermined = undetermined or set()
     out = []
-    for rule in ("PP-01", "PP-02", "PP-03", "PP-04", "PP-07", "PP-09", "PP-10"):
+    for rule in ("PP-01", "PP-02", "PP-03", "PP-04", "PP-06", "PP-07", "PP-09",
+                 "PP-10", "PP-11"):
         if rule in undetermined:
             out.append({"rule": rule, "vulnerable": False, "status": "판정 불가",
                         "evidence": "요청 실패 — 판정 불가"})
@@ -158,7 +159,8 @@ def main() -> int:
     # --- 1) 사고 시나리오 목록 ---
     scenarios = incidents.list_scenarios()
     ids = [s["scenario_id"] for s in scenarios]
-    ok &= check("시나리오 4개 (현대카드·산은·금융보안원·NHN페이코)", len(scenarios) == 4, str(ids))
+    ok &= check("시나리오 5개 (현대카드·산은·금융보안원·NHN페이코·ARTEX 금융권)",
+                len(scenarios) == 5, str(ids))
     ok &= check("예탁결제원 제외 (규모·경로 미확인)", "ksd" not in ids and "kdb" in ids)
     hy = incidents.get_scenario("hyundai-card")
     ok &= check("현대카드 매핑 PP-01+PP-09", hy["mapped_rules"] == ["PP-01", "PP-09"])
@@ -178,6 +180,15 @@ def main() -> int:
                 nhn["mapped_rules"] == ["PP-07", "PP-04"])
     ok &= check("NHN페이코 요약에 570만·36만 포함",
                 "570만" in nhn["summary"] and "36만" in nhn["summary"])
+    art = incidents.get_scenario("artex-financial")
+    ok &= check("ARTEX 금융권 매핑 PP-06+PP-09+PP-11",
+                art["mapped_rules"] == ["PP-06", "PP-09", "PP-11"])
+    ok &= check("ARTEX 금융권 요약에 100개·80%·290개 포함",
+                "100개" in art["summary"] and "80%" in art["summary"]
+                and "290개" in art["summary"])
+    ok &= check("ARTEX 금융권 매핑 노트에 재현 불가 기법·대리 명시",
+                "재현하지 못한다" in art["mapping_note"]
+                and "대리 재현" in art["mapping_note"])
 
     # --- 2) 사고 재현 (가짜 runner) ---
     r = incidents.replay_scenario("hyundai-card", base,
@@ -197,6 +208,18 @@ def main() -> int:
     pp03 = [s for s in r3["steps"] if s["rule"] == "PP-03"][0]
     ok &= check("재현: 판정 불가 단계는 undetermined",
                 pp03["status"] == "undetermined" and r3["verdict"] == "blocked")
+    r4 = incidents.replay_scenario("artex-financial", base,
+                                   runner=lambda b: fake_findings(
+                                       {"PP-06", "PP-09", "PP-11"}))
+    ok &= check("재현: ARTEX 금융권 취약 모드 verdict=reproduced",
+                r4["verdict"] == "reproduced"
+                and [s["status"] for s in r4["steps"]]
+                == ["vulnerable", "vulnerable", "vulnerable"])
+    r5 = incidents.replay_scenario("artex-financial", base,
+                                   runner=lambda b: fake_findings(set()))
+    ok &= check("재현: ARTEX 금융권 패치 모드 verdict=blocked",
+                r5["verdict"] == "blocked"
+                and all(s["status"] == "ok" for s in r5["steps"]))
     try:
         incidents.replay_scenario("unknown-id", base, runner=lambda b: [])
         ok &= check("재현: 알 수 없는 시나리오 ValueError", False)
@@ -308,8 +331,8 @@ def main() -> int:
     routers_core.get_store = lambda: fake_store  # type: ignore[method-assign]
     try:
         out = routers_core.list_incident_scenarios(user_view)
-        ok &= check("라우터: GET /api/incidents/scenarios 4개",
-                    len(out["scenarios"]) == 4)
+        ok &= check("라우터: GET /api/incidents/scenarios 5개",
+                    len(out["scenarios"]) == 5)
         try:
             routers_core.replay_incident(
                 routers_core.ReplayIn(scenario_id="hyundai-card", approved=False), user_op)
