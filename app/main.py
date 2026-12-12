@@ -1,4 +1,4 @@
-"""PerimeterProof 대시보드 백엔드 (FastAPI, 127.0.0.1:8000).
+"""사이드도어(SideDoor) 대시보드 백엔드 (FastAPI, 127.0.0.1:8000).
 
 - 발견 / 점검 / 검증 / 보고서 API를 제공한다.
 - 검증·모드 전환은 사람 승인(approved=true)이 있어야 실행된다.
@@ -97,7 +97,7 @@ async def lifespan(app: FastAPI):
     SCHEDULER.stop()
 
 
-app = FastAPI(title="PerimeterProof", lifespan=lifespan)
+app = FastAPI(title="SideDoor", lifespan=lifespan)
 BASE_URL = settings.BASE_URL
 STATE: dict = {"assets": [], "findings": [], "verify": None, "report_path": None,
                "agent_plan": None, "agent_run": None,
@@ -834,14 +834,14 @@ def api_export(format: str = "json", user: dict = Depends(require_viewer)):
         return PlainTextResponse(build_eval_csv(report_findings),
                                  media_type="text/csv",
                                  headers={"Content-Disposition":
-                                          "attachment; filename=perimeterproof-eval.csv"})
+                                          "attachment; filename=sidedoor-eval.csv"})
     if format == "md":
         md = build_report(BASE_URL, STATE["assets"], report_findings, verify,
                           cloud=STATE.get("cloud"), targets=targets,
                           unregistered=unregistered, audit=audit)
         return PlainTextResponse(md, media_type="text/markdown",
                                  headers={"Content-Disposition":
-                                          "attachment; filename=perimeterproof-report.md"})
+                                          "attachment; filename=sidedoor-report.md"})
     if format == "pdf":
         try:
             pdf_bytes = build_pdf_report(
@@ -854,9 +854,9 @@ def api_export(format: str = "json", user: dict = Depends(require_viewer)):
         from fastapi.responses import Response as FastAPIResponse
         return FastAPIResponse(content=pdf_bytes, media_type="application/pdf",
                                headers={"Content-Disposition":
-                                        "attachment; filename=perimeterproof-report.pdf"})
+                                        "attachment; filename=sidedoor-report.pdf"})
     payload = {
-        "tool": "PerimeterProof",
+        "tool": "SideDoor",
         "ruleset": RULESET_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "base_url": BASE_URL,
@@ -882,7 +882,7 @@ def api_export(format: str = "json", user: dict = Depends(require_viewer)):
                         f.get("score", ""), f.get("vulnerable", ""), f.get("status", ""),
                         f.get("evidence", "")])
         return PlainTextResponse(buf.getvalue(), media_type="text/csv",
-                                 headers={"Content-Disposition": "attachment; filename=perimeterproof-findings.csv"})
+                                 headers={"Content-Disposition": "attachment; filename=sidedoor-findings.csv"})
     return payload
 
 

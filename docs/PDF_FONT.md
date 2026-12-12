@@ -1,4 +1,4 @@
-# PerimeterProof PDF용 한글 폰트 (B단계)
+# 사이드도어(SideDoor) PDF용 한글 폰트 (B단계)
 
 ## 왜 필요한가
 

@@ -111,14 +111,14 @@ def build_pdf_report(base_url: str, assets: list[dict], findings: list[dict],
         by_sev[f.get("severity", "")] = by_sev.get(f.get("severity", ""), 0) + 1
 
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, title="PerimeterProof 점검 보고서",
-                            author="PerimeterProof",
+    doc = SimpleDocTemplate(buf, pagesize=A4, title="사이드도어 점검 보고서",
+                            author="사이드도어",
                             leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=15 * mm, bottomMargin=15 * mm)
     story: list = [
         Paragraph("보조 시스템 인가 검증·패치 재검증 점검 보고서", st["title"]),
         Paragraph(f"대상: {base_url} (로컬 목업, 합성 데이터 100명)", st["body"]),
-        Paragraph(f"일시: {now} · 점검자: PerimeterProof (룰셋 {RULESET_VERSION})", st["body"]),
+        Paragraph(f"일시: {now} · 점검자: 사이드도어 (룰셋 {RULESET_VERSION})", st["body"]),
         Paragraph("허가 범위: 자체 목업만. 실금융망·제3자 시스템은 점검 대상이 아니다.",
                   st["small"]),
         Paragraph("보조 시스템 인가 검증 + 패치 재검증 + 증적 — 외주·협력사 시스템과 "
@@ -211,7 +211,7 @@ def build_pdf_report(base_url: str, assets: list[dict], findings: list[dict],
         _table(["PP 룰", "평가 분야", "기준", "결과"],
                [[f.get("rule", ""),
                  RULE_EVAL_MAP.get(f.get("rule", ""), ("기타", ""))[0],
-                 RULE_EVAL_MAP.get(f.get("rule", ""), ("", "PerimeterProof 커스텀 점검 항목"))[1],
+                 RULE_EVAL_MAP.get(f.get("rule", ""), ("", "사이드도어 커스텀 점검 항목"))[1],
                  f.get("status", "")]
                 for f in findings],
                [16 * mm, 24 * mm, 106 * mm, 28 * mm], st),

@@ -1,4 +1,4 @@
-# PerimeterProof Docker 검증 기록 (v3.0 A단계, 2026-12-12)
+# 사이드도어(SideDoor) Docker 검증 기록 (v3.0 A단계, 2026-12-12)
 
 발표 환경에서 `docker compose up --build`로 5개 서비스를 띄우기 전에
 이 VM에서 실제로 어디까지 확인했는지, 무엇이 막혔는지 기록한다.

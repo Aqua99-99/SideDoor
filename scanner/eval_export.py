@@ -2,9 +2,9 @@
 
 형식: 항목(PP 룰) · 기준(평가 분야) · 결과(취약/양호) · 증적.
 금융보안원 취약점 평가기준(2026년 기준 15개 분야 869개 항목)의 "형식"에
-맞춘 것이며, 아래 매핑은 PerimeterProof 룰 10종을 평가 분야에 연결한
+맞춘 것이며, 아래 매핑은 사이드도어 룰 10종을 평가 분야에 연결한
 참고 매핑이다. 869개 항목 전체를 매핑한 것이 아니며, 분야명·항목명은
-공식 항목 코드가 아니라 PerimeterProof가 형식 맞춤용으로 붙인 참고
+공식 항목 코드가 아니라 사이드도어가 형식 맞춤용으로 붙인 참고
 라벨이다. 검사 제출 시에는 이 표를 근거 자료로 쓰고, 공식 평가는
 금융보안원·정보보호전문서비스기업의 평가를 받아야 한다.
 """
@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 
 EVAL_DISCLAIMER = (
     "금융보안원 취약점 평가기준(15개 분야 869개 항목) 형식에 맞춘 참고 매핑이다. "
-    "PerimeterProof 룰 10종만을 평가 분야에 연결한 것이며, 869개 항목 전체를 "
+    "사이드도어 룰 10종만을 평가 분야에 연결한 것이며, 869개 항목 전체를 "
     "매핑한 것이 아니다. 분야명·항목명은 공식 항목 코드가 아니라 형식 맞춤용 "
     "참고 라벨이다."
 )
@@ -41,7 +41,7 @@ def build_eval_export(findings: list[dict], verify: dict | None = None) -> dict:
     items = []
     for f in findings:
         rule = f.get("rule", "")
-        field, criterion = RULE_EVAL_MAP.get(rule, ("기타", "PerimeterProof 커스텀 점검 항목"))
+        field, criterion = RULE_EVAL_MAP.get(rule, ("기타", "사이드도어 커스텀 점검 항목"))
         items.append({
             "항목": rule,
             "항목명": f.get("title", ""),

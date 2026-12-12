@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PerimeterProof — 운영 콘솔</title>
+<title>사이드도어(SideDoor) — 운영 콘솔</title>
 <style>
   :root {
     --navy: #0d1b2e; --navy-2: #16283f; --ink: #1c2733; --muted: #5b6b7c;
@@ -266,7 +266,7 @@
   <div class="brand">
     <div class="logo">PP</div>
     <div>
-      <h1>PerimeterProof</h1>
+      <h1>사이드도어(SideDoor)</h1>
       <p>보조 시스템 인가 검증 + 패치 재검증 + 증적 · 운영 콘솔</p>
     </div>
   </div>
@@ -284,7 +284,7 @@
   <!-- 로그인하지 않으면 로그인 화면만 보인다 (C단계). -->
   <section class="card" id="login-card" style="display:none">
     <h2>로그인</h2>
-    <p class="desc">PerimeterProof 운영 콘솔입니다. 계정이 없으면 관리자에게 문의하세요.
+    <p class="desc">사이드도어 운영 콘솔입니다. 계정이 없으면 관리자에게 문의하세요.
     초기 비밀번호로 로그인하면 비밀번호 변경이 강제됩니다.</p>
     <div class="form-row">
       <label>사용자명 <input id="login-user" type="text" autocomplete="username"></label>
@@ -312,9 +312,9 @@
   <div id="console" style="display:none">
     <p class="scope-note">대상은 로컬 목업(<code>http://127.0.0.1:8001</code> 외 8003/8004, 합성 데이터 100명)뿐입니다.
     실금융망·제3자 시스템은 점검하지 않습니다. 스캐너는 코드 차원에서 외부 호스트를 거부합니다.
-    PerimeterProof는 외주·협력사 시스템과 중소 금융기관의 보조 시스템을 대상으로 인가 검증·패치 재검증·증적을
+    사이드도어는 외주·협력사 시스템과 중소 금융기관의 보조 시스템을 대상으로 인가 검증·패치 재검증·증적을
     남기는 도구이며, 금융보안원 Atlas ASM과는 대체가 아니라 보완 관계다 (Atlas는 외부 발견까지,
-    PerimeterProof는 내부 인가 검증과 패치 후 실제 재검증·증적까지).</p>
+    사이드도어는 내부 인가 검증과 패치 후 실제 재검증·증적까지).</p>
     <div class="statusline" id="status">대기 중…</div>
 
     <!-- 상태 스트립: 스캔 상태 · 승인 대기 · 수집 건강 · 시간 -->
@@ -736,7 +736,7 @@
     </div><!-- /.console-layout -->
   </div><!-- /#console -->
 
-  <footer>PerimeterProof PP-3.1 · 대상은 로컬 목업뿐입니다 · 실금융망·제3자 시스템에는 절대 적용하지 마세요</footer>
+  <footer>사이드도어 SideDoor PP-3.1 · 대상은 로컬 목업뿐입니다 · 실금융망·제3자 시스템에는 절대 적용하지 마세요</footer>
 </main>
 
 <script>

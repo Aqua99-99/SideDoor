@@ -354,7 +354,8 @@ def main() -> int:
 
         # 5b) 대시보드 HTML 로드
         s, body = get(f"{APP}/")
-        ok &= check("대시보드: HTML 로드", s == 200 and "PerimeterProof" in body, f"HTTP {s}")
+        ok &= check("대시보드: HTML 로드", s == 200 and "사이드도어" in body, f"HTTP {s}")
+        ok &= check("대시보드: 제품명 사이드도어 표시", "사이드도어" in body and "SideDoor" in body, "")
 
         # 6) 안전 가드레일: 외부 호스트 거부
         s, body = post(f"{APP}/api/discover", {"base_url": "https://example.com"})

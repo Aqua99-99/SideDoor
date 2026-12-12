@@ -2,7 +2,7 @@
 
 포지셔닝: "외부 공격면 스캔"이 아니라 "보조 시스템 인가 검증 + 패치
 재검증 + 증적"이다. 금융보안원 Atlas ASM과는 대체가 아니라 보완 관계다
-(Atlas는 외부 발견·공개 취약점 정보까지, PerimeterProof는 내부 인가·
+(Atlas는 외부 발견·공개 취약점 정보까지, 사이드도어는 내부 인가·
 세션 검증과 패치 후 실제 재검증·증적까지).
 
 1. 점검 개요  2. 자산 인벤토리  2b. 미등재 자산  3. 발견 사항 요약
@@ -64,12 +64,12 @@ def build_report(base_url: str, assets: list[dict], findings: list[dict],
         "",
         "> 포지셔닝: 외부 공격면 스캔이 아니라 보조 시스템 인가 검증 + 패치 재검증 + 증적이다. "
         "금융보안원 Atlas ASM과는 대체가 아니라 보완 관계다 (Atlas는 외부 발견까지, "
-        "PerimeterProof는 내부 인가·세션 검증과 패치 후 실제 재검증·증적까지).",
+        "사이드도어는 내부 인가·세션 검증과 패치 후 실제 재검증·증적까지).",
         "",
         "## 1. 점검 개요",
         f"- 대상: {base_url} (로컬 목업, 합성 데이터 100명)",
         f"- 일시: {now}",
-        f"- 점검자: PerimeterProof MVP (룰셋 {RULESET_VERSION})",
+        f"- 점검자: 사이드도어 MVP (룰셋 {RULESET_VERSION})",
         "- 허가 범위: 자체 목업만. 실금융망·제3자 시스템은 점검 대상이 아니다.",
         "- 방법: 발견(경로·Host 열거) → 점검(PP 룰셋, 비파괴 GET) → 검증(패치 전후 비교)",
         "- 점검 대상: 외주·협력사 시스템과 중소 금융기관의 보조 시스템",
@@ -138,7 +138,7 @@ def build_report(base_url: str, assets: list[dict], findings: list[dict],
     ]
     for f in findings:
         field, criterion = RULE_EVAL_MAP.get(
-            f.get("rule", ""), ("기타", "PerimeterProof 커스텀 점검 항목"))
+            f.get("rule", ""), ("기타", "사이드도어 커스텀 점검 항목"))
         lines.append(f"| {f.get('rule', '')} | {field} | {criterion} | "
                      f"{f.get('status', '')} | {f.get('evidence', '')} |")
     lines += [
