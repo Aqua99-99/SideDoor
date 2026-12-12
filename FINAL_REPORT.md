@@ -753,3 +753,58 @@ PerimeterProof는 내부 인가 검증·패치 재검증·증적까지).
 **바꾸지 않은 것:** 디렉터리명(perimeterproof/), 모듈·파일명, API 경로, 내부 식별자(PERIMETERPROOF_* 환경변수, 로그 접두사, 내부 토큰), GitHub 저장소명(PerimeterProof — 저장소 이름 변경은 사용자가 github.com에서 직접 해야 함). FINAL_REPORT 17장 피벗 서술 안의 당시 명칭은 역사 기록으로 유지했다.
 
 **테스트:** `./run.sh test`로 E2E **152개 검사 전 항목 통과 (ALL PASS)** — 기존 151개 + 대시보드 제품명 표시 검사 1개 추가. 테스트 후 서버 종료 확인.
+
+## 19장. ARTEX TTP 매핑과 에이전트 신뢰도 강화 (2026-12-12)
+
+**배경:** 2026-12-12 사용자가 "공격 에이전트가 ARTEX 같은 실제 공격 도구보다 신뢰가 떨어진다"고 지적했다. 방향은 타당했다. 다만 해결책은 ARTEX를 제품에 내장하는 것이 아니라, **ARTEX의 문서화된 TTP를 합법 엔진과 자체 체커로 재현하고, 그 범위를 정확히 표기**하는 것이다. 근거는 ARTEX TTP 조사 보고서(`~/workspace/research_notes/artex-ttp-mapping-20261212/report.md`, 공개 자료 조사만 수행, 공격 도구 다운로드·실행 없음)다.
+
+**범위 한정 (필수 문구):** "ARTEX가 악용한 것과 같은 초기 접근 결함(IDOR·SQLi·SSRF·업로드·인증 없는 API)을 목업 환경에서 실제 재현으로 검증합니다. 권한 상승 이후 킬체인(자격증명 탈취·지속성·C2)은 범위 밖이며, 탐지 규칙으로만 다룹니다." **"ARTEX와 동일한 공격"이라는 표현은 쓰지 않는다.**
+
+### 19.1 P0 — 문서·표기 (이번 장에서 완료)
+
+| 항목 | 내용 |
+|---|---|
+| P0-1 단계별 ATT&CK 표기 | 대시보드 AI 에이전트 뷰의 에이전트 테이블에 "ATT&CK" 컬럼을 추가했다. plan 단계의 `attack` 필드를 표시하고, 없으면 단계별 폴백 매핑(recon T1595·T1595.003, pp01-probe T1190·T1078, sqli-probe T1190, ssrf-pivot T1190(SSRF)·T1552.005 유사, bulk-probe T1530 유사·T1110 유사, exfil-check T1074(존재 확인만)·T1530 유사)을 쓴다 |
+| P0-2 매핑표 문서화 | `docs/ATTACK-TTP.md`를 새로 만들었다. PP-01~PP-10 ↔ ARTEX TTP 매핑표(보고서 §5.3), 6단계 체인별 ATT&CK 기법과 사고 사례, "ARTEX 수준" 한정 문구, ARTEX 내장 불가 판단 근거, 차단 목록, 범위 밖 TTP 목록을 담았다 |
+| P0-3 표현 정리 | §0의 한정 문구를 `docs/ATTACK-TTP.md`와 대시보드 공격 경로 그래프 안내 문구에 넣었다 |
+| P0-4 내장 불가 판단 문서화 | 아래 19.2 참조. `docs/ATTACK-TTP.md` §3에 근거를 남겼다 |
+| P1-6 공격 경로 그래프 | 대시보드에 `#attack-graph`를 추가했다. 노드는 `apg-node` 클래스와 `data-step` 속성을 갖고, 상태 클래스는 `apg-executed` / `apg-blocked` / `apg-refused` / `apg-planned` 중 하나다. 노드 순서는 recon → pp01-probe → sqli-probe → ssrf-pivot → bulk-probe → exfil-check이며, 기존 렌더 함수에서 `s.agent_plan.steps`와 `s.agent_run.results`를 보고 그린다. 아직 계획에 없는 단계는 "계획됨(현재 계획에 없음)"으로 표시한다 |
+
+### 19.2 ARTEX 내장 불가 판단
+
+**판단: ARTEX를 제품에 직접 내장하지 않는다.** 근거 6가지:
+
+1. **공식 출처 소멸** — 원 저장소는 2026-10-08 비공개 전환됐다. 현재 공개 버전은 "공식 업스트림 릴리스가 아닌 독립 포크"라는 것이 CERT-EU의 평가다. 어떤 사본이 "정품"인지 검증할 기준이 없다.
+2. **트로이 이미지 백도어 전례** — 2026-10-08 저녁 Docker Hub 계정 `tomicdd`가 백도어 이미지를 푸시했고, 약 9,000회 풀됐다. 로그인 폼(`POST /api/auth/login`)에서 비밀번호 검사 전에 임의 명령을 루트로 실행하는 숨은 경로였다. 이미지는 2026-11-05 Docker Hub에서 제거됐다. 트로이 이미지 SHA-256 `d5070f52262effe216b840711343bff8f2787f39208d887d8dfd9c673f8d1573`은 차단 목록으로만 둔다. 다운로드·수령 금지.
+3. **AGPL-3.0 카피레프트** — 네트워크로 서비스를 제공하면 대응 소스 코드를 공개해야 하는 조건을 포함한다. 상용·폐쇄형 제품 방향과 충돌한다 (법률 자문 필요, 이 보고서는 자문이 아님).
+4. **범위 강제력 부재** — CERT-EU 평가대로 스코프를 하드 강제하는 기능이 없고, 승인 체계는 설정으로 끌 수 있다. 안전장치를 켠 상태에서도 실험 데이터가 의도치 않게 삭제됐다는 Theori 통제 실험 보고가 있다.
+5. **외부 LLM 통신 필수** — ARTEX는 자체 모델이 없고 외부 LLM 제공자에 연결하는 구조다. 한국 금융 캠페인에서는 DeepSeek v4.1-flash가 주 모델로 쓰였다(CrowdStrike 분석).
+6. **프롬프트 인젝션 결함 GHSA-9fqx-7xv3-gj58** — Endor Labs 2026-12-01 공개. 표적 페이지에 심은 한 문장이 에이전트를 조종해 함대 전체를 장악할 수 있었다. 모든 방어책이 켜진 상태에서도 재현됐다. 교훈: 도구 출력은 데이터이지 지시가 아니다. SideDoor는 허용 목록(allowlist) 방식의 기본 거부(default-deny) 게이트를 유지한다 — ARTEX의 기본 허용(default-allow)과 정반대 설계다.
+
+**정정:** "ARTEX = C2 악성코드"는 과장이다. ARTEX 내장 C2의 공개 근거는 없으며, 운용자가 배치한 WISP/vshell/AdaptixC2·BLOODALCHEMY는 별도 도구다. 원본 ARTEX 자체에 백도어가 있었다는 보고도 없다. 문제는 공식 출처가 없어 사본의 진위·무결성을 보증할 주체가 없다는 점이다.
+
+### 19.3 PP-01~PP-10 ↔ ARTEX TTP 매핑표 (축소본)
+
+범례: ● 실제 재현 / ◐ 부분 재현 / ○ ARTEX TTP와 직접 대응 없음. 상세는 `docs/ATTACK-TTP.md` §1 참조.
+
+| 룰 | ARTEX 문서화 TTP | ATT&CK | 커버리지 | 체인 포함 |
+|---|---|---|---|---|
+| PP-01 | IDOR (한국 금융 사고 확인 원인) | T1190, T1078 | ● | 예 (pp01-probe) |
+| PP-02 | 수집 단계 대량 blob 읽기 계열 | T1530(유사), T1005(유사) | ● | 아니오 |
+| PP-03 | 인증 없는 웹 API, 인증 우회 | T1190, T1078 | ● | 아니오 |
+| PP-04 | 익명 파일 업로드, 웹셸 배포 계열 | T1190, T1505.003 | ◐ (수용+저장까지만, 실행 증명 안 함) | 아니오 |
+| PP-05 | 정찰 능동 스캔·디렉터리 퍼징 계열 | T1595 | ◐ (존재 확인) | 아니오 |
+| PP-06 | SQL 인젝션 (Sophos 사례 블라인드 SQLi, xp_cmdshell 연계) | T1190, T1059.003(연계 시) | ● | 예 (sqli-probe, P1 추가) |
+| PP-07 | SSRF (Sophos 사례 내부 포트 매핑) | T1190, T1552.005(유사) | ● | 예 (ssrf-pivot) |
+| PP-08 | FBI 매핑에 직접 대응 없음 (기본 위생) | — | ○ | 아니오 |
+| PP-09 | 수집 단계 대량 조회·순차 열거 | T1530(유사), T1110(유사) | ● | 예 (bulk-probe, P1 추가) |
+| PP-10 | 노출 관리면, 취약한 관리자 자격증명 계열 | T1190, T1595, T1087(유사) | ● | 아니오 |
+
+**종합:** 룰은 ARTEX의 초기 접근 TTP를 잘 덮는다(IDOR·SQLi·SSRF·업로드·인증 없는 API가 FBI 목록과 1:1 대응, 실제 재현). 에이전트 체인은 그보다 좁았다 — 4단계 체인은 PP-01·PP-07만 직접 실행했고 PP-06(SQLi) 단계가 없었다. P1 강화(체인에 sqli-probe·bulk-probe 추가, 조건부 플래너, 기본 거부 신뢰 경계)는 에이전트 핵심 작업으로 별도 진행 중이며, 이 장의 P0·그래프 작업과는 파일을 나누어 충돌 없이 진행한다.
+
+### 19.4 출처
+
+- FBI FLASH-20261113-001 (2026-11-13): `https://www.ic3.gov/CSA/2026/261113.pdf`
+- CISA, "Defending Against Malicious Use of Agentic Offensive Frameworks" (2026-11-30): `https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks`
+- CSA 연구 노트 (트로이 이미지 백도어, 2026-11-06): `https://labs.cloudsecurityalliance.org/research/csa-research-note-trojanized-offensive-ai-tooling-20261106-c/`
+- 상세 근거·확인 못 한 항목은 조사 보고서 `~/workspace/research_notes/artex-ttp-mapping-20261212/report.md` (§3, §4, §8) 참조.

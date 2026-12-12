@@ -199,6 +199,26 @@
   .chip-vuln { background: var(--red-bg); color: var(--red); }
   .chip-ok { background: var(--green-bg); color: var(--green); }
   .chip-info { background: var(--teal-bg); color: var(--teal); }
+  /* ===== 공격 경로 그래프 (AI 에이전트 체인 시각화) ===== */
+  #attack-graph { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; margin: 12px 0 4px; }
+  .apg-node { flex: 1 1 130px; min-width: 120px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; background: var(--card); position: relative; margin-right: 22px; }
+  .apg-node::after { content: "→"; position: absolute; right: -19px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-weight: 800; }
+  .apg-node:last-child { margin-right: 0; }
+  .apg-node:last-child::after { content: ""; }
+  .apg-node .apg-name { font-weight: 800; font-size: 0.88rem; }
+  .apg-node .apg-attack { font-size: 0.78rem; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; margin-top: 2px; }
+  .apg-node .apg-status { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+  .apg-node .apg-note { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .apg-executed { border-color: var(--green); box-shadow: inset 4px 0 0 var(--green); }
+  .apg-executed .apg-status { background: var(--green-bg); color: var(--green); }
+  .apg-blocked { border-color: var(--amber); box-shadow: inset 4px 0 0 var(--amber); }
+  .apg-blocked .apg-status { background: var(--amber-bg); color: var(--amber); }
+  .apg-refused { border-color: var(--red); box-shadow: inset 4px 0 0 var(--red); }
+  .apg-refused .apg-status { background: var(--red-bg); color: var(--red); }
+  .apg-planned { border-style: dashed; }
+  .apg-planned .apg-status { background: var(--gray-bg); color: var(--gray); }
   .http { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; }
   .http-2xx { background: var(--green-bg); color: var(--green); }
   .http-4xx { background: var(--amber-bg); color: var(--amber); }
@@ -619,8 +639,13 @@
             </div>
             <p id="agent-status">계획이 없습니다. 백엔드: -</p>
             <div class="table-wrap">
-              <table id="agent"><tr><th>단계</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr></table>
+              <table id="agent"><tr><th>단계</th><th>ATT&CK</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr></table>
             </div>
+            <h3>공격 경로 그래프</h3>
+            <p class="desc">계획된 체인이 어떻게 이어지는지 보여줍니다. 노드 상태: 실행됨 / 승인 대기(차단) / 거부 / 계획됨.
+            범위: 초기 접근·정찰 단계까지 재현합니다. 권한 상승 이후 킬체인(자격증명 탈취·지속성·C2)은 범위 밖이며, 탐지 규칙으로만 다룹니다.
+            상세 매핑은 <code>docs/ATTACK-TTP.md</code> 참고.</p>
+            <div id="attack-graph"><span class="hint">계획을 생성하면 공격 경로가 표시됩니다.</span></div>
           </section>
         </section>
 
@@ -987,6 +1012,47 @@ async function call(path, body) {
   refresh();
   loadAll();
 }
+// ===== AI 에이전트 단계별 ATT&CK 기법 (P0-1) =====
+// plan 단계의 attack 필드가 있으면 그 값을 쓰고, 없으면 아래 폴백을 쓴다.
+// 출처: docs/ATTACK-TTP.md (§2, ARTEX TTP 조사 보고서 §5.2 기준)
+const ATTACK_BY_STEP = {
+  "recon": "T1595 · T1595.003",
+  "pp01-probe": "T1190 · T1078",
+  "sqli-probe": "T1190",
+  "ssrf-pivot": "T1190(SSRF) · T1552.005 유사",
+  "bulk-probe": "T1530 유사 · T1110 유사",
+  "exfil-check": "T1074(존재 확인만) · T1530 유사"
+};
+const APG_ORDER = ["recon", "pp01-probe", "sqli-probe", "ssrf-pivot", "bulk-probe", "exfil-check"];
+const APG_LABEL = {
+  "recon": "정찰", "pp01-probe": "PP-01 타인 조회", "sqli-probe": "PP-06 SQLi",
+  "ssrf-pivot": "PP-07 내부 피벗", "bulk-probe": "PP-09 대량 조회", "exfil-check": "유출 경로 확인"
+};
+// 공격 경로 그래프: plan 단계 + run 결과를 6단계 고정 순서로 그린다.
+// 상태 클래스: apg-executed / apg-blocked / apg-refused / apg-planned
+function renderAttackGraph(plan, runById) {
+  const el = document.getElementById("attack-graph");
+  if (!el) return;
+  const planById = {};
+  plan.steps.forEach(st => planById[st.id] = st);
+  el.innerHTML = APG_ORDER.map(id => {
+    const st = planById[id];
+    const rr = runById[id];
+    let cls = "apg-planned", label = "계획됨", note = "";
+    if (rr) {
+      if (rr.status === "executed") { cls = "apg-executed"; label = "실행됨"; }
+      else if (rr.status === "blocked") { cls = "apg-blocked"; label = "승인 대기"; }
+      else if (rr.status === "refused") { cls = "apg-refused"; label = "거부됨"; }
+      else { cls = "apg-blocked"; label = "오류"; }
+    }
+    if (!st) note = "현재 계획에 없음";
+    const name = st ? st.name : APG_LABEL[id];
+    const attack = st ? (st.attack || ATTACK_BY_STEP[id] || "-") : (ATTACK_BY_STEP[id] || "-");
+    return `<div class="apg-node ${cls}" data-step="${id}"><div class="apg-name">${name}</div>` +
+      `<div class="apg-attack">${attack}</div><span class="apg-status">${label}</span>` +
+      (note ? `<div class="apg-note">${note}</div>` : "") + `</div>`;
+  }).join("");
+}
 async function refresh() {
   let s = {};
   try {
@@ -1040,11 +1106,12 @@ async function refresh() {
       (run ? " · 실행: " + run.executed + "개 실행, " + run.blocked + "개 승인 대기, " + run.refused + "개 거부" : "");
     const runById = {};
     if (run) run.results.forEach(x => runById[x.id] = x);
-    document.getElementById("agent").innerHTML = "<tr><th>단계</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr>" +
+    document.getElementById("agent").innerHTML = "<tr><th>단계</th><th>ATT&CK</th><th>추론</th><th>승인 필요</th><th>실행 상태</th><th>근거</th></tr>" +
       plan.steps.map(st => {
         const rr = runById[st.id];
-        return `<tr><td>${st.name}</td><td>${st.reasoning}</td><td>${st.requires_approval ? "필요" : "불필요"}</td><td>${rr ? rr.status : "대기"}</td><td>${rr ? rr.evidence : "-"}</td></tr>`;
+        return `<tr><td>${st.name}</td><td>${st.attack || ATTACK_BY_STEP[st.id] || "-"}</td><td>${st.reasoning}</td><td>${st.requires_approval ? "필요" : "불필요"}</td><td>${rr ? rr.status : "대기"}</td><td>${rr ? rr.evidence : "-"}</td></tr>`;
       }).join("");
+    renderAttackGraph(plan, runById);
   }
   if (s.history) renderHistory(s.history);
   // 현재 모드 표시 (목업 /health의 patched 플래그)

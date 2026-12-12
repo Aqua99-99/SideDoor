@@ -361,14 +361,18 @@ def main() -> int:
         s, body = post(f"{APP}/api/discover", {"base_url": "https://example.com"})
         ok &= check("가드레일: 외부 호스트 거부", s == 400, f"HTTP {s}")
 
-        # 7) AI 공격 에이전트 (2단계) — 계획·실행·가드레일
+        # 7) AI 공격 에이전트 (6단계 조건부 체인) — 계획·실행·가드레일
         s, body = post(f"{APP}/api/agent/plan", {"base_url": MOCK})
         plan = json.loads(body) if s == 200 else {}
         steps = plan.get("steps", [])
-        ok &= check("에이전트: 계획 4단계 생성",
-                    s == 200 and len(steps) == 4
-                    and [x["id"] for x in steps] == ["recon", "pp01-probe", "ssrf-pivot", "exfil-check"],
+        ok &= check("에이전트: 취약 모드 계획 6단계 생성",
+                    s == 200 and len(steps) == 6
+                    and [x["id"] for x in steps] == ["recon", "pp01-probe", "sqli-probe",
+                                                      "ssrf-pivot", "bulk-probe", "exfil-check"],
                     f"HTTP {s}, backend={plan.get('backend')}")
+        ok &= check("에이전트: 각 단계에 ATT&CK 기법·사례 표기",
+                    all(x.get("attack") and x.get("case") for x in steps),
+                    str([x.get("attack") for x in steps]))
         ok &= check("에이전트: LLM 미설정 시 휴리스틱 폴백 명시",
                     plan.get("backend") == "heuristic-fallback",
                     f"backend={plan.get('backend')}")
@@ -380,32 +384,63 @@ def main() -> int:
         run = json.loads(body) if s == 200 else {}
         by_id = {x["id"]: x for x in run.get("results", [])}
         ok &= check("에이전트 가드레일: 승인 없는 실행 거부",
-                    run.get("executed") == 1 and run.get("blocked") == 3
+                    run.get("executed") == 1 and run.get("blocked") == 5
                     and by_id.get("recon", {}).get("status") == "executed"
                     and all(by_id.get(x, {}).get("status") == "blocked"
-                            for x in ("pp01-probe", "ssrf-pivot", "exfil-check")),
+                            for x in ("pp01-probe", "sqli-probe", "ssrf-pivot",
+                                      "bulk-probe", "exfil-check")),
                     f"executed={run.get('executed')}, blocked={run.get('blocked')}")
-        # 승인 후 실행하면 4단계 전부 executed, 데이터 반출 없음
+        # 승인 후 실행하면 6단계 전부 executed, 데이터 반출 없음
         s, body = post(f"{APP}/api/agent/run", {"approved": True})
         run = json.loads(body) if s == 200 else {}
         by_id = {x["id"]: x for x in run.get("results", [])}
-        ok &= check("에이전트: 승인 후 4단계 전부 실행",
-                    run.get("executed") == 4 and run.get("blocked") == 0,
+        ok &= check("에이전트: 승인 후 6단계 전부 실행",
+                    run.get("executed") == 6 and run.get("blocked") == 0,
                     f"executed={run.get('executed')}, blocked={run.get('blocked')}")
         ok &= check("에이전트: PP-01·SSRF 피벗 증거 확인",
                     "200" in by_id.get("pp01-probe", {}).get("evidence", "")
                     and "200" in by_id.get("ssrf-pivot", {}).get("evidence", ""),
                     f"pp01={by_id.get('pp01-probe', {}).get('evidence')}")
+        ok &= check("에이전트: SQLi 단계 증거 count=100",
+                    "count=100" in by_id.get("sqli-probe", {}).get("evidence", ""),
+                    by_id.get("sqli-probe", {}).get("evidence", ""))
+        _bulk_ev = by_id.get("bulk-probe", {}).get("evidence", "")
+        _bulk_n = -1
+        if "count=" in _bulk_ev:
+            try:
+                _bulk_n = int(_bulk_ev.split("count=")[1].split(" ")[0])
+            except Exception:
+                _bulk_n = -1
+        ok &= check("에이전트: 대량 조회 단계 증거 count>20",
+                    _bulk_n > 20, f"bulk_count={_bulk_n}")
+        ok &= check("에이전트: 실행 결과에 ATT&CK·사례 포함",
+                    all(x.get("attack") and x.get("case") for x in run.get("results", [])),
+                    "")
         ok &= check("에이전트: 유출 확인은 데이터 반출 없음",
                     "데이터 반출 없음" in by_id.get("exfil-check", {}).get("evidence", ""),
                     by_id.get("exfil-check", {}).get("evidence", ""))
         # 외부 대상 계획 요청은 거부
         s, body = post(f"{APP}/api/agent/plan", {"base_url": "https://example.com"})
         ok &= check("에이전트 가드레일: 외부 대상 계획 거부", s == 400, f"HTTP {s}")
+        # 신뢰 경계: 허용 목록 밖 단계 ID가 든 계획은 refused로 거부된다
+        sys.path.insert(0, str(ROOT))
+        from agent.executor import run_plan as _run_plan
+        _bad = _run_plan(
+            {"backend": "test", "steps": [
+                {"id": "delete-db", "name": "허용 밖 단계", "reasoning": "",
+                 "requires_approval": False}]},
+            MOCK, APP, approved=True)
+        ok &= check("에이전트 신뢰 경계: 허용 밖 단계 refused",
+                    _bad.get("refused") == 1 and _bad.get("executed") == 0
+                    and _bad.get("results", [{}])[0].get("status") == "refused",
+                    f"refused={_bad.get('refused')}, executed={_bad.get('executed')}")
         # 대시보드에 에이전트 뷰 존재
         s, body = get(f"{APP}/")
         ok &= check("대시보드: 에이전트 계획 뷰 포함",
                     s == 200 and "AI 공격 에이전트" in body, f"HTTP {s}")
+        ok &= check("대시보드: attack-graph 컨테이너 + ATT&CK 컬럼",
+                    'id="attack-graph"' in body and "ATT&CK" in body,
+                    "attack-graph / ATT&CK 확인")
 
         # 8) 멀티 시스템 + 클라우드 (3단계)
         # docker-compose.yml 문법 검증 (이 VM에는 Docker가 없음)
@@ -501,6 +536,13 @@ def main() -> int:
         ok &= check("이력: 패치 모드 점검 0건",
                     mode_ok and data.get("vuln_count") == 0,
                     f"mode_ok={mode_ok}, vuln={data.get('vuln_count')}")
+        # 패치 모드에서는 취약하지 않은 단계가 계획에서 빠진다
+        s, body = post(f"{APP}/api/agent/plan", {"base_url": MOCK})
+        plan = json.loads(body) if s == 200 else {}
+        _pids = [x["id"] for x in plan.get("steps", [])]
+        ok &= check("에이전트: 패치 모드 계획은 recon+exfil-check만",
+                    s == 200 and _pids == ["recon", "exfil-check"],
+                    f"HTTP {s}, steps={_pids}")
         s, body = get(f"{APP}/api/history")
         data = json.loads(body) if s == 200 else {}
         delta = data.get("delta_single") or {}
