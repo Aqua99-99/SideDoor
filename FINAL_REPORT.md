@@ -2209,12 +2209,18 @@ before/after 스크린샷 12장씩 `research_notes/sidedoor-design-20261212/`
   security-audit-skill 85.9k★. 신규 보안 스캐너·SOC 대시보드 이름 없음.
   이번 사이클 트렌드 기반 신규 기능 없음.
   출처: https://github.com/trending?since=daily
-- **GitHub 푸시:** 원격 head가 1b9c45be가 아니라 23851b81("docs: refresh
+- **GitHub 푸시 완료:** 원격 head가 1b9c45be가 아니라 23851b81("docs: refresh
   README screenshots with redesigned dashboard (13 images)", web-flow,
   2026-12-12 09:30 UTC)임을 확인했다. 스크린샷 13장은 웹 업로드로 이미
   원격에 있고 README가 참조한다(01-login.png 원격 SHA 확인). 23851b81은
   PNG만 바꾼 커밋이라 88개 텍스트 경로의 동기화 기준(1b9c45be)은 그대로
-  유효하다. 이번 사이클의 스냅샷 푸시는 이 기록을 포함한다.
+  유효했고, 매니페스트에 새로 들어간 scanner/verifier.py는 원격에 없어
+  신규 추가로 처리했다. 스냅샷 푸시(89개 경로) 완료 — 커밋
+  5097de069de65cbfa74e3b90f22746670d49fa1d, 동기화 기록 17건으로 갱신.
+  GitHub에서 다시 읽어 확인: head 5097de06, README E2E-271 배지·13개
+  스크린샷 참조, incidents.py samsung-securities + "100명 미만",
+  verifier.py 신규 존재. app/fonts/*.ttf(바이너리)는 스냅샷 푸시 대상이
+  아니라 제외됨(로컬 전용, PDF 한글 폰트용).
 - **남은 한계 (솔직하게):** 클라우드 상관은 합성 로그 기준, 발견은
   워드리스트 열거, LLM은 실제 키 미검증(휴리스틱 폴백만), Docker 실기동은
   발표 환경 확인 필요, SMTP 실제 발송 미검증. 검증자는 같은 룰 재실행이라
