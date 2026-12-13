@@ -1233,6 +1233,13 @@ def api_history_timeline(limit: int = 50, user: dict = Depends(require_viewer)):
         points.append({"scan_id": s["id"], "started_at": s["started_at"],
                        "assets": s["assets_count"], "vuln": vuln,
                        "patch_rate": patch_rate})
+    # list_scans는 id DESC라 뒤집으면 보통 started_at 오름차순이 되지만,
+    # 스케줄러 tick(백그라운드 스레드)과 테스트·API 스캔이 동시에
+    # record_scan을 호출하면 started_at 계산 시점과 INSERT 순서가
+    # 어긋나 id 순서와 started_at 순서가 뒤집힐 수 있다(간헐적 실패).
+    # 계약이 "started_at 오름차순"이므로 여기서 명시적으로 정렬한다.
+    # 동시간 스캔은 scan_id 순으로 안정화한다.
+    points.sort(key=lambda p: (p["started_at"], p["scan_id"]))
     return {"points": points}
 
 
