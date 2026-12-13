@@ -57,7 +57,7 @@ def _env_int(name: str, default: int) -> int:
 # --- 제품 버전 (단일 기준점) ---
 # 제품 버전(v3.x)과 점검 룰셋 버전(PP-x.y)은 별개다.
 # 버전 표기는 이 상수와 CHANGELOG.md가 기준이다.
-APP_VERSION = "3.4.0"
+APP_VERSION = "3.5.0"
 
 # --- 대시보드 / 스캐너 기본 설정 ---
 BASE_URL = _env("PERIMETERPROOF_BASE_URL", "http://127.0.0.1:8001")

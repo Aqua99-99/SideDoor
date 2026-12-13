@@ -707,6 +707,83 @@
     .mini-stats { grid-template-columns: repeat(2, 1fr); }
     .sidenav { border-right: none; border-bottom: 1px solid var(--line); padding: 10px; }
   }
+  /* ===== 모션 v3.5.0 — "문 언어" 모션 (적게·빠르게·의미 있게) =====
+     규칙: 최종값은 textContent로 즉시 DOM에 두고, 카운트업은 형제 오버레이
+     (시각 레이어)로만 연출한다. 진입은 opacity/transform만 쓴다.
+     모든 키프레임·지속 시간은 아래 prefers-reduced-motion: no-preference
+     블록 안에만 정의한다. reduce일 때는 즉시 최종 상태 + 텍스트 라벨이다. */
+  /* 구조용(모션 아님): 문짝을 display 전환에서 opacity/visibility 전환으로
+     바꿔야 transform·opacity 연출이 먹힌다. 최종 상태는 이 규칙만으로 확정된다. */
+  .door .leaf-open, .door .leaf-closed, .door .leaf-unknown, .door .seal { display: block; opacity: 0; visibility: hidden; }
+  .door-open .leaf-open, .door-closed .leaf-closed, .door-unknown .leaf-unknown { opacity: 1; visibility: visible; }
+  .door-closed .seal { opacity: 1; visibility: visible; }
+  .door .leaf-open { transform: translateX(-6px); }
+  .door-open .leaf-open { transform: translateX(0); }
+  /* 구조용: 패킷·카운트업 오버레이의 기준 위치. */
+  .th-timeline { position: relative; }
+  .hl-hero, .th-hero { position: relative; }
+  .ev-panel { position: relative; }
+  .cert { position: relative; }
+  .sd-count-overlay { position: absolute; z-index: 2; background: var(--card); pointer-events: none; white-space: nowrap; }
+  .sd-count-overlay.sd-count-done { opacity: 0; }
+  .sd-packet { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--red); z-index: 2; pointer-events: none; }
+  .sd-live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green-bright); opacity: 0.35; vertical-align: middle; }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes sd-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes sd-view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes sd-slide-left { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes sd-slide-right { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes sd-seal-pop { 0% { opacity: 0; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes sd-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+    @keyframes sd-soft-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(22, 40, 63, 0.28); } 50% { box-shadow: 0 0 0 5px rgba(22, 40, 63, 0); } }
+    @keyframes sd-node-pulse { 0% { box-shadow: 0 0 0 0 rgba(22, 40, 63, 0.35); } 100% { box-shadow: 0 0 0 6px rgba(22, 40, 63, 0); } }
+    @keyframes sd-door-swing { from { transform: perspective(60px) rotateY(0deg); } to { transform: perspective(60px) rotateY(-38deg); } }
+    /* 문짝 열림/봉인: 상태 class 토글에 transition만 붙인다. */
+    .door .leaf-open, .door .leaf-closed, .door .leaf-unknown, .door .seal { transition: opacity 300ms ease-out, visibility 0s linear 300ms, transform 300ms ease-out; }
+    .door-open .leaf-open, .door-closed .leaf-closed, .door-unknown .leaf-unknown, .door-closed .seal { transition: opacity 300ms ease-out, visibility 0s, transform 300ms ease-out; }
+    .door-closed .seal { animation: sd-seal-pop 250ms ease-out 120ms both; transform-box: fill-box; transform-origin: center; }
+    /* 극장: 단계 공개는 revealed class에 1회성 등장, 진행 바는 width 전이. */
+    .th-step.revealed { animation: sd-rise 300ms ease-out both; }
+    .th-progress i { transition: width 500ms ease-out; }
+    .th-tl-node { transition: border-color 200ms ease-out; }
+    .th-tl-node.sd-lit { animation: sd-node-pulse 600ms ease-out; }
+    .th-door.sd-swing::before { animation: sd-door-swing 600ms ease-out both; }
+    /* 타임랩스 패치 지점: 선이 그려진 뒤 봉인 표시가 늦게 뜬다. */
+    .sd-patch-mark { animation: sd-rise 300ms ease-out 900ms both; }
+    /* 증적 대비 패널: 좌우에서 미끄러지듯 들어온다. */
+    #evidence-compare.sd-show .ev-panel.before { animation: sd-slide-left 300ms ease-out both; }
+    #evidence-compare.sd-show .ev-panel.after { animation: sd-slide-right 300ms ease-out both; }
+    /* 증명서 봉인 스탬프: 발급 직후 1회만 찍힌다. */
+    .cert.sd-seal-stamp .cert-seal-svg { animation: sd-seal-pop 250ms ease-out both; }
+    /* 사고 재현 판결: 결과 표시 시 한 번만 떠오른다. */
+    .inc-verdict.sd-verdict-in { animation: sd-rise 250ms ease-out both; }
+    /* 뷰 전환 250ms + 첫 진입 스태거(첫 진입 1회만, body.sd-first는 1.6초 뒤 제거). */
+    .view.active { animation: sd-view-in 250ms ease-out both; }
+    body.sd-first #view-overview .headline { animation: sd-rise 450ms ease-out both; }
+    body.sd-first #view-overview .status-card { animation: sd-rise 450ms ease-out 60ms both; }
+    body.sd-first #view-overview .band { animation: sd-rise 450ms ease-out 120ms both; }
+    body.sd-first #view-overview .ov-grid .card { animation: sd-rise 450ms ease-out 180ms both; }
+    body.sd-first #view-overview .ov-grid-2 .card { animation: sd-rise 450ms ease-out 240ms both; }
+    body.sd-first .login-door { animation: sd-seal-pop 400ms ease-out both; }
+    /* 호버 마이크로인터랙션 150ms + 인가 지도 포커스 디밍. */
+    .card, .kpi, .mini-stat, .inc-card, .export-card, .apg-node, .th-tl-node, .nav-btn, .btn-primary, .btn-ghost, .filter-chip, .tabs button { transition: transform 150ms ease-out, border-color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out; }
+    .card:hover, .kpi:hover, .inc-card:hover, .export-card:hover { transform: translateY(-2px); }
+    .az-map svg g, .mini-chart svg g { transition: opacity 150ms ease-out; }
+    .az-map svg:hover g:not(:hover), .mini-chart svg:hover g:not(:hover) { opacity: 0.4; }
+    /* 바 성장: 이미 있는 인라인 width에만 전이를 붙인다. */
+    .sev-dist .bar i, .scorebar .bar i { transition: width 500ms ease-out; }
+    /* 라이브 펄스: 스캔 중일 때만, 투명도만 2초 호흡. */
+    .step-status.running { animation: sd-pulse 2s ease-in-out infinite; }
+    body.sd-scanning .sd-live-dot { animation: sd-pulse 2s ease-in-out infinite; }
+    /* 현재 공격 단계 노드: 느린 호흡 링 1개만. */
+    .apg-node.current { animation: sd-soft-ring 2.4s ease-in-out infinite; }
+    /* 카운트업 오버레이 퇴장. */
+    .sd-count-overlay { transition: opacity 180ms ease-out; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    .sd-count-overlay, .sd-packet { display: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -764,7 +841,7 @@
         금융보안원 Atlas ASM과는 대체가 아니라 보완 관계입니다.
         초기 비밀번호로 로그인하면 비밀번호 변경이 강제됩니다.</p>
       </details>
-      <p class="login-foot">룰셋 PP-3.2 · v3.4.0 · 모의 환경</p>
+      <p class="login-foot">룰셋 PP-3.2 · v3.5.0 · 모의 환경</p>
     </div>
   </section>
 
@@ -811,7 +888,7 @@
         <button class="nav-btn" data-view="audit" data-need="admin" onclick="showView('audit')"><span class="nav-ic">≡</span>감사 로그</button>
         <div class="nav-group">관리</div>
         <button class="nav-btn" data-view="settings" data-need="admin" onclick="showView('settings')"><span class="nav-ic">⚙</span>설정·계정</button>
-        <div class="nav-version">룰셋 PP-3.2 · v3.4.0</div>
+        <div class="nav-version">룰셋 PP-3.2 · v3.5.0</div>
       </nav>
 
       <div class="views">
@@ -1602,12 +1679,12 @@
     </div><!-- /.console-layout -->
   </div><!-- /#console -->
 
-  <footer>사이드도어 SideDoor PP-3.2 · v3.4.0 · 대상은 로컬 목업뿐입니다</footer>
+  <footer>사이드도어 SideDoor PP-3.2 · v3.5.0 · 대상은 로컬 목업뿐입니다</footer>
 </main>
 
 <div class="statusbar" id="statusbar" aria-label="상태 바">
   <span>마지막 스캔 <b id="sb-last-scan">미측정</b></span>
-  <span>스캔 상태 <b id="sb-scan-status">대기</b></span>
+  <span><span class="sd-live-dot" id="sb-live-dot" aria-hidden="true"></span> 스캔 상태 <b id="sb-scan-status">대기</b></span>
   <span>감사 체인 <b id="sb-audit">미측정</b></span>
   <span>룰셋 <b>PP-3.2</b></span>
   <span id="sb-target">대상 127.0.0.1:8001 · 모의 환경 · 합성 데이터 100명</span>
@@ -1779,6 +1856,8 @@ function setStep(id, text, cls) {
   if (!el) return;
   el.textContent = text;
   el.className = "step-status" + (cls ? " " + cls : "");
+  if (cls === "running") document.body.classList.add("sd-scanning");
+  if (cls === "done" || cls === "error") document.body.classList.remove("sd-scanning");
   const cardId = STEP_CARD_FOR_STATUS[id];
   if (cardId) {
     const card = document.getElementById(cardId);
@@ -1985,16 +2064,20 @@ function renderSevDist(findings) {
   const wrap = clearEl(document.getElementById("sev-dist"));
   if (!total) { wrap.appendChild(el("span", "count", "취약 없음 — 모두 양호")); return; }
   const bar = el("div", "bar");
+  const sdSegs = [];
   order.forEach(s => {
     const n = counts[s] || 0;
     const pct = (n / total) * 100;
     const seg = document.createElement("i");
-    seg.style.width = (n ? Math.max(pct, 4) : 0) + "%";
+    const w = (n ? Math.max(pct, 4) : 0) + "%";
+    seg.style.width = SD_REDUCED ? w : "0%";
     seg.style.background = sevColor(s);
     seg.setAttribute("title", s + " " + n + "건");
     bar.appendChild(seg);
+    sdSegs.push([seg, w]);
   });
   wrap.appendChild(bar);
+  if (!SD_REDUCED) requestAnimationFrame(function() { sdSegs.forEach(function(pair) { pair[0].style.width = pair[1]; }); });
   order.forEach(s => {
     // 범례 클릭 시 해당 심각도만 발견 표에 표시한다 (다시 누르면 해제).
     const item = el("button", "btn-text");
@@ -2203,6 +2286,7 @@ function renderHistory(h) {
         }
       });
       chartWrap.appendChild(svg);
+      sdDrawSvg(svg);
       if (chartSummary) {
         const first = Number(snaps[0].vuln_count) || 0;
         const last = Number(snaps[snaps.length - 1].vuln_count) || 0;
@@ -2370,6 +2454,7 @@ function updateHeadline(s) {
     heroNum.textContent = hasData ? String(crit) : "–";
     heroNum.className = "hl-hero-num" + (hasData ? (crit ? " bad" : " good") : "");
   }
+  if (heroNum && hasData && crit) sdCountUp(heroNum);
   if (heroLabel) heroLabel.textContent = hasData
     ? "미조치 Critical · 마지막 스캔 " + (last ? fmtTime(last.started_at || last.timestamp) : "-")
     : "미조치 Critical · 미측정";
@@ -3637,6 +3722,117 @@ function svgText(x, y, text, attrs) {
   return t;
 }
 
+// ===== 모션 v3.5.0 헬퍼 — "문 언어" 모션 (적게·빠르게·의미 있게) =====
+// 규칙: 최종값은 textContent로 즉시 DOM에 두고, 카운트업은 형제 오버레이
+// (시각 레이어)로만 연출한다. 원본 요소의 textContent는 절대 중간값이 되지
+// 않는다. innerHTML·템플릿 보간을 쓰지 않고, class 토글로만 트리거한다.
+var SD_REDUCED = false;
+try { SD_REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+// 숫자 카운트업 오버레이: el의 textContent는 최종값 그대로 두고, 같은
+// class를 가진 형제 span을 el 위에 겹쳐 0에서 최종값까지 그린다. 끝나면
+// 페이드아웃 후 제거한다. 숫자가 아니면(미측정·–) 아무것도 하지 않는다.
+function sdCountUp(el) {
+  if (!el || SD_REDUCED) return;
+  const text = el.textContent || "";
+  const m = text.match(/^(\d+)(.*)$/);
+  if (!m) return;
+  const finalNum = parseInt(m[1], 10);
+  if (!finalNum || finalNum <= 0) return;
+  if (el.dataset.sdCounted === text) return;
+  el.dataset.sdCounted = text;
+  const suffix = m[2];
+  const parent = el.parentNode;
+  if (!parent) return;
+  const ov = document.createElement("span");
+  ov.className = el.className + " sd-count-overlay";
+  ov.setAttribute("aria-hidden", "true");
+  ov.textContent = "0" + suffix;
+  ov.style.left = el.offsetLeft + "px";
+  ov.style.top = el.offsetTop + "px";
+  parent.appendChild(ov);
+  const start = performance.now();
+  const dur = 900;
+  const stepFn = function(now) {
+    const p = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    ov.textContent = String(Math.round(finalNum * eased)) + suffix;
+    if (p < 1) { requestAnimationFrame(stepFn); }
+    else {
+      ov.classList.add("sd-count-done");
+      setTimeout(function() { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200);
+    }
+  };
+  requestAnimationFrame(stepFn);
+}
+// SVG 선 그려지기: polyline·간선은 dashoffset으로 그리고, 점·면·노드는
+// 페이드인한다. 최종 points·속성은 처음부터 확정돼 있다. 끝나면 인라인
+// 연출 스타일을 치워 호버 디밍 등 CSS가 다시 동작하게 한다.
+function sdDrawSvg(svg) {
+  if (!svg || SD_REDUCED) return;
+  let delay = 0;
+  svg.querySelectorAll("polyline, line.sd-edge").forEach(function(pl) {
+    try {
+      const len = pl.getTotalLength();
+      if (!len || len <= 0) return;
+      pl.style.strokeDasharray = String(len);
+      pl.style.strokeDashoffset = String(len);
+      pl.style.transition = "stroke-dashoffset 900ms ease-out " + delay + "ms";
+      delay += 120;
+      requestAnimationFrame(function() { requestAnimationFrame(function() { pl.style.strokeDashoffset = "0"; }); });
+    } catch (e) {}
+  });
+  svg.querySelectorAll("circle").forEach(function(c, i) {
+    c.style.opacity = "0";
+    c.style.transition = "opacity 300ms ease-out " + (500 + i * 60) + "ms";
+    requestAnimationFrame(function() { requestAnimationFrame(function() { c.style.opacity = "1"; }); });
+  });
+  svg.querySelectorAll("polygon").forEach(function(pg) {
+    pg.style.opacity = "0";
+    pg.style.transition = "opacity 600ms ease-out 700ms";
+    requestAnimationFrame(function() { requestAnimationFrame(function() { pg.style.opacity = "0.08"; }); });
+  });
+  svg.querySelectorAll("g").forEach(function(g, i) {
+    g.style.opacity = "0";
+    g.style.transition = "opacity 300ms ease-out " + (i * 50) + "ms";
+    requestAnimationFrame(function() { requestAnimationFrame(function() { g.style.opacity = "1"; }); });
+  });
+  setTimeout(function() {
+    svg.querySelectorAll("polyline, line.sd-edge, circle, polygon, g").forEach(function(n) {
+      n.style.transition = "";
+      n.style.strokeDasharray = "";
+      n.style.strokeDashoffset = "";
+      n.style.opacity = "";
+    });
+  }, 2400);
+}
+// 극장 패킷 흐름: 타임라인 첫 노드에서 마지막 노드까지 점 1개가 이동한다.
+// 재생 시간(단계 수 × 600ms)과 같은 속도로 흐른다.
+let sdPacketRaf = null;
+function sdTheaterPacket(total) {
+  const wrap = document.getElementById("theater-timeline");
+  if (!wrap || SD_REDUCED || !total) return;
+  const nodes = wrap.querySelectorAll(".th-tl-node");
+  if (nodes.length < 2) return;
+  let pkt = wrap.querySelector(".sd-packet");
+  if (!pkt) { pkt = el("span", "sd-packet"); pkt.setAttribute("aria-hidden", "true"); wrap.appendChild(pkt); }
+  if (sdPacketRaf) cancelAnimationFrame(sdPacketRaf);
+  const startX = nodes[0].offsetLeft + nodes[0].offsetWidth / 2;
+  const endX = nodes[nodes.length - 1].offsetLeft + nodes[nodes.length - 1].offsetWidth / 2;
+  const y = nodes[0].offsetTop + nodes[0].offsetHeight / 2;
+  const dur = Math.max(600, total * 600);
+  const t0 = performance.now();
+  pkt.style.left = startX + "px";
+  pkt.style.top = y + "px";
+  const move = function(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    pkt.style.left = (startX + (endX - startX) * p) + "px";
+    pkt.style.top = y + "px";
+    if (p < 1) { sdPacketRaf = requestAnimationFrame(move); }
+    else { sdPacketRaf = null; if (pkt.parentNode) pkt.parentNode.removeChild(pkt); }
+  };
+  sdPacketRaf = requestAnimationFrame(move);
+}
+
 // ================= P2 신규 뷰 =================
 // --- 라이브 공격 극장 ---
 let theaterData = null;
@@ -3687,6 +3883,9 @@ function theaterPlay() {
     const patchedRows = document.querySelectorAll("#theater-patched-steps .th-step");
     if (vulnRows[shown]) vulnRows[shown].classList.add("revealed");
     if (patchedRows[shown]) patchedRows[shown].classList.add("revealed");
+    const tlNodes = document.querySelectorAll("#theater-timeline .th-tl-node");
+    tlNodes.forEach(function(n) { n.classList.remove("sd-lit"); });
+    if (tlNodes[shown]) tlNodes[shown].classList.add("sd-lit");
     shown += 1;
     document.getElementById("theater-progress").style.width = Math.round(shown / total * 100) + "%";
     document.getElementById("theater-progress-text").textContent =
@@ -3704,6 +3903,7 @@ function theaterPlay() {
     }
   };
   tick();
+  sdTheaterPacket(total);
   if (shown < total) theaterTimer = setInterval(tick, 600);
 }
 async function runTheater() {
@@ -3723,6 +3923,8 @@ async function runTheater() {
   document.getElementById("theater-cols").style.display = "";
   document.getElementById("theater-vuln-num").textContent = v.vuln_count == null ? "–" : v.vuln_count + "건";
   document.getElementById("theater-patched-num").textContent = p.vuln_count == null ? "–" : p.vuln_count + "건";
+  sdCountUp(document.getElementById("theater-vuln-num"));
+  sdCountUp(document.getElementById("theater-patched-num"));
   buildTheaterTimeline(v.steps || [], p.steps || []);
   document.getElementById("theater-vuln-exfil").textContent =
     "취약 " + (v.vuln_count == null ? "-" : v.vuln_count) + "건 · " + theaterExfilText("vulnerable", v.exfil);
@@ -3747,6 +3949,7 @@ function buildTheaterTimeline(vulnSteps, patchedSteps) {
     if (i === 3) {
       const door = el("div", "th-door");
       door.setAttribute("title", "문턱 — 내부 피벗: 이 문을 넘으면 내부 시스템으로 들어갑니다");
+      door.classList.add("sd-swing");
       wrap.appendChild(door);
       wrap.appendChild(el("span", "th-tl-link"));
     }
@@ -3801,6 +4004,12 @@ async function runEvidencePackage() {
   document.getElementById("ev-before-sub").textContent = "자산 " + (before.assets == null ? "-" : before.assets) + "개 · " + scanNo(before);
   document.getElementById("ev-after-num").textContent = after.vuln == null ? "–" : after.vuln + "건";
   document.getElementById("ev-after-sub").textContent = "자산 " + (after.assets == null ? "-" : after.assets) + "개 · " + scanNo(after);
+  sdCountUp(document.getElementById("ev-before-num"));
+  sdCountUp(document.getElementById("ev-after-num"));
+  const evCompare = document.getElementById("evidence-compare");
+  if (evCompare) { evCompare.classList.remove("sd-show"); void evCompare.offsetWidth; evCompare.classList.add("sd-show"); }
+  const evDoor = document.querySelector("#evidence-compare .th-door");
+  if (evDoor) { evDoor.classList.remove("sd-swing"); void evDoor.offsetWidth; evDoor.classList.add("sd-swing"); }
   const evChip = document.getElementById("ev-audit-chip");
   if (evChip) {
     evChip.style.display = "";
@@ -3865,8 +4074,8 @@ async function loadTimeline() {
   const patchIdx = points.findIndex(p => (Number(p.patch_rate) || 0) >= 100);
   if (patchIdx >= 0) {
     const px = xAt(patchIdx);
-    svg.appendChild(svgEl("line", {x1: px, y1: PT, x2: px, y2: H - PB, stroke: "#22c55e", "stroke-width": 1, "stroke-dasharray": "4 3"}));
-    svg.appendChild(svgText(px + 4, PT + 12, "패치 적용", {"font-size": 11, fill: "#0a7a2f", "font-weight": 700}));
+    svg.appendChild(svgEl("line", {x1: px, y1: PT, x2: px, y2: H - PB, stroke: "#22c55e", "stroke-width": 1, "stroke-dasharray": "4 3", "class": "sd-patch-mark"}));
+    svg.appendChild(svgText(px + 4, PT + 12, "패치 적용", {"font-size": 11, fill: "#0a7a2f", "font-weight": 700, "class": "sd-patch-mark"}));
   }
   line(p => yCount(Number(p.assets) || 0), "#16283f");
   line(p => yCount(Number(p.vuln) || 0), "#b00020");
@@ -3883,6 +4092,7 @@ async function loadTimeline() {
     svg.appendChild(svgText(x, H - 12, "#" + p.scan_id, {"text-anchor": "middle", "font-size": 11, fill: "var(--muted)"}));
   });
   chart.appendChild(svg);
+  sdDrawSvg(svg);
   // 차트 아래 근거 표: 스캔 #·시각·자산·취약·패치율
   const tlTable = clearEl(document.getElementById("timeline-table"));
   headerRow(tlTable, ["스캔", "시작", "자산", "취약", "패치율"]);
@@ -3958,6 +4168,7 @@ async function replayIncident(scenarioId) {
   const reproduced = d.verdict === "reproduced";
   verdictEl.className = "inc-verdict " + (reproduced ? "reproduced" : "blocked");
   verdictEl.textContent = d.verdict_ko || (reproduced ? "우리 환경에서도 재현됩니다" : "우리 환경에서는 차단됩니다");
+  verdictEl.classList.remove("sd-verdict-in"); void verdictEl.offsetWidth; verdictEl.classList.add("sd-verdict-in");
   const inc = d.incident || {};
   document.getElementById("incidents-meta").textContent =
     (inc.name || "") + (inc.date ? " · " + inc.date : "") + (inc.summary ? " — " + inc.summary : "");
@@ -4014,7 +4225,7 @@ function drawAuthzSvg(container, nodes, edges, capPerCol, showEdgeLabels) {
     const x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2;
     const x2 = b.x, y2 = b.y + NODE_H / 2;
     const vuln = e.status === "vulnerable";
-    svg.appendChild(svgEl("line", {x1, y1, x2, y2, stroke: vuln ? "#b00020" : "#22c55e", "stroke-width": 2}));
+    svg.appendChild(svgEl("line", {x1, y1, x2, y2, stroke: vuln ? "#b00020" : "#22c55e", "stroke-width": 2, "class": "sd-edge"}));
   });
   nodes.forEach(n => {
     if (!shown.has(n.id)) return;
@@ -4066,6 +4277,7 @@ function drawAuthzSvg(container, nodes, edges, capPerCol, showEdgeLabels) {
     });
   }
   container.appendChild(svg);
+  sdDrawSvg(svg);
 }
 async function loadAuthzMap() {
   const statusEl = document.getElementById("authz-status");
@@ -4234,6 +4446,8 @@ async function issueCertificate() {
   const dl = document.getElementById("certificate-download");
   if (typeof d.pdf_url === "string" && d.pdf_url.indexOf("/api/") === 0) dl.setAttribute("href", d.pdf_url);
   docEl.style.display = "";
+  docEl.classList.remove("sd-seal-stamp"); void docEl.offsetWidth; docEl.classList.add("sd-seal-stamp");
+  sdCountUp(hero);
   statusEl.textContent = "증명서 발급 완료 — " + d.certificate_id;
 }
 
@@ -4241,6 +4455,10 @@ async function issueCertificate() {
   const ok = await checkAuth();
   if (ok) { refresh(); loadAll(); historyRefresh(); maybeShowOnboarding(); }
   else { refresh(); }
+  if (!SD_REDUCED) {
+    document.body.classList.add("sd-first");
+    setTimeout(function() { document.body.classList.remove("sd-first"); }, 1600);
+  }
 })();
 </script>
 </body>
