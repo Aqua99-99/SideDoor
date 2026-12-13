@@ -159,8 +159,8 @@ def main() -> int:
     # --- 1) 사고 시나리오 목록 ---
     scenarios = incidents.list_scenarios()
     ids = [s["scenario_id"] for s in scenarios]
-    ok &= check("시나리오 5개 (현대카드·산은·금융보안원·NHN페이코·ARTEX 금융권)",
-                len(scenarios) == 5, str(ids))
+    ok &= check("시나리오 6개 (현대카드·산은·금융보안원·NHN페이코·ARTEX 금융권·삼성증권)",
+                len(scenarios) == 6, str(ids))
     ok &= check("예탁결제원 제외 (규모·경로 미확인)", "ksd" not in ids and "kdb" in ids)
     hy = incidents.get_scenario("hyundai-card")
     ok &= check("현대카드 매핑 PP-01+PP-09", hy["mapped_rules"] == ["PP-01", "PP-09"])
@@ -370,8 +370,8 @@ def main() -> int:
     routers_core.get_store = lambda: fake_store  # type: ignore[method-assign]
     try:
         out = routers_core.list_incident_scenarios(user_view)
-        ok &= check("라우터: GET /api/incidents/scenarios 5개",
-                    len(out["scenarios"]) == 5)
+        ok &= check("라우터: GET /api/incidents/scenarios 6개",
+                    len(out["scenarios"]) == 6)
         try:
             routers_core.replay_incident(
                 routers_core.ReplayIn(scenario_id="hyundai-card", approved=False), user_op)

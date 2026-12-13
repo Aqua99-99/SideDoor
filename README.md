@@ -7,9 +7,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v3.3.1-16283f" alt="version v3.3.1">
+  <img src="https://img.shields.io/badge/version-v3.4.0-16283f" alt="version v3.4.0">
   <img src="https://img.shields.io/badge/ruleset-PP--3.2-16283f" alt="ruleset PP-3.2">
-  <img src="https://img.shields.io/badge/E2E-271%20ALL%20PASS-22c55e" alt="E2E 271 ALL PASS">
+  <img src="https://img.shields.io/badge/E2E-272%20ALL%20PASS-22c55e" alt="E2E 272 ALL PASS">
 </p>
 
 ---
@@ -26,7 +26,7 @@
 
 | 항목 | 결과 |
 | --- | --- |
-| E2E 테스트 | 271개 검사 ALL PASS (2026-12-13 마지막 실행) |
+| E2E 테스트 | 272개 검사 ALL PASS (2026-12-13 마지막 실행) |
 | 발견 자산 | 72개 (시스템 3개 × 24개) |
 | 점검 룰 | PP-01~PP-11, 11종 (룰셋 PP-3.2) |
 | 취약 건수 | 취약 모드 33건 → 패치 후 0건 |
@@ -187,7 +187,7 @@ curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/no
 python3 -m venv .venv && .venv/bin/pip install fonttools
 .venv/bin/python scripts/subset_font.py /tmp/NotoSansKR.ttf
 ./run.sh          # 목업 3개 + 내부 서비스 + 대시보드 기동
-./run.sh test     # E2E 테스트 1회 (271개 검사 전부 통과 기대)
+./run.sh test     # E2E 테스트 1회 (272개 검사 전부 통과 기대)
 ./stop.sh         # 종료
 ```
 
@@ -202,7 +202,7 @@ python3 -m venv .venv && .venv/bin/pip install fonttools
 | [`docs/ATTACK-TTP.md`](docs/ATTACK-TTP.md) | PP 룰 ↔ ARTEX TTP 매핑, 재현 범위와 한계, ARTEX 비임베드 근거 |
 | [`docs/TRENDS.md`](docs/TRENDS.md) | GitHub 보안 기술 평가 — Nuclei·ffuf 채택, ZAP·sqlmap·Amass 보류 근거 |
 | [`docs/brand/BRAND.md`](docs/brand/BRAND.md) | 브랜드 가이드라인 — 이름, 로고, 색상, 서체, 톤 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 버전 이력 — v1부터 v3.3.1까지 변경 기록 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 버전 이력 — v1부터 v3.4.0까지 변경 기록 |
 | [`SECURITY.md`](SECURITY.md) | 취약점 신고·지원 범위·책임 있는 공개 |
 | [`FINAL_REPORT.md`](FINAL_REPORT.md) | 최종완료 결과보고서 — 사이클별 검증 기록과 수치 |
 
@@ -221,6 +221,12 @@ python3 -m venv .venv && .venv/bin/pip install fonttools
 - 이메일 알림은 설정 항목만 있고 발송이 미구현이다. 스케줄러는 단일 프로세스 스레드 방식이라 서버가 꺼져 있으면 예약이 실행되지 않는다.
 - 에이전트 재현 범위는 초기 접근·정찰 단계까지다. 권한 상승 이후 킬체인(자격증명 탈취·지속성·C2)은 범위 밖이며, 탐지 규칙으로만 다룬다. ARTEX 자체는 임베드하지 않는다.
 - PP-04(업로드)·PP-06(SQLi)·PP-07(SSRF)은 2026년 한국 금융 사고의 확정 원인이 아니라, ARTEX가 자동으로 찾도록 설계된 대표 취약 유형이다. 확정된 원인은 IDOR·인증 우회·세션 검증 미흡·반복 조회 탐지 부재 쪽이다. KB국민은행 유출 규모는 2,210명이며, 47.3만 건은 유출 정보 건수(피해자 수가 아님)이다. ISMS-P는 은행의 법정 의무가 아니며, 전자금융감독규정 개정안은 아직 시행 전(2027년 1분기 시행 목표)이다.
+
+## 라이선스
+
+Proprietary — Copyright © 2026 Junhyun Hwang. All rights reserved. ([LICENSE](LICENSE))
+
+상업적 사용·복제·배포는 허락 없이 금지되며, 평가 및 졸업작품 포트폴리오 열람 목적으로 로컬 격리 환경에서 실행하는 것만 허용한다.
 
 ## 한 문장 요약 (발표·면접용)
 

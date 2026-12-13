@@ -9,27 +9,38 @@
   /* 브랜드 팔레트 (docs/brand/BRAND.md v1.0): Deep Navy #0b1220, Panel Navy #111c2e,
      Brand Navy #16283f(주 색·버튼), Mid Navy #1e3a5f, Line Navy #33507a,
      Door Light #cfe3ff, Verified Green #22c55e, Approval Yellow #e6c200,
-     Critical Red #b00020, High Orange #d97706. 다크 테마의 네이비는 이미 브랜드 값과 일치한다. */
+     Critical Red #b00020, High Orange #d97706. 다크 테마의 네이비는 이미 브랜드 값과 일치한다.
+     설계 v2 "문 언어": 크롬은 거의 흑백(배경 중성 회색, 헤어라인 구분), 색은
+     빨강(열린 문·위험)·초록(봉인·검증됨)에만 쓴다. 네이비는 로고·주 버튼·활성 네비·링크에만 쓴다. */
   :root {
-    --navy: #16283f; --navy-2: #16283f; --ink: #334155; --muted: #475569;
-    --line: #dde4ec; --bg: #eef1f5; --card: #ffffff; --accent: #16283f;
+    --bg: #f4f5f7; --card: #ffffff; --line: #e3e6ea; --line-strong: #c9ced6;
+    --ink: #1c2530; --muted: #5b6673; --faint: #8a94a1;
+    --navy: #16283f; --navy-2: #16283f; --navy-deep: #0b1220; --navy-mid: #1e3a5f; --door-light: #cfe3ff;
     --link: #16283f;
-    --accent-dark: #0b1220; --green: #0a7a2f; --green-bg: #e6f4ea;
-    --red: #b00020; --red-bg: #fdecea; --orange: #d97706; --orange-bg: #ffedd5;
-    --amber: #92400e; --amber-bg: #fef3c7; --gray: #475569; --gray-bg: #f1f5f9;
+    --accent: #16283f; --accent-dark: #0b1220;
+    --green: #0a7a2f; --green-bg: #e6f4ea; --green-bright: #22c55e;
+    --red: #b00020; --red-bg: #fdecea; --red-soft: #d92d20;
+    --orange: #d97706; --orange-bg: #ffedd5;
+    --amber: #92400e; --amber-bg: #fffbeb; --amber-line: #e6c200;
+    --gray: #5b6673; --gray-bg: #eef0f2;
     --teal: #0f766e; --teal-bg: #ccfbf1;
+    --radius: 10px; --radius-lg: 12px;
     /* 간격 토큰 (§6): 4px 단위 스케일 */
     --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
     --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-12: 48px;
   }
   /* ===== 다크 모드 (BRAND.md 팔레트 기준: Deep Navy 배경 + Door Light 강조) ===== */
   html[data-theme="dark"] {
-    --navy: #0b1220; --navy-2: #111c2e; --ink: #e2e8f0; --muted: #94a3b8;
-    --line: #243447; --bg: #0b1220; --card: #111c2e; --accent: #1e3a5f;
+    --bg: #0b1220; --card: #111c2e; --line: #243447; --line-strong: #334155;
+    --ink: #e2e8f0; --muted: #94a3b8; --faint: #64748b;
+    --navy: #0b1220; --navy-2: #111c2e; --navy-deep: #0b1220; --navy-mid: #1e3a5f; --door-light: #cfe3ff;
     --link: #cfe3ff;
-    --accent-dark: #33507a; --green: #4ade80; --green-bg: #14532d;
-    --red: #f87171; --red-bg: #411c19; --orange: #fb923c; --orange-bg: #431407;
-    --amber: #fbbf24; --amber-bg: #451a03; --gray: #94a3b8; --gray-bg: #1c1c1c;
+    --accent: #1e3a5f; --accent-dark: #33507a;
+    --green: #4ade80; --green-bg: #14532d; --green-bright: #22c55e;
+    --red: #f87171; --red-bg: #411c19; --red-soft: #f87171;
+    --orange: #fb923c; --orange-bg: #431407;
+    --amber: #fbbf24; --amber-bg: #451a03; --amber-line: #854d0e;
+    --gray: #94a3b8; --gray-bg: #1c1c1c;
     --teal: #2dd4bf; --teal-bg: #134e4a;
   }
   html[data-theme="dark"] .step { background: #111c2e; }
@@ -38,7 +49,7 @@
   html[data-theme="dark"] pre { background: #0b1220; }
   html[data-theme="dark"] .verify-banner { background: #16283f; }
   html[data-theme="dark"] .scope-note, html[data-theme="dark"] .note { background: #2a2305; border-color: #854d0e; color: #fde68a; }
-  html[data-theme="dark"] .approve-card { background: #2a2305; border-color: #d97706; }
+  html[data-theme="dark"] .approve-card { background: #111c2e; border-color: #d97706; }
   html[data-theme="dark"] .btn-ghost, html[data-theme="dark"] .filter-chip { background: #111c2e; border-color: #334155; color: var(--ink); }
   html[data-theme="dark"] .btn-warn { background: #2a1503; border-color: #9a3412; color: #fdba74; }
   html[data-theme="dark"] .scorebar .bar { background: #243447; }
@@ -47,16 +58,25 @@
   html[data-theme="dark"] .card code { background: #1c1c1c; }
   html[data-theme="dark"] .approve-state { background: #1c1c1c; }
   html[data-theme="dark"] .approve-state.on { background: #14532d; }
-  html[data-theme="dark"] .topbar { background: #0b1220; }
+  html[data-theme="dark"] .topbar { background: #0b1220; border-bottom-color: #243447; }
+  html[data-theme="dark"] .brand h1 { color: #e2e8f0; }
+  html[data-theme="dark"] .pill, html[data-theme="dark"] .pill-ruleset,
+  html[data-theme="dark"] .pill-target, html[data-theme="dark"] .top-meta select { background: #111c2e; border-color: #334155; color: #e2e8f0; }
+  html[data-theme="dark"] .pill-mode { background: #411c19; color: #f87171; border-color: #f87171; }
+  html[data-theme="dark"] .pill-mode.patched { background: #14532d; color: #4ade80; border-color: #4ade80; }
+  html[data-theme="dark"] .pill-mode.unknown { background: #111c2e; color: #94a3b8; border-color: #334155; }
+  html[data-theme="dark"] .pill-approve { background: #111c2e; color: #94a3b8; border-color: #334155; }
+  html[data-theme="dark"] .pill-approve.on { background: #14532d; color: #4ade80; border-color: #4ade80; }
+  html[data-theme="dark"] .pill-mock { background: #451a03; color: #fbbf24; border-color: #854d0e; }
   html[data-theme="dark"] .pill-ruleset, html[data-theme="dark"] .pill-target { background: #111c2e; }
-  html[data-theme="dark"] .sidenav { background: #111c2e; border-color: #243447; }
+  html[data-theme="dark"] .sidenav { background: #111c2e; border-right-color: #243447; }
   html[data-theme="dark"] .nav-btn:hover { background: #16283f; }
-  html[data-theme="dark"] .nav-btn.active { background: #1e3a5f; color: #fff; }
+  html[data-theme="dark"] .nav-btn.active { background: #1e3a5f; color: #cfe3ff; box-shadow: inset 3px 0 0 #cfe3ff; }
   html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: #0b1220; color: var(--ink); border-color: #334155; }
   html[data-theme="dark"] .band { background: #111c2e; }
   html[data-theme="dark"] .onboard-step.done { background: #14532d; }
   html[data-theme="dark"] .statusbar { background: #0b1220; border-color: #243447; color: #94a3b8; }
-  html[data-theme="dark"] .headline { background: #16283f; }
+  html[data-theme="dark"] .headline { background: #111c2e; }
   html[data-theme="dark"] .status-card { background: #111c2e; }
   html[data-theme="dark"] .empty-state { background: #16283f; }
 
@@ -66,43 +86,64 @@
     font-variant-numeric: tabular-nums; }
   a { color: var(--link); }
 
-  /* ===== 상단 헤더 (56px, sticky) ===== */
-  .topbar { background: var(--navy); color: #fff; padding: 10px 24px; min-height: 56px;
-    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
-    position: sticky; top: 0; z-index: 50; }
+  /* ===== 상단 헤더 (56px, sticky) — 설계 v2: 네이비 바를 버리고 하얀 바 + 하단 헤어라인 =====
+     1280×800 결함 수정: height:56px 고정 + flex-wrap 조합에서 필 행(.top-meta)이
+     두 번째 줄로 밀려나 높이(94px)가 바를 넘쳐 네비 "현황" 라벨을 덮었다
+     (브랜드 370 + 간격 + 필 행 863 > 내용폭 1232). 고친 뒤: 간격·패딩을 줄여
+     1280에서 한 줄(56px)에 들어가게 하고, height를 auto로 바꿔 혹시 줄바꿈이
+     생겨도 바 안에 포함돼 아래를 덮지 않게 한다. */
+  .topbar { background: var(--card); color: var(--ink); padding: 0 20px; min-height: 56px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 50; border-bottom: 1px solid var(--line); }
   .brand { display: flex; align-items: center; gap: 12px; }
   /* 브랜드 마크: docs/brand/favicon.svg 마크를 인라인으로 넣는다. 로고에 그림자·테두리·회전을 덧씌우지 않는다(BRAND.md 7장). */
   .brand-mark { width: 40px; height: 40px; flex: 0 0 40px; display: block; }
-  .brand h1 { font-size: 20px; margin: 0; line-height: 1.2; letter-spacing: -0.25px; }
-  .brand p { margin: 0; font-size: 0.85rem; color: #94a3b8; }
+  .brand h1 { font-size: 20px; margin: 0; line-height: 1.2; letter-spacing: -0.25px; color: var(--navy); }
+  .brand p { margin: 0; font-size: 0.85rem; color: var(--muted); }
   /* 로그인 화면 브랜드 블록: 다크 배경용 로고(logo-dark.svg 계열)는 Deep Navy 패널 안에서만 쓴다. */
   .login-brand { background: #0b1220; border-radius: 12px; padding: 18px 20px;
     display: flex; justify-content: center; margin-bottom: 16px; }
   .login-brand svg { display: block; height: 58px; width: auto; }
-  .top-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .pill { display: inline-block; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
-  .pill-ruleset { background: #1e3a5f; color: #cfe3ff; border: 1px solid #33507a; }
-  .pill-mode { background: #3f2d12; color: #fde68a; border: 1px solid #6b4d1c; }
-  .pill-mode.patched { background: #12351f; color: #bbf7d0; border-color: #166534; }
-  .pill-mode.unknown { background: #1e3a5f; color: #cfe3ff; border-color: #33507a; }
-  .pill-approve { background: #3f2d12; color: #fde68a; border: 1px solid #6b4d1c; }
-  .pill-approve.on { background: #12351f; color: #bbf7d0; border-color: #166534; }
-  .pill-target { background: #1e3a5f; color: #cfe3ff; border: 1px solid #33507a; }
+  .top-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); }
+  .pill-ruleset { background: var(--card); color: var(--navy); border: 1px solid var(--line-strong); }
+  .pill-mode { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); }
+  .pill-mode.patched { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .pill-mode.unknown { background: var(--card); color: var(--muted); border: 1px solid var(--line-strong); }
+  .pill-approve { background: var(--card); color: var(--muted); border: 1px solid var(--line-strong); }
+  .pill-approve.on { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .pill-target { background: var(--card); color: var(--navy); border: 1px solid var(--line-strong); }
+  /* 모의 환경 pill: 상단 바 고정 (Stripe 테스트 모드 패턴) — 이건 모의 검증이라는 신뢰의 전제다. */
+  .pill-mock { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-line); }
   .top-meta select { padding: 5px 8px; font-size: 0.82rem; border-radius: 999px;
-    background: #1e3a5f; color: #cfe3ff; border: 1px solid #33507a; font-weight: 600; }
+    background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); font-weight: 600; }
 
   main { max-width: 1360px; margin: 0 auto; padding: 16px 24px 48px; }
   .scope-note { background: #fff8e1; border: 1px solid #e6c200; border-radius: 10px;
     padding: 10px 14px; font-size: 0.88rem; margin: 0 0 16px; }
-  /* 헤드라인: 판정 문장 1줄 + 근거 숫자 + 마지막 스캔 시각 + 주 버튼 (카드가 아니라 틴트 면 + 왼쪽 네이비 레일) */
-  .headline { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--navy);
-    border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+  /* 헤드라인: 판결 밴드 — 문 패널. 왼쪽 문 그래픽 + 가운데 판결 문장·히어로 숫자·근거 + 오른쪽 주 버튼.
+     카드가 아니라 하얀 면 + 헤어라인 + 상태별 왼쪽 레일(열림=빨강, 봉인=초록, 미측정=네이비). */
+  .headline { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--navy);
+    border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px;
+    display: flex; gap: 20px; align-items: stretch; }
+  .headline.door-open { border-left-color: var(--red); }
+  .headline.door-closed { border-left-color: var(--green); }
+  .headline .hl-main { flex: 1; min-width: 0; }
   .headline .hl-verdict { font-size: 1.25rem; font-weight: 800; line-height: 1.3; letter-spacing: -0.25px; margin: 0 0 4px; }
   .headline .hl-verdict .hl-num { font-variant-numeric: tabular-nums; }
   .headline .hl-sub { font-size: 0.88rem; color: var(--muted); margin: 0 0 12px; }
   .headline .hl-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .headline .hl-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
   .headline .hl-top .hl-actions { flex: none; margin-top: 2px; }
+  /* 판결 밴드 히어로 숫자: 화면에서 가장 큰 숫자 1개 (56px/800). */
+  .hl-hero { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 4px; }
+  .hl-hero .hl-hero-num { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+  .hl-hero .hl-hero-num.bad { color: var(--red); }
+  .hl-hero .hl-hero-num.good { color: var(--green); }
+  .hl-hero .hl-hero-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .hl-today { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .hl-today b { color: var(--ink); }
   .onboarding.compact .onboard-step p { display: none; }
   .onboarding.compact .onboard-step { padding: 10px 12px; }
   .onboarding.compact .desc { margin-bottom: 6px; }
@@ -121,11 +162,11 @@
   .status-card .hint { font-size: 12px; color: var(--muted); }
   /* (구 스트립 클래스는 상태 확인 카드로 대체됐다 — .status-card 참조) */
 
-  /* ===== KPI 카드 ===== */
+  /* ===== KPI 카드 — 설계 v2: KPI 값 36px/800, 한 화면의 큰 숫자는 최대 3개 ===== */
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
-  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
   .kpi .label { font-size: 0.82rem; color: var(--muted); }
-  .kpi .value { font-size: 32px; font-weight: 800; line-height: 1.15; letter-spacing: -0.25px; }
+  .kpi .value { font-size: 36px; font-weight: 800; line-height: 1.15; letter-spacing: -0.25px; font-variant-numeric: tabular-nums; }
   .kpi .sub { font-size: 0.8rem; color: var(--muted); }
   .kpi .delta { font-size: 0.8rem; font-weight: 700; margin-top: 2px; }
   .kpi .delta.up { color: var(--red); }
@@ -137,7 +178,7 @@
     border-radius: 999px; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
 
   /* ===== 카드 공통 (그림자 없음 — 1px 테두리+틴트로만 구분) ===== */
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
     padding: 20px; margin-bottom: 16px; }
   .card h2 { font-size: 16px; margin: 0 0 4px; font-weight: 700; line-height: 1.35; }
   .card h3 { font-size: 14px; margin: 18px 0 6px; font-weight: 700; line-height: 1.4; }
@@ -149,16 +190,19 @@
   .card-head .card-link { font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
   .card .card-link { font-size: 0.88rem; font-weight: 600; }
 
-  /* ===== 콘솔 레이아웃: 좌측 네비 + 뷰 ===== */
+  /* ===== 콘솔 레이아웃: 좌측 네비 + 뷰 — 설계 v2: 네비는 카드가 아니라 하얀 면 + 오른쪽 헤어라인 1개 ===== */
   .console-layout { display: flex; gap: 16px; align-items: flex-start; }
   .sidenav { position: sticky; top: 68px; flex: 0 0 200px; background: var(--card);
-    border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+    border-right: 1px solid var(--line); padding: 10px 10px 10px 0; display: flex; flex-direction: column; gap: 4px; }
+  .nav-group { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px;
+    padding: 12px 12px 4px; }
+  .nav-group:first-child { padding-top: 2px; }
   .nav-btn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 9px 12px; border-radius: 8px;
     border: 1px solid transparent; background: transparent; color: var(--ink);
     font-size: 0.92rem; font-weight: 600; cursor: pointer; }
   .nav-btn .nav-ic { flex: 0 0 18px; text-align: center; font-size: 0.95rem; }
   .nav-btn:hover { background: var(--gray-bg); }
-  .nav-btn.active { background: var(--navy-2); color: #fff; box-shadow: inset 3px 0 0 #22c55e; }
+  .nav-btn.active { background: #eef4ff; color: var(--navy); box-shadow: inset 3px 0 0 var(--navy); }
   .nav-btn .badge { margin-left: auto; background: var(--red); color: #fff; border-radius: 999px;
     font-size: 0.72rem; padding: 1px 7px; font-weight: 800; }
   .nav-version { margin-top: 10px; padding: 8px 12px 2px; border-top: 1px solid var(--line);
@@ -192,8 +236,8 @@
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
   .step { border: 1px solid var(--line); border-radius: 10px; padding: 14px;
     display: flex; flex-direction: column; gap: 6px; background: #fbfcfe; }
-  .step .num { width: 26px; height: 26px; border-radius: 50%; background: var(--navy-2);
-    color: #fff; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .step .num { width: 44px; height: 44px; border-radius: 50%; background: var(--navy-2);
+    color: #fff; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
   .step h3 { margin: 0; font-size: 0.98rem; }
   .step p { margin: 0; font-size: 0.85rem; color: var(--muted); flex: 1; }
   .step-status { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
@@ -211,8 +255,8 @@
   .btn-danger { background: #fff; border-color: #fca5a5; color: var(--red); }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-  /* ===== 승인 카드 ===== */
-  .approve-card { border: 2px solid #f59e0b; background: #fffbeb; border-radius: 12px;
+  /* ===== 승인 카드 — 설계 v2: 관문(gate). 노란 테두리는 유지하되 카드 전체를 노란 틴트로 채우지 않는다 ===== */
+  .approve-card { border: 2px solid #f59e0b; background: var(--card); border-radius: var(--radius-lg);
     padding: 14px 18px; margin-bottom: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .approve-card label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; flex: 1; min-width: 260px; }
   .approve-card input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: #d97706; cursor: pointer; }
@@ -233,14 +277,18 @@
     background: #fff; font-size: 0.83rem; font-weight: 600; cursor: pointer; color: var(--ink); }
   .filter-chip.active { background: var(--navy-2); color: #fff; border-color: var(--navy-2); }
 
-  /* ===== 표 ===== */
+  /* ===== 표 — 설계 v2: 헤더 12px/600 muted, 행 높이 44px, 숫자 우측 정렬 + 고정폭, 룰 ID 열 줄바꿈 금지 ===== */
   .table-wrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 14px; }
-  th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th, td { border-bottom: 1px solid var(--line); padding: 12px 12px; text-align: left; vertical-align: top; }
   th { background: #f1f5f9; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; height: 36px; }
   tbody tr { min-height: 44px; }
   tbody tr:hover { background: #f8fafc; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #findings td:first-child, #findings-board td:first-child, #rules-table td:first-child,
+  #rules-run-table td:first-child, #incidents-steps-table td:first-child { white-space: nowrap; }
+  #targets-table td:not(:first-child) { white-space: nowrap; }
+  #targets-table td:last-child { white-space: normal; min-width: 220px; }
   .td-ellipsis { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .table-summary { font-size: 0.85rem; color: var(--muted); margin: 8px 0 0; }
   td.mono, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85em; }
@@ -503,6 +551,162 @@
     .topbar { padding: 14px 16px; }
     .card { padding: 14px; }
   }
+  /* ===== 설계 v2 "문 언어" 컴포넌트 ===== */
+  /* 뷰 눈썹 라벨: H1은 16px/700, 위에 12px/700 muted 눈썹을 둔다. 큰 "대시보드" 제목을 두지 않는다. */
+  .view-eyebrow { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; margin: 0 0 6px; }
+  .view-purpose { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  /* 문 그래픽: 열린 문=취약(빨강 간격), 닫힌 문=검증됨(초록 봉인), 미측정=점선 문짝. 상태는 부모 class로 바꾼다. */
+  .door { flex: 0 0 auto; width: 84px; text-align: center; color: var(--ink); align-self: center; }
+  .door svg { display: block; width: 84px; height: 110px; }
+  .door .door-frame { fill: none; stroke: currentColor; stroke-width: 3; }
+  .door .leaf-open, .door .leaf-closed, .door .leaf-unknown, .door .seal { display: none; }
+  .door-open .leaf-open { display: block; }
+  .door-closed .leaf-closed { display: block; }
+  .door-closed .seal { display: block; }
+  .door-unknown .leaf-unknown { display: block; }
+  .door .leaf-open { fill: var(--red-soft); }
+  .door .leaf-closed { fill: var(--ink); opacity: 0.14; }
+  .door .leaf-unknown { fill: none; stroke: var(--faint); stroke-width: 2; stroke-dasharray: 5 4; }
+  .door .seal-circle { fill: var(--green-bg); stroke: var(--green); stroke-width: 2; }
+  .door .seal-check { fill: none; stroke: var(--green); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  .door-label { font-size: 12px; font-weight: 800; margin-top: 6px; color: var(--muted); }
+  .door-open .door-label { color: var(--red); }
+  .door-closed .door-label { color: var(--green); }
+  .door-sm { width: 44px; }
+  .door-sm svg { width: 44px; height: 58px; }
+  /* 로그인 분할 화면: 왼쪽 네이비 브랜드 패널 + 오른쪽 하얀 폼(최대 400px). */
+  .login-split { max-width: 880px; margin: 24px auto; padding: 0; overflow: hidden;
+    display: flex; align-items: stretch; }
+  .login-brand-panel { flex: 1 1 50%; background: var(--navy-deep); color: #e2e8f0;
+    padding: 40px 36px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .login-brand-panel h2 { font-size: 28px; margin: 0; color: #fff; letter-spacing: -0.5px; }
+  .login-brand-panel .login-promise { font-size: 15px; color: #cfe3ff; margin: 0; }
+  .login-brand-panel .login-trust { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .login-brand-panel .login-trust li { font-size: 13px; color: #94a3b8; padding-left: 20px; position: relative; }
+  .login-brand-panel .login-trust li::before { content: ""; position: absolute; left: 0; top: 6px;
+    width: 8px; height: 8px; border-radius: 50%; background: var(--green-bright); }
+  .login-brand-panel .login-door { width: 120px; height: auto; }
+  .login-form { flex: 1 1 50%; padding: 36px 32px; display: flex; flex-direction: column; justify-content: center; }
+  .login-form h2 { font-size: 16px; margin: 0 0 16px; }
+  .login-form .form-row { flex-direction: column; align-items: stretch; }
+  .login-form .form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+  .login-form input { height: 40px; }
+  .login-form .btn-primary { width: 100%; height: 40px; }
+  .login-foot { font-size: 12px; color: var(--muted); margin: 16px 0 0; }
+  /* KPI 히어로 행: 3개 큰 KPI + 아래 작은 스탯 행. */
+  .kpi-hero { grid-template-columns: repeat(3, 1fr); }
+  .kpi-hero .kpi .value { font-size: 40px; }
+  .kpi-hero .kpi .value.bad { color: var(--red); }
+  .kpi-hero .kpi .value.good { color: var(--green); }
+  .mini-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .mini-stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 10px 14px; display: flex; align-items: baseline; gap: 8px; }
+  .mini-stat .label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .mini-stat .value { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .mini-stat .delta { font-size: 0.8rem; font-weight: 700; }
+  .mini-stat .delta.up { color: var(--red); }
+  .mini-stat .delta.down { color: var(--green); }
+  .mini-stat .delta.flat { color: var(--muted); }
+  /* 극장: 가로 타임라인 + 문턱 + 레인별 히어로 숫자. */
+  .th-timeline { display: flex; align-items: center; gap: 0; margin: 16px 0 4px; flex-wrap: wrap; }
+  .th-tl-node { flex: 1 1 0; min-width: 90px; border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 10px; background: var(--card); text-align: center; }
+  .th-tl-node .th-tl-name { font-weight: 800; font-size: 0.84rem; }
+  .th-tl-node .th-tl-state { display: inline-block; margin-top: 4px; }
+  .th-tl-node.done { border-color: var(--red); }
+  .th-tl-node.blocked { border-color: var(--green); }
+  .th-tl-node.current { border-width: 2px; border-color: var(--navy); }
+  .th-tl-link { flex: 0 0 18px; height: 2px; background: var(--line-strong); }
+  .th-door { flex: 0 0 auto; width: 26px; height: 38px; margin: 0 6px; position: relative;
+    border: 2px solid var(--red); border-radius: 2px; }
+  .th-door::before { content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; width: 12px;
+    background: var(--red-soft); opacity: 0.85; transform: perspective(60px) rotateY(-38deg); transform-origin: left center; }
+  .th-door::after { content: "문턱"; position: absolute; left: 50%; transform: translateX(-50%);
+    top: 42px; font-size: 11px; font-weight: 700; color: var(--red); white-space: nowrap; }
+  .th-hero { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 10px; }
+  .th-hero .th-hero-num { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+  .th-hero .th-hero-num.bad { color: var(--red); }
+  .th-hero .th-hero-num.good { color: var(--green); }
+  .th-hero .th-hero-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .th-progress { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin: 10px 0 4px; }
+  .th-progress i { display: block; height: 100%; background: var(--navy); }
+  .th-step .th-reasoning, .th-step .th-evidence { display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden; }
+  /* 증적: 패치 전/후 대비 패널. */
+  .ev-compare { display: grid; grid-template-columns: 1fr 48px 1fr; gap: 0; align-items: stretch; margin: 14px 0; }
+  .ev-panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; background: var(--card); }
+  .ev-panel.before { border-top: 4px solid var(--red); }
+  .ev-panel.after { border-top: 4px solid var(--green); }
+  .ev-panel h3 { margin: 0 0 6px; font-size: 14px; }
+  .ev-panel .ev-num { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+  .ev-panel.before .ev-num { color: var(--red); }
+  .ev-panel.after .ev-num { color: var(--green); }
+  .ev-panel .ev-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .ev-arrow { display: flex; align-items: center; justify-content: center; }
+  .ev-arrow .th-door { margin: 0; }
+  /* 타임랩스 근거 표 + 주석. */
+  .tl-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  /* 사고 카드: 판결 스트립 + 3줄 말줄임 + 왼쪽 레일 + 하단 고정 버튼. */
+  .inc-card { display: flex; flex-direction: column; border-left: 4px solid var(--line-strong); }
+  .inc-card .inc-strip { margin: -14px -14px 10px; padding: 8px 14px; font-size: 0.88rem; font-weight: 800;
+    border-radius: 10px 10px 0 0; }
+  .inc-card .inc-strip.reproduced { background: var(--red-bg); color: var(--red); }
+  .inc-card .inc-strip.blocked { background: var(--green-bg); color: var(--green); }
+  .inc-card .inc-strip.unknown { background: var(--gray-bg); color: var(--gray); }
+  .inc-card.strip-reproduced { border-left-color: var(--red); }
+  .inc-card.strip-blocked { border-left-color: var(--green); }
+  .inc-card .inc-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .inc-card button { margin-top: auto; align-self: flex-start; }
+  /* 인가 지도: 왼쪽 지도 2/3 + 오른쪽 사이드 패널 1/3, 상단 범례. */
+  .az-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+  .az-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.88rem; margin: 8px 0; color: var(--muted); }
+  .az-legend .az-key { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .az-side { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: var(--card); }
+  .az-side h3 { margin: 0 0 8px; font-size: 13px; }
+  .az-side ul { margin: 0 0 12px; padding-left: 18px; font-size: 0.88rem; }
+  .az-side li.vuln-path { color: var(--red); font-weight: 600; }
+  .az-map svg text { word-break: keep-all; }
+  /* 패치 증명서: 실제 증명서처럼 — 가운데 정렬, 이중 테두리, 큰 봉인, 큰 숫자. */
+  .cert { border: 1px solid var(--line); outline: 1px solid var(--line); outline-offset: 8px;
+    border-radius: var(--radius); padding: 28px 24px; margin-top: 20px; background: var(--card);
+    text-align: center; max-width: 640px; margin-left: auto; margin-right: auto; }
+  .cert .cert-seal-svg { display: block; margin: 0 auto 12px; }
+  .cert h3 { font-size: 24px; }
+  .cert .cert-hero { font-size: 40px; line-height: 1.1; font-weight: 800; color: var(--green);
+    letter-spacing: -0.5px; font-variant-numeric: tabular-nums; margin: 6px 0 4px; }
+  .cert .cert-hero-label { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .cert .cert-field { text-align: left; }
+  .cert .cert-hash-short { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.82rem; }
+  /* 보고서: 형식마다 카드 그리드. */
+  .export-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 8px; }
+  .export-card { display: block; border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px 14px; text-decoration: none; color: var(--ink); background: var(--card); }
+  .export-card:hover { border-color: var(--navy); }
+  .export-card b { display: block; font-size: 0.95rem; }
+  .export-card span { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  /* 발견 상세 펼침 안 생애주기 타임라인. */
+  .lc-timeline { display: flex; align-items: center; gap: 0; margin: 8px 0 4px; flex-wrap: wrap; }
+  .lc-stage { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
+    font-size: 0.82rem; font-weight: 700; color: var(--muted); background: var(--card); }
+  .lc-stage.done { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .lc-stage.current { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
+  .lc-link { flex: 0 0 14px; height: 2px; background: var(--line-strong); }
+  /* 하단 상태 바: 12.5px, 구분자 정리. */
+  .statusbar { font-size: 12.5px; }
+  /* 미측정 칩: 빈칸 -- 대신. */
+  .chip-unmeasured { background: var(--gray-bg); color: var(--muted); }
+  @media (max-width: 900px) {
+    .login-split { flex-direction: column; max-width: 480px; }
+    .login-brand-panel { padding: 24px 24px; }
+    .headline { flex-direction: column; gap: 12px; }
+    .door { align-self: flex-start; }
+    .ev-compare { grid-template-columns: 1fr; }
+    .ev-arrow { padding: 8px 0; transform: rotate(90deg); }
+    .az-layout { grid-template-columns: 1fr; }
+    .kpi-hero { grid-template-columns: 1fr; }
+    .mini-stats { grid-template-columns: repeat(2, 1fr); }
+    .sidenav { border-right: none; border-bottom: 1px solid var(--line); padding: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -516,6 +720,7 @@
     </div>
   </div>
   <div class="top-meta">
+    <span class="pill pill-mock" title="이 콘솔은 모의 환경 검증용입니다 — 실금융망은 점검하지 않습니다">모의 환경</span>
     <select id="focus-system" aria-label="관심 시스템" onchange="setFocusSystem(this.value)" title="관심 시스템을 고르면 개요가 해당 시스템만 보여줍니다">
       <option value="">관심 시스템: 전체</option>
       <option value="recruiter">대출모집인</option>
@@ -533,23 +738,34 @@
 
 <main>
   <!-- 로그인하지 않으면 로그인 화면만 보인다 (C단계). -->
-  <section class="card login-card-narrow" id="login-card" style="display:none">
-    <div class="login-brand">
-      <svg xmlns="http://www.w3.org/2000/svg" width="204" height="58" viewBox="0 0 340 96" role="img" aria-label="SideDoor — 사이드도어"><title>SideDoor — 사이드도어</title><desc>열린 옆문(사이드 도어)과 그 안의 검증 체크. 다크 배경용. 보조 시스템 인가 검증 · 패치 재검증 · 증적 플랫폼.</desc><rect x="0.5" y="0.5" width="95" height="95" rx="20" fill="#1e3a5f" stroke="#33507a" stroke-width="1"/><rect x="26" y="16" width="38" height="64" rx="3" fill="none" stroke="#e2e8f0" stroke-width="4"/><polygon points="68,22 76,26 76,74 68,78" fill="#cfe3ff"/><path d="M34 52 L44 62 L60 40" fill="none" stroke="#22c55e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><text x="112" y="50" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="36" font-weight="700" fill="#f1f5f9" letter-spacing="-0.5">SideDoor</text><text x="113" y="78" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="18" font-weight="500" fill="#94a3b8" letter-spacing="2">사이드도어</text></svg>
+  <section class="card login-split" id="login-card" style="display:none">
+    <div class="login-brand-panel">
+      <svg class="login-door" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 120" role="img" aria-label="봉인된 문 — 검증됨"><title>봉인된 문</title><desc>닫힌 옆문에 초록 검증 봉인이 찍혀 있다.</desc><rect x="8" y="4" width="80" height="112" rx="2" fill="none" stroke="#e2e8f0" stroke-width="3"/><rect x="14" y="10" width="68" height="100" rx="2" fill="#cfe3ff" opacity="0.14"/><circle cx="48" cy="60" r="17" fill="#14532d" stroke="#22c55e" stroke-width="2"/><path d="M40 60 L46 66 L57 53" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h2>SideDoor · 사이드도어</h2>
+      <p class="login-promise">보조 시스템의 옆문을 찾아 닫습니다.</p>
+      <ul class="login-trust">
+        <li>인가 검증 — 등록되지 않은 보조 시스템을 찾습니다</li>
+        <li>패치 재검증 — 패치 전후를 다시 공격해 확인합니다</li>
+        <li>증적 — 검증 결과를 제출 가능한 증거로 묶습니다</li>
+      </ul>
     </div>
-    <h2>로그인</h2>
-    <p class="desc">보조 시스템 인가 검증 · 패치 재검증 · 증적 플랫폼</p>
-    <p class="desc">사이드도어 운영 콘솔입니다. 계정이 없으면 관리자에게 문의하세요.
-    초기 비밀번호로 로그인하면 비밀번호 변경이 강제됩니다.</p>
-    <div class="form-row">
-      <label>사용자명 <input id="login-user" type="text" autocomplete="username"></label>
-      <label>비밀번호 <input id="login-pass" type="password" autocomplete="current-password"></label>
-      <button class="btn-primary" onclick="login()">로그인</button>
+    <div class="login-form">
+      <h2>로그인</h2>
+      <div class="form-row">
+        <label>사용자명 <input id="login-user" type="text" autocomplete="username"></label>
+        <label>비밀번호 <input id="login-pass" type="password" autocomplete="current-password"></label>
+        <button class="btn-primary" onclick="login()">로그인</button>
+      </div>
+      <p id="login-status"></p>
+      <details class="fold">
+        <summary>역할 안내</summary>
+        <p class="hint">조회자(viewer, 읽기만) / 운영자(operator, 스캔·검증·승인) / 관리자(admin, 전부 + 계정 관리).
+        대상은 로컬 목업뿐이며 실금융망·제3자 시스템은 점검하지 않습니다.
+        금융보안원 Atlas ASM과는 대체가 아니라 보완 관계입니다.
+        초기 비밀번호로 로그인하면 비밀번호 변경이 강제됩니다.</p>
+      </details>
+      <p class="login-foot">룰셋 PP-3.2 · v3.4.0 · 모의 환경</p>
     </div>
-    <p id="login-status"></p>
-    <p class="hint">역할: 조회자(viewer, 읽기만) / 운영자(operator, 스캔·검증·승인) / 관리자(admin, 전부 + 계정 관리).
-    대상은 로컬 목업뿐이며 실금융망·제3자 시스템은 점검하지 않습니다.
-    금융보안원 Atlas ASM과는 대체가 아니라 보완 관계입니다.</p>
   </section>
 
   <!-- 초기 비밀번호 변경 강제 -->
@@ -576,52 +792,60 @@
 
     <div class="console-layout">
       <nav class="sidenav" aria-label="운영 콘솔 메뉴">
+        <div class="nav-group">현황</div>
         <button class="nav-btn active" data-view="overview" onclick="showView('overview')"><span class="nav-ic">▦</span>전체 현황</button>
+        <button class="nav-btn" data-view="theater" onclick="showView('theater')"><span class="nav-ic">▸</span>라이브 공격 극장</button>
+        <button class="nav-btn" data-view="timeline" onclick="showView('timeline')"><span class="nav-ic">↗</span>공격면 타임랩스</button>
+        <button class="nav-btn" data-view="authz" onclick="showView('authz')"><span class="nav-ic">⇄</span>인가 지도</button>
+        <div class="nav-group">검증</div>
         <button class="nav-btn" data-view="targets" onclick="showView('targets')"><span class="nav-ic">▣</span>대상 관리</button>
         <button class="nav-btn" data-view="scans" onclick="showView('scans')"><span class="nav-ic">▶</span>스캔 실행·이력</button>
         <button class="nav-btn" data-view="findings" onclick="showView('findings')"><span class="nav-ic">◆</span>발견 lifecycle <span class="badge" id="nav-findings-badge" style="display:none"></span></button>
         <button class="nav-btn" data-view="approval" onclick="showView('approval')"><span class="nav-ic">✓</span>승인 센터 <span class="badge" id="nav-approval-badge" style="display:none"></span></button>
-        <button class="nav-btn" data-view="theater" onclick="showView('theater')"><span class="nav-ic">▸</span>라이브 공격 극장</button>
-        <button class="nav-btn" data-view="evidence" onclick="showView('evidence')"><span class="nav-ic">▤</span>증적 패키지</button>
-        <button class="nav-btn" data-view="timeline" onclick="showView('timeline')"><span class="nav-ic">↗</span>공격면 타임랩스</button>
-        <button class="nav-btn" data-view="incidents" onclick="showView('incidents')"><span class="nav-ic">⚑</span>사고 재현</button>
-        <button class="nav-btn" data-view="authz" onclick="showView('authz')"><span class="nav-ic">⇄</span>인가 지도</button>
-        <button class="nav-btn" data-view="certificate" onclick="showView('certificate')"><span class="nav-ic">✦</span>패치 증명서</button>
         <button class="nav-btn" data-view="rules" onclick="showView('rules')"><span class="nav-ic">{}</span>커스텀 룰</button>
+        <div class="nav-group">증적</div>
+        <button class="nav-btn" data-view="evidence" onclick="showView('evidence')"><span class="nav-ic">▤</span>증적 패키지</button>
+        <button class="nav-btn" data-view="incidents" onclick="showView('incidents')"><span class="nav-ic">⚑</span>사고 재현</button>
+        <button class="nav-btn" data-view="certificate" onclick="showView('certificate')"><span class="nav-ic">✦</span>패치 증명서</button>
         <button class="nav-btn" data-view="reports" onclick="showView('reports')"><span class="nav-ic">▤</span>보고서</button>
         <button class="nav-btn" data-view="audit" data-need="admin" onclick="showView('audit')"><span class="nav-ic">≡</span>감사 로그</button>
+        <div class="nav-group">관리</div>
         <button class="nav-btn" data-view="settings" data-need="admin" onclick="showView('settings')"><span class="nav-ic">⚙</span>설정·계정</button>
-        <div class="nav-version">룰셋 PP-3.2 · v3.3.1</div>
+        <div class="nav-version">룰셋 PP-3.2 · v3.4.0</div>
       </nav>
 
       <div class="views">
         <!-- ============ 전체 현황: 결론부터 — 헤드라인 → KPI → 극장 → 타임랩스 → 발견 → 시스템 요약 ============ -->
         <section class="view active" id="view-overview">
-          <!-- 헤드라인: 판정 문장 + 근거 숫자 + 마지막 스캔 시각 + 주 버튼 2개 -->
-          <div class="headline" id="headline">
-            <div class="hl-top">
-              <p class="hl-verdict" id="headline-verdict">아직 측정하지 않았습니다</p>
-              <div class="hl-actions">
-                <button class="btn-primary" id="headline-scan-btn" onclick="headlineScan()">첫 스캔 실행</button>
-                <button class="btn-ghost" onclick="showView('evidence')">증적 패키지 내보내기</button>
-              </div>
+          <div class="view-eyebrow">현황 · OVERVIEW</div>
+          <!-- 헤드라인: 판결 밴드 — 문 패널. 왼쪽 문 그래픽 + 가운데 판결·히어로 숫자·근거 + 오른쪽 주 버튼 -->
+          <div class="headline door-unknown" id="headline">
+            <div class="door door-unknown" id="headline-door">
+              <svg viewBox="0 0 96 120" role="img" aria-label="문 상태"><title>문 상태</title><desc>열린 문은 취약, 닫힌 문은 봉인됨을 뜻합니다.</desc><rect class="door-frame" x="8" y="4" width="80" height="112" rx="2"/><polygon class="leaf-open" points="88,10 96,16 96,104 88,110"/><rect class="leaf-closed" x="14" y="10" width="68" height="100" rx="2"/><rect class="leaf-unknown" x="14" y="10" width="68" height="100" rx="2"/><g class="seal"><circle class="seal-circle" cx="48" cy="60" r="17"/><path class="seal-check" d="M40 60 L46 66 L57 53"/></g></svg>
+              <div class="door-label" id="headline-door-label">미측정</div>
             </div>
-            <p class="hl-sub" id="headline-sub">첫 스캔을 실행하면 공격 경로와 취약 현황이 표시됩니다.</p>
-            <div class="statusline" id="status">대기 중…</div>
+            <div class="hl-main">
+              <div class="hl-top">
+                <p class="hl-verdict" id="headline-verdict">아직 측정하지 않았습니다</p>
+                <div class="hl-actions">
+                  <button class="btn-primary" id="headline-scan-btn" onclick="headlineScan()">첫 스캔 실행</button>
+                  <button class="btn-ghost" onclick="showView('evidence')">증적 패키지 내보내기</button>
+                </div>
+              </div>
+              <div class="hl-hero"><span class="hl-hero-num" id="headline-hero-num">–</span><span class="hl-hero-label" id="headline-hero-label">미조치 Critical · 미측정</span></div>
+              <p class="hl-sub" id="headline-sub">첫 스캔을 실행하면 공격 경로와 취약 현황이 표시됩니다.</p>
+              <p class="hl-today" id="today-line">오늘 스캔 0회 · 신규 발견 0건</p>
+              <div class="statusline" id="status">대기 중…</div>
+              <span class="chip chip-ok" id="onboard-done-banner" style="display:none">빠른 시작 완료 ✓</span>
+            </div>
           </div>
 
           <!-- 상태 확인 카드: 스캔 상태 · 실행 승인 · 수집 건강 · 감사 체인 -->
           <div class="status-card" aria-label="상태 확인">
-            <div class="sc-cell"><div class="label">스캔 상태</div><div class="value" id="strip-scan">--</div><div class="hint" id="strip-scan-sub">첫 스캔을 실행하세요</div></div>
+            <div class="sc-cell"><div class="label">스캔 상태</div><div class="value" id="strip-scan">미측정</div><div class="hint" id="strip-scan-sub">첫 스캔을 실행하세요</div></div>
             <div class="sc-cell"><div class="label">실행 승인</div><div class="value" id="strip-approval">미승인</div><div class="hint" id="strip-approval-sub">승인 센터에서 확인</div></div>
-            <div class="sc-cell"><div class="label">수집 건강</div><div class="value" id="strip-health">--</div><div class="hint" id="strip-health-sub">활성 대상 확인 중…</div></div>
-            <div class="sc-cell"><div class="label">감사 체인</div><div class="value" id="strip-audit">--</div><div class="hint" id="strip-audit-sub">관리자만 검증합니다</div></div>
-          </div>
-
-          <!-- 빠른 시작 완료 배너 (온보딩 3단계가 끝나면 1회만 표시) -->
-          <div class="headline" id="onboard-done-banner" style="display:none;border-left-color:#22c55e">
-            <p class="hl-verdict" style="font-size:1rem">빠른 시작 완료 ✓</p>
-            <p class="hl-sub" style="margin-bottom:0">대상 등록 · 첫 스캔 · 첫 승인·보고서까지 마쳤습니다. 이제 주기 스캔 예약과 승인 센터 운영을 이어가세요.</p>
+            <div class="sc-cell"><div class="label">수집 건강</div><div class="value" id="strip-health">미측정</div><div class="hint" id="strip-health-sub">활성 대상 확인 중…</div></div>
+            <div class="sc-cell"><div class="label">감사 체인</div><div class="value" id="strip-audit">미측정</div><div class="hint" id="strip-audit-sub">관리자만 검증합니다</div></div>
           </div>
 
           <!-- 빠른 시작 / 온보딩: 첫 로그인 시 3단계 -->
@@ -655,15 +879,20 @@
             </div>
           </section>
 
-          <!-- 밴드 1 · 신뢰 상태 -->
+          <!-- 밴드 1 · 신뢰 상태 — KPI 3개(대상 시스템 / 미조치 Critical / 재검증 대기) + 작은 스탯 행 -->
           <div class="band">
             <h3>신뢰 상태</h3>
             <p class="desc">마지막 스캔 기준입니다. 숫자를 누르면 해당 필터의 발견 뷰로 이동합니다.</p>
-            <div class="kpis">
-              <div class="kpi" role="button" tabindex="0" style="cursor:pointer" onclick="scrollToAssets()" title="자산 지도로 이동"><div class="label">발견 자산</div><div class="value" id="kpi-assets">--</div><div class="delta flat" id="kpi-assets-delta">미측정</div><div class="sub">경로·호스트 열거</div></div>
-              <div class="kpi" role="button" tabindex="0" style="cursor:pointer" onclick="showView('findings')" title="발견 lifecycle로 이동"><div class="label">취약 건수</div><div class="value" id="kpi-vuln">--</div><div class="delta flat" id="kpi-vuln-delta">미측정</div><div class="sub">PP-01~PP-11 중 취약 판정</div></div>
-              <div class="kpi" role="button" tabindex="0" style="cursor:pointer" onclick="showView('approval')" title="승인 센터로 이동"><div class="label">검증 (패치 전 → 후)</div><div class="value" id="kpi-verify">--</div><div class="delta flat" id="kpi-verify-delta">미검증</div><div class="sub">패치 전후 비교</div></div>
-              <div class="kpi" role="button" tabindex="0" style="cursor:pointer" onclick="showUnregistered()" title="미등재 자산만 보기"><div class="label">미등재 자산<span class="unreg-badge" id="kpi-unreg-badge" style="display:none"></span></div><div class="value" id="kpi-unregistered">--</div><div class="delta flat" id="kpi-unreg-delta">미측정</div><div class="sub">등록 대상 목록에 없는 자산</div></div>
+            <div class="kpis kpi-hero">
+              <div class="kpi" role="button" tabindex="0" style="cursor:pointer" onclick="showView('targets')" title="대상 관리로 이동"><div class="label">대상 시스템</div><div class="value" id="kpi-targets">미측정</div><div class="delta flat" id="kpi-targets-delta">미측정</div><div class="sub">등록 대상 · 활성화 기준</div></div>
+              <div class="kpi" role="button" tabindex="0" style="cursor:pointer" onclick="showView('findings')" title="발견 lifecycle로 이동"><div class="label">미조치 Critical</div><div class="value bad" id="kpi-critical">미측정</div><div class="delta flat" id="kpi-critical-delta">미측정</div><div class="sub">심각도 심각 · 미종료</div></div>
+              <div class="kpi" role="button" tabindex="0" style="cursor:pointer" onclick="showView('findings')" title="발견 lifecycle로 이동"><div class="label">재검증 대기</div><div class="value" id="kpi-pending">미측정</div><div class="delta flat" id="kpi-pending-delta">미측정</div><div class="sub">패치 후 재검증 완료 · 종료 대기</div></div>
+            </div>
+            <div class="mini-stats">
+              <div class="mini-stat" role="button" tabindex="0" style="cursor:pointer" onclick="scrollToAssets()" title="자산 지도로 이동"><span class="label">발견 자산</span><span class="value" id="kpi-assets">미측정</span><span class="delta flat" id="kpi-assets-delta">미측정</span></div>
+              <div class="mini-stat" role="button" tabindex="0" style="cursor:pointer" onclick="showView('findings')" title="발견 lifecycle로 이동"><span class="label">취약 건수</span><span class="value" id="kpi-vuln">미측정</span><span class="delta flat" id="kpi-vuln-delta">미측정</span></div>
+              <div class="mini-stat" role="button" tabindex="0" style="cursor:pointer" onclick="showView('approval')" title="승인 센터로 이동"><span class="label">검증 (패치 전 → 후)</span><span class="value" id="kpi-verify">미측정</span><span class="delta flat" id="kpi-verify-delta">미검증</span></div>
+              <div class="mini-stat" role="button" tabindex="0" style="cursor:pointer" onclick="showUnregistered()" title="미등재 자산만 보기"><span class="label">미등재 자산<span class="unreg-badge" id="kpi-unreg-badge" style="display:none"></span></span><span class="value" id="kpi-unregistered">미측정</span><span class="delta flat" id="kpi-unreg-delta">미측정</span></div>
             </div>
             <p class="desc" id="trust-note">마지막 스캔 정보가 없습니다. 스캔을 실행하면 신뢰 상태가 표시됩니다.</p>
           </div>
@@ -672,7 +901,7 @@
           <div class="ov-grid">
             <section class="card" id="ov-theater-card">
               <div class="card-head"><h2>공격 재현 극장</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('theater')">극장 전체 보기 →</a></div>
-              <p class="desc">6단계 공격 체인이 실제로 어디까지 뚫리는지 한눈에 보여줍니다. 단계는 승인 센터의 공격 경로 그래프와 같은 컴포넌트입니다.</p>
+              <p class="desc">6단계 공격 체인이 어디까지 뚫리는지 한눈에 보여줍니다.</p>
               <div class="ov-theater-graph" id="overview-theater-graph"></div>
               <p class="desc" id="ov-theater-summary"></p>
               <div class="empty-state" id="ov-theater-empty" style="display:none">
@@ -683,7 +912,7 @@
             </section>
             <section class="card" id="ov-authz-card">
               <div class="card-head"><h2>인가 지도</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('authz')">인가 지도 전체 보기 →</a></div>
-              <p class="desc">행위자 → 시스템 → 자원 인가 관계입니다. 미등재 자산이 있으면 빨간 배지로 표시합니다.<span class="unreg-badge" id="ov-unreg-badge" style="display:none"></span></p>
+              <p class="desc">행위자 → 시스템 → 자원 인가 관계입니다.<span class="unreg-badge" id="ov-unreg-badge" style="display:none"></span></p>
               <div class="mini-chart" id="ov-authz-map"></div>
               <p class="desc" id="ov-authz-summary"></p>
             </section>
@@ -693,7 +922,7 @@
           <div class="ov-grid-2">
             <section class="card">
               <div class="card-head"><h2>공격면 타임랩스</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('timeline')">타임랩스 전체 보기 →</a></div>
-              <p class="desc">스냅샷별 취약 건수 변화입니다. 두 번 이상 스캔하면 추세가 표시됩니다.</p>
+              <p class="desc">스냅샷별 취약 건수 변화입니다.</p>
               <div class="mini-chart" id="tl-mini-chart"></div>
               <p class="desc" id="tl-mini-summary"></p>
               <p class="desc" id="history-delta">아직 이력이 없습니다. 점검을 실행하면 스냅샷이 남습니다.</p>
@@ -706,8 +935,8 @@
               <div id="change-list"></div>
             </section>
             <section class="card">
-              <div class="card-head"><h2>지금 할 일</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('findings')">발견 lifecycle →</a></div>
-              <p class="desc">다음 할 일 큐입니다. 최대 5개까지 보여주고, 각 행에서 바로 처리합니다.</p>
+              <div class="card-head"><h2>다음 할 일</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('findings')">발견 lifecycle →</a></div>
+              <p class="desc">최대 5개까지, 각 행에서 바로 처리합니다.</p>
               <div id="action-queue"><p class="desc">처리할 항목이 없습니다.</p></div>
             </section>
           </div>
@@ -715,7 +944,7 @@
           <!-- 검증 요약 -->
           <section class="card">
             <div class="card-head"><h2>검증 요약</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('approval')">승인 센터 →</a></div>
-            <p class="desc">패치 전후 검증 결과를 한눈에 비교합니다. 심각도를 누르면 해당 심각도만 발견 표에 표시됩니다.</p>
+            <p class="desc">패치 전후 검증 결과를 비교합니다.</p>
             <div class="sev-dist" id="sev-dist" aria-label="위험도 분포"></div>
             <div class="verify-banner" id="verify-banner">
               <div class="vb"><div class="label">패치 전 취약</div><div class="value bad" id="vb-before">--</div></div>
@@ -728,7 +957,7 @@
           <!-- 발견 Top 5 -->
           <section class="card">
             <div class="card-head"><h2>발견 Top 5</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('findings')">발견 전체 보기 →</a></div>
-            <p class="desc">심각도 순 상위 5개 발견입니다. 근거는 1줄로 줄이고, 펼침에서 전문을 봅니다.</p>
+            <p class="desc">심각도 순 상위 5개 발견입니다.</p>
             <p class="table-summary" id="findings-summary"></p>
             <div class="table-wrap">
               <table id="findings"><tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>독립 검증</th><th>근거</th><th>조치</th></tr></table>
@@ -743,7 +972,7 @@
           <!-- 점검 이력 -->
           <section class="card">
             <div class="card-head"><h2>점검 이력</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('scans')">스캔 이력 →</a></div>
-            <p class="desc">최근 스캔 스냅샷입니다. 행을 누르면 해당 스캔의 상세를 봅니다.</p>
+            <p class="desc">최근 스캔 스냅샷입니다.</p>
             <div class="table-wrap">
               <table id="history"><tr><th>시간</th><th>범위</th><th>자산</th><th>취약</th><th>이전 대비</th></tr></table>
             </div>
@@ -752,10 +981,7 @@
           <!-- 인가 지도 미니: 노드 그래프 + 자산 표 -->
           <section class="card">
             <div class="card-head"><h2>인가 지도<span class="unreg-badge" id="assets-unreg-badge" style="display:none"></span></h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('authz')">인가 지도 전체 보기 →</a></div>
-            <p class="desc">발견된 자산 목록입니다. 종류별로 필터링할 수 있습니다.
-            <b>미등재 자산</b>은 등록된 대상 목록에 없는 발견 자산입니다. 롯데카드 사고는 자산목록에서 빠진
-            서버 1대가 약 297만 명 유출의 출발점이 됐습니다 (검증 보고서 5.1절).
-            자산 지도는 발견 기준 전체이며, 관심 시스템 필터는 발견·취약 수치에만 적용됩니다.</p>
+            <p class="desc">발견된 자산 목록입니다. 미등재 자산은 등록 대상 목록에 없는 자산입니다 — 롯데카드 사고는 빠진 서버 1대가 297만 명 유출의 출발점이 됐습니다.</p>
             <div class="mini-chart" id="az-mini-map"></div>
             <p class="desc" id="unregistered-note"></p>
             <div class="filters" id="asset-filters"></div>
@@ -773,8 +999,7 @@
           <!-- 시스템별 요약 (멀티 시스템) -->
           <section class="card">
             <div class="card-head"><h2>시스템별 요약</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('scans')">스캔 실행·이력 →</a></div>
-            <p class="desc">멀티 시스템 3곳 — 대출모집인(8001), ODS(8003), 외주 파트너(8004)을 한 번에 점검합니다.
-            클라우드 상관은 합성 CloudTrail/GuardDuty 로그 기준입니다. 실제 AWS 계정은 쓰지 않습니다.</p>
+            <p class="desc">멀티 시스템 3곳을 한 번에 점검합니다. 클라우드 상관은 합성 로그 기준입니다.</p>
             <button class="btn-primary" data-need="operator" onclick="multiCall('/api/scan-all')">전체 점검</button>
             <button class="btn-ghost" data-need="operator" onclick="multiCall('/api/discover-all')">전체 발견</button>
             <button class="btn-warn" data-need="operator" onclick="multiCall('/api/verify-all', {approved: approved()})">전체 검증 (승인 필요)</button>
@@ -794,19 +1019,23 @@
           <!-- 사고 리플레이 티저 -->
           <section class="card">
             <div class="card-head"><h2>사고 리플레이</h2><a class="card-link widget-link" href="javascript:void(0)" onclick="showView('incidents')">리플레이 모드 →</a></div>
-            <p class="desc">2026년 한국 금융 사고 중 사이드도어와 같은 유형(로그인 없는 보조 시스템 경유) 3건입니다. 카드에서 바로 리플레이 모드로 이동합니다.</p>
+            <p class="desc">2026년 한국 금융 사고 3건 — SideDoor라면 어느 단계에서 막는지 확인합니다.</p>
             <div class="inc-cards" id="incident-teaser"></div>
           </section>
         </section>
 
         <!-- ============ 대상 관리 ============ -->
         <section class="view" id="view-targets">
+          <div class="view-eyebrow">검증 · TARGETS</div>
           <section class="card">
             <h2>대상 관리</h2>
-            <p class="desc">점검 대상은 로컬 목업(127.0.0.1/localhost)만 등록할 수 있습니다. 외부 호스트는 코드 차원에서 거부됩니다.
-            스캔은 등록되고 활성화된 대상만 가능합니다. 책임자·중요도·최종 확인일은 전자금융감독규정 개정안
-            제14조(자산 식별·분류·책임자 지정·목록 최신화) 형식이며, 개정안은 아직 시행 전(2027년 1분기 시행 목표)이다.
-            "확인" 버튼을 누르면 목록을 직접 확인했다는 최종 확인일이 찍힌다.</p>
+            <p class="view-purpose">점검 대상은 로컬 목업만 등록할 수 있습니다.</p>
+            <details class="fold">
+              <summary>규정 근거</summary>
+              <p class="hint">스캔은 등록되고 활성화된 대상만 가능합니다. 책임자·중요도·최종 확인일은 전자금융감독규정 개정안
+              제14조(자산 식별·분류·책임자 지정·목록 최신화) 형식이며, 개정안은 아직 시행 전(2027년 1분기 시행 목표)이다.
+              "확인" 버튼을 누르면 목록을 직접 확인했다는 최종 확인일이 찍힌다.</p>
+            </details>
             <p class="table-summary" id="targets-summary"></p>
             <div class="table-wrap">
               <table id="targets-table"><tr><th>이름</th><th>URL</th><th>시스템</th><th>소유자</th><th>유형</th><th>중요도</th><th>최종 확인일</th><th>활성화</th><th>관리</th></tr></table>
@@ -835,9 +1064,10 @@
 
         <!-- ============ 스캔 실행·이력 ============ -->
         <section class="view" id="view-scans">
+          <div class="view-eyebrow">검증 · SCANS</div>
           <section class="card">
             <h2>점검 워크플로우</h2>
-            <p class="desc">발견 → 점검 → 검증 → 보고서 순서로 진행합니다. 각 단계가 끝나면 전체 현황의 자산 지도와 위험 순위가 갱신됩니다.</p>
+            <p class="view-purpose">발견 → 점검 → 검증 → 보고서 순서로 진행합니다.</p>
             <div class="form-row" data-need="operator">
               <label>대상 <select id="scan-target" title="등록되고 활성화된 대상만 단독 스캔할 수 있습니다"></select></label>
               <span class="hint">기본값은 대출모집인(recruiter)입니다. 대상 관리에서 행마다 "이 대상으로 스캔"을 눌러도 선택됩니다.</span>
@@ -877,7 +1107,7 @@
 
           <section class="card">
             <h2>모드 전환</h2>
-            <p class="desc">현재 모드를 확인하고 전환합니다. 전환에는 실행 승인이 필요합니다.</p>
+            <p class="view-purpose">현재 모드를 확인하고 전환합니다. 전환에는 실행 승인이 필요합니다.</p>
             <p><span class="mode-badge unknown" id="mode-badge">모드: 알 수 없음</span></p>
             <p class="hint" id="mode-badge-sub">목업에 직접 연결할 수 없어 서버에서 모드를 확인하지 못했습니다. 전환을 실행하면 그 결과가 표시됩니다.</p>
             <div class="mode-row" style="border-top:none;padding-top:0;margin-top:0">
@@ -889,7 +1119,7 @@
 
           <section class="card">
             <h2>예약 스캔</h2>
-            <p class="desc">대상별 주기 스캔을 예약합니다. 예약은 DB에 저장돼 서버 재기동 후에도 복원됩니다. 서버가 꺼져 있으면 예약이 실행되지 않습니다.</p>
+            <p class="view-purpose">대상별 주기 스캔을 예약합니다. 예약은 DB에 저장됩니다.</p>
             <div class="table-wrap">
               <table id="schedules-table"><tr><th>대상</th><th>주기</th><th>활성화</th><th>마지막 실행</th><th>다음 실행</th><th>다음 실행까지</th><th>관리</th></tr></table>
             </div>
@@ -912,7 +1142,7 @@
 
           <section class="card">
             <h2>스캔 이력</h2>
-            <p class="desc">DB에 저장된 스캔 기록입니다. 왼쪽 목록에서 행을 누르면 오른쪽에 자산·발견 상세를 봅니다.</p>
+            <p class="view-purpose">DB에 저장된 스캔 기록입니다. 행을 누르면 오른쪽에 상세를 봅니다.</p>
             <button class="btn-ghost" onclick="loadScans()">이력 새로고침</button>
             <div class="empty-state" id="scans-empty" style="display:none">
               <h3>아직 이력이 없습니다</h3>
@@ -930,16 +1160,21 @@
 
         <!-- ============ 발견 lifecycle 보드 ============ -->
         <section class="view" id="view-findings">
+          <div class="view-eyebrow">검증 · FINDINGS</div>
           <section class="card">
             <h2>발견 lifecycle</h2>
-            <p class="desc">스캔에서 나온 발견을 케이스로 관리합니다. 상태 흐름: 신규 → 담당자 지정 → 조치 중 → 해결 → 재스캔 검증 → 종료.
-            SLA 기한은 심각 2일 / 높음 7일 / 보통 30일 / 낮음 90일입니다 (한국 금융권 권고값은 미확인).
-            심각도는 색·도형·글자를 함께 씁니다 (색맹 대응).</p>
+            <p class="view-purpose">스캔에서 나온 발견을 케이스로 관리합니다. 행을 누르면 생애주기 타임라인이 펼쳐집니다.</p>
+            <details class="fold">
+              <summary>상태 흐름 · SLA</summary>
+              <p class="hint">상태 흐름: 신규 → 담당자 지정 → 조치 중 → 해결 → 재스캔 검증 → 종료.
+              SLA 기한은 심각 2일 / 높음 7일 / 보통 30일 / 낮음 90일입니다 (한국 금융권 권고값은 미확인).
+              심각도는 색·도형·글자를 함께 씁니다 (색맹 대응).</p>
+            </details>
             <div class="kpis" id="finding-metrics">
               <div class="kpi"><div class="label">전체 케이스</div><div class="value" id="fm-total">-</div><div class="sub" id="fm-open-sub"></div></div>
               <div class="kpi"><div class="label">미종료</div><div class="value" id="fm-open">-</div><div class="sub" id="fm-bysev-sub"></div></div>
               <div class="kpi"><div class="label">SLA 초과</div><div class="value" id="fm-overdue">-</div><div class="sub">기한 지난 미종료 케이스</div></div>
-              <div class="kpi"><div class="label">평균 MTTR</div><div class="value" id="fm-mttr">-</div><div class="sub">최초 발견 → 종료 (시간)</div></div>
+              <div class="kpi"><div class="label">평균 MTTR</div><div class="value" id="fm-mttr">-</div><div class="sub" id="fm-mttr-sub">최초 발견 → 종료 (시간)</div></div>
             </div>
             <div class="filter-layout">
               <div class="filter-col" aria-label="발견 필터">
@@ -979,7 +1214,12 @@
 
         <!-- ============ 승인 센터 ============ -->
         <section class="view" id="view-approval">
+          <div class="view-eyebrow">검증 · APPROVAL</div>
           <section class="approve-card" aria-label="실행 승인">
+            <div class="door door-sm door-open" id="approve-door">
+              <svg viewBox="0 0 96 120" role="img" aria-label="승인 관문"><title>승인 관문</title><desc>승인이 꺼져 있으면 문이 열려 있고, 켜지면 문이 닫힙니다.</desc><rect class="door-frame" x="8" y="4" width="80" height="112" rx="2"/><polygon class="leaf-open" points="88,10 96,16 96,104 88,110"/><rect class="leaf-closed" x="14" y="10" width="68" height="100" rx="2"/><rect class="leaf-unknown" x="14" y="10" width="68" height="100" rx="2"/><g class="seal"><circle class="seal-circle" cx="48" cy="60" r="17"/><path class="seal-check" d="M40 60 L46 66 L57 53"/></g></svg>
+              <div class="door-label" id="approve-door-label">열려 있음</div>
+            </div>
             <label for="approve">
               <input type="checkbox" id="approve">
               <span>
@@ -993,13 +1233,18 @@
 
           <section class="card">
             <h2>검증 결과</h2>
-            <p class="desc">패치 전후 검증은 사람 승인이 필요합니다. 검증이 끝나면 발견 lifecycle 케이스도 함께 갱신됩니다 (해결 → 재스캔 검증 / 조치 중).</p>
+            <p class="view-purpose">패치 전후 검증은 사람 승인이 필요합니다.</p>
             <div data-need="operator">
               <button class="btn-primary" onclick="call('/api/verify', {approved: approved()})">패치 전후 검증 (단일)</button>
               <button class="btn-warn" onclick="multiCall('/api/verify-all', {approved: approved()})">전체 검증 (3개 시스템)</button>
             </div>
             <p class="desc" id="verify-summary">아직 검증하지 않았습니다.</p>
-            <details class="fold">
+            <div class="empty-state" id="verify-empty">
+              <h3>아직 검증하지 않았습니다</h3>
+              <p>패치 전후 검증을 실행하면 결과가 여기에 표시됩니다.</p>
+              <button class="btn-primary" onclick="call('/api/verify', {approved: approved()})">패치 전후 검증</button>
+            </div>
+            <details class="fold" id="verify-details" style="display:none">
               <summary>원문 보기</summary>
               <pre id="verify">아직 검증하지 않았습니다.</pre>
             </details>
@@ -1007,12 +1252,14 @@
 
           <section class="card">
             <h2>AI 공격 에이전트</h2>
-            <p class="desc">발견+점검 결과를 보고 6단계 공격 체인(정찰 → PP-01 타인 조회 → PP-06 SQLi 검색 → PP-07 경유 내부 피벗 → PP-09 대량 조회 → 유출 경로 확인)을 계획합니다. 취약한 룰에 해당하는 단계만 포함하는 조건부 체인입니다(패치 모드에서는 정찰+유출 경로 확인만).</p>
+            <p class="view-purpose">발견+점검 결과를 보고 6단계 공격 체인을 계획합니다.</p>
             <p class="desc">악용 단계는 승인 체크를 켜야 실행되고, 승인 없으면 blocked로 기록됩니다. 대상은 127.0.0.1 목업뿐입니다.</p>
             <p class="desc" id="agent-backend-line">LLM이 설정되지 않으면 결정적 휴리스틱 플래너(폴백)로 동작합니다.</p>
             <details class="fold">
-              <summary>자세히</summary>
-              <p class="desc">LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
+              <summary>계획 방식</summary>
+              <p class="desc">체인: 정찰 → PP-01 타인 조회 → PP-06 SQLi 검색 → PP-07 경유 내부 피벗 → PP-09 대량 조회 → 유출 경로 확인.
+              취약한 룰에 해당하는 단계만 포함하는 조건부 체인입니다(패치 모드에서는 정찰+유출 경로 확인만).
+              LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
             </details>
             <div data-need="operator">
               <button class="btn-primary" onclick="agentPlan()">에이전트 계획 생성</button>
@@ -1032,28 +1279,29 @@
 
         <!-- ============ 라이브 공격 극장 (P2) ============ -->
         <section class="view" id="view-theater">
+          <div class="view-eyebrow">현황 · THEATER</div>
           <section class="card" id="theater-card">
             <h2>라이브 공격 극장</h2>
-            <p class="desc">같은 공격 체인을 취약 모드와 패치 모드에서 나란히 재현합니다. 취약 모드는 6단계가
-            유출 확인까지 가서 100건 조회에 성공하고, 패치 모드는 악용 단계가 제외돼 정찰 + 유출 경로 확인만
-            남고 유출이 차단되는 것을 대조해서 보여줍니다. 백엔드는 흔적 전체를 한 번에 주므로, 재생은
-            프론트에서 600ms 간격으로 단계를 하나씩 공개하는 방식입니다. 대상은 로컬 목업뿐입니다.</p>
+            <p class="view-purpose">같은 6단계 공격을 취약 모드와 패치 모드에서 나란히 재현합니다.</p>
             <div data-need="operator">
               <p class="desc">대상: <b>recruiter</b> (대출모집인 목업) · 실행에는 승인 센터의 실행 승인이 필요합니다.</p>
               <button class="btn-primary" id="theater-run-btn" onclick="runTheater()">재현 실행</button>
               <button class="btn-ghost" id="theater-replay-btn" onclick="replayTheater()" disabled>다시 재생</button>
               <span id="theater-status" class="hint"></span>
             </div>
+            <div class="th-timeline" id="theater-timeline" style="display:none"></div>
             <div class="th-progress" id="theater-progress-wrap" style="display:none"><i id="theater-progress" style="width:0%"></i></div>
             <p class="hint" id="theater-progress-text"></p>
             <div class="theater-cols" id="theater-cols" style="display:none">
               <div class="theater-col vuln-col" id="theater-vuln-col">
                 <h3>취약 모드</h3>
+                <div class="th-hero"><span class="th-hero-num bad" id="theater-vuln-num">–</span><span class="th-hero-label">취약 건수 · 유출 성공</span></div>
                 <p class="th-exfil" id="theater-vuln-exfil"></p>
                 <div class="th-steps" id="theater-vuln-steps"></div>
               </div>
               <div class="theater-col patched-col" id="theater-patched-col">
                 <h3>패치 모드</h3>
+                <div class="th-hero"><span class="th-hero-num good" id="theater-patched-num">–</span><span class="th-hero-label">취약 건수 · 유출 차단</span></div>
                 <p class="th-exfil" id="theater-patched-exfil"></p>
                 <div class="th-steps" id="theater-patched-steps"></div>
               </div>
@@ -1064,14 +1312,33 @@
 
         <!-- ============ 원클릭 증적 패키지 (P2) ============ -->
         <section class="view" id="view-evidence">
+          <div class="view-eyebrow">증적 · EVIDENCE</div>
           <section class="card" id="evidence-card">
             <h2>원클릭 증적 패키지</h2>
-            <p class="desc">패치 전후 검증 결과와 감사 체인, 보고서·SARIF를 한 번에 묶어 증적 패키지(zip)로
-            만듭니다. 은행 제출용 증적(점검 범위·방법·결과·재검증·감사 로그 해시)이 들어갑니다.</p>
+            <p class="view-purpose">패치 전후 검증 결과와 감사 체인, 보고서·SARIF를 한 번에 묶어 증적 패키지로 만듭니다.</p>
             <div data-need="operator">
               <button class="btn-primary" id="evidence-run-btn" onclick="runEvidencePackage()">증적 패키지 한 번에 받기</button>
               <span id="evidence-status" class="hint"></span>
             </div>
+            <div class="empty-state" id="evidence-empty">
+              <h3>아직 생성된 패키지가 없습니다</h3>
+              <p>패치 전후 검증을 마친 뒤 패키지를 생성하면 패치 전후 대비가 여기에 표시됩니다.</p>
+              <button class="btn-primary" onclick="runEvidencePackage()">증적 패키지 한 번에 받기</button>
+            </div>
+            <div class="ev-compare" id="evidence-compare" style="display:none">
+              <div class="ev-panel before">
+                <h3>패치 전</h3>
+                <div class="ev-num" id="ev-before-num">–</div>
+                <p class="ev-sub" id="ev-before-sub"></p>
+              </div>
+              <div class="ev-arrow"><div class="th-door" title="문턱 — 패치"></div></div>
+              <div class="ev-panel after">
+                <h3>패치 후</h3>
+                <div class="ev-num" id="ev-after-num">–</div>
+                <p class="ev-sub" id="ev-after-sub"></p>
+              </div>
+            </div>
+            <p class="hint" id="ev-audit-chip" style="display:none"></p>
             <div id="evidence-manifest" style="display:none">
               <h3>패키지 명세</h3>
               <div class="table-wrap">
@@ -1084,28 +1351,33 @@
 
         <!-- ============ 공격면 타임랩스 (P2) ============ -->
         <section class="view" id="view-timeline">
+          <div class="view-eyebrow">현황 · TIMELINE</div>
           <section class="card" id="timeline-card">
             <h2>공격면 타임랩스</h2>
-            <p class="desc">스캔 이력(스캔 ID·시작 시각·자산 수·취약 건수·패치율)을 시간축 꺾은선 그래프로
-            보여줍니다. 자산 수·취약 건수는 왼쪽 축(건수), 패치율은 오른쪽 축(%)입니다.</p>
+            <p class="view-purpose">스캔 이력을 시간축 꺾은선 그래프로 보여줍니다.</p>
             <button class="btn-ghost" onclick="loadTimeline()">새로고침</button>
             <span id="timeline-status" class="hint"></span>
             <div class="tl-legend" id="timeline-legend" style="display:none">
-              <span><i class="tl-key" style="background:#16283f"></i>자산 수</span>
-              <span><i class="tl-key" style="background:#b00020"></i>취약 건수</span>
-              <span><i class="tl-key" style="background:#22c55e"></i>패치율 (%)</span>
+              <span><i class="tl-key" style="background:#16283f"></i><span id="tl-leg-assets">자산 수</span></span>
+              <span><i class="tl-key" style="background:#b00020"></i><span id="tl-leg-vuln">취약 건수</span></span>
+              <span><i class="tl-key" style="background:#22c55e"></i><span id="tl-leg-patch">패치율 (%)</span></span>
             </div>
             <div class="tl-chart" id="timeline-chart"></div>
             <p class="desc" id="timeline-empty" style="display:none">스캔 이력이 없습니다. 스캔을 실행하면 타임랩스가 표시됩니다.</p>
+            <p class="hint tl-note">자산 수가 72개에서 24개로 꺾이는 구간은 단일 시스템 스캔 특성입니다 — 전체 점검이 아니라 한 시스템만 스캔한 스냅샷입니다.</p>
+            <h3>스캔 이력 근거</h3>
+            <div class="table-wrap">
+              <table id="timeline-table"><tr><th>스캔</th><th>시작</th><th>자산</th><th>취약</th><th>패치율</th></tr></table>
+            </div>
           </section>
         </section>
 
         <!-- ============ 사고 재현 모드 (P2) ============ -->
         <section class="view" id="view-incidents">
+          <div class="view-eyebrow">증적 · INCIDENTS</div>
           <section class="card" id="incidents-card">
             <h2>사고 재현 모드</h2>
-            <p class="desc">2026년 국내 금융권 사고의 침투 경로를 사이드도어 점검 룰에 매핑해, 우리 환경에서도
-            같은 경로가 재현되는지 확인합니다. 실제 사고 시스템이 아니라 로컬 목업에서 재현합니다.</p>
+            <p class="view-purpose">2026년 국내 금융권 사고의 침투 경로를 점검 룰에 매핑해 우리 환경에서도 재현되는지 확인합니다.</p>
             <button class="btn-ghost" onclick="loadIncidents()">시나리오 새로고침</button>
             <span id="incidents-status" class="hint"></span>
             <div class="inc-cards" id="incidents-list"></div>
@@ -1121,29 +1393,46 @@
 
         <!-- ============ 인가 지도 (P2) ============ -->
         <section class="view" id="view-authz">
+          <div class="view-eyebrow">현황 · AUTHZ MAP</div>
           <section class="card" id="authz-card">
             <h2>인가 지도</h2>
-            <p class="desc">행위자(actor) → 시스템(system) → 자원(resource) 인가 관계를 지도에 그립니다.
-            취약한 경로는 빨강, 양호한 경로는 초록입니다. 어떤 행위자가 어떤 자원에 닿는지 한눈에 봅니다.</p>
+            <p class="view-purpose">행위자 → 시스템 → 자원 인가 관계입니다. 어떤 행위자가 어떤 자원에 닿는지 봅니다.</p>
             <button class="btn-ghost" onclick="loadAuthzMap()">지도 새로고침</button>
             <span id="authz-status" class="hint"></span>
-            <div class="az-map" id="authz-map"></div>
+            <div class="az-legend"><span><i class="az-key" style="background:#b00020"></i>취약 경로</span><span><i class="az-key" style="background:#22c55e"></i>양호 경로</span></div>
+            <div class="az-layout">
+              <div class="az-map" id="authz-map"></div>
+              <div class="az-side" id="authz-side">
+                <h3>취약 경로 (상위 3개)</h3>
+                <ul id="authz-vuln-paths"><li class="hint">취약 경로가 없습니다.</li></ul>
+                <h3>미등재 자산</h3>
+                <ul id="authz-unreg-list"><li class="hint">미등재 자산이 없습니다.</li></ul>
+              </div>
+            </div>
             <p class="desc" id="authz-empty" style="display:none">인가 지도 데이터가 없습니다.</p>
           </section>
         </section>
 
         <!-- ============ 패치 증명서 (P2) ============ -->
         <section class="view" id="view-certificate">
+          <div class="view-eyebrow">증적 · CERTIFICATE</div>
           <section class="card" id="certificate-card">
             <h2>패치 증명서</h2>
-            <p class="desc">패치 전후 검증을 마친 대상에 대해 패치 증명서를 발급합니다. 증명서에는 차단 단계,
-            발급 시각, 감사 체인 해시가 들어갑니다. 모든 악용 단계가 차단돼야 발급됩니다.</p>
+            <p class="view-purpose">패치 전후 검증을 마친 대상에 대해 패치 증명서를 발급합니다.</p>
             <div data-need="operator">
               <button class="btn-primary" id="certificate-issue-btn" onclick="issueCertificate()">증명서 발급</button>
               <span id="certificate-status" class="hint"></span>
             </div>
+            <div class="empty-state" id="certificate-empty">
+              <h3>아직 발급된 증명서가 없습니다</h3>
+              <p>패치 전후 검증을 먼저 실행하세요.</p>
+              <button class="btn-primary" onclick="issueCertificate()">증명서 발급</button>
+            </div>
             <div class="cert" id="certificate-doc" style="display:none">
+              <svg class="cert-seal-svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="검증 봉인"><title>검증 봉인</title><desc>닫힌 문에 찍힌 초록 검증 봉인.</desc><circle cx="32" cy="32" r="30" fill="#e6f4ea" stroke="#0a7a2f" stroke-width="2"/><path d="M20 33 L28 41 L45 23" fill="none" stroke="#0a7a2f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <h3>패치 증명서</h3>
+              <div class="cert-hero" id="certificate-hero">–</div>
+              <div class="cert-hero-label">단계 차단 · 패치 전후 재검증 완료</div>
               <p class="cert-sub">SideDoor Patch Certificate — 보조 시스템 인가 검증 및 패치 재검증 증명</p>
               <div id="certificate-fields"></div>
               <p class="cert-seal" id="certificate-seal"></p>
@@ -1155,10 +1444,15 @@
 
         <!-- ============ 커스텀 룰 ============ -->
         <section class="view" id="view-rules">
+          <div class="view-eyebrow">검증 · CUSTOM RULES</div>
           <section class="card">
             <h2>커스텀 룰 (YAML)</h2>
-            <p class="desc">PP-01~PP-11을 건드리지 않고 YAML로 새 탐지 룰을 추가합니다 (룰 하나 = 파일 하나, id는 <code>CU-01</code> 형식).
-            요청은 GET만 허용하고, 판정은 상태 코드·본문 포함·정규식 매치입니다. 탐지 단계에만 쓰고, 실제 재현·검증은 기존 사람 승인 게이트를 유지합니다.</p>
+            <p class="view-purpose">PP-01~PP-11을 건드리지 않고 YAML로 새 탐지 룰을 추가합니다.</p>
+            <details class="fold">
+              <summary>룰 형식</summary>
+              <p class="hint">룰 하나 = 파일 하나, id는 <code>CU-01</code> 형식입니다.
+              요청은 GET만 허용하고, 판정은 상태 코드·본문 포함·정규식 매치입니다. 탐지 단계에만 쓰고, 실제 재현·검증은 기존 사람 승인 게이트를 유지합니다.</p>
+            </details>
             <div class="table-wrap">
               <table id="rules-table"><tr><th>ID</th><th>제목</th><th>심각도</th><th>설명</th><th>마지막 실행</th><th>관리</th></tr></table>
             </div>
@@ -1188,29 +1482,36 @@
 
         <!-- ============ 보고서 ============ -->
         <section class="view" id="view-reports">
+          <div class="view-eyebrow">증적 · REPORTS</div>
           <section class="card">
             <h2>보고서</h2>
-            <p class="desc">점검 형식 보고서를 생성하고 내보냅니다. PDF는 내장 한글 폰트로 오프라인 생성합니다. JSON에는 lifecycle 요약이 포함됩니다.
-            보고서에는 미등재 자산, 평가기준 형식 매핑(금융보안원 평가기준 형식, 869개 항목 전체 매핑 아님),
-            은행 제출용 증적(점검 범위·방법·결과·재검증·감사 로그 해시, 증적 보존 1년 이상)이 들어갑니다.</p>
+            <p class="view-purpose">점검 형식 보고서를 생성하고 내보냅니다.</p>
+            <details class="fold">
+              <summary>보고서 구성</summary>
+              <p class="hint">PDF는 내장 한글 폰트로 오프라인 생성합니다. JSON에는 lifecycle 요약이 포함됩니다.
+              보고서에는 미등재 자산, 평가기준 형식 매핑(금융보안원 평가기준 형식, 869개 항목 전체 매핑 아님),
+              은행 제출용 증적(점검 범위·방법·결과·재검증·감사 로그 해시, 증적 보존 1년 이상)이 들어갑니다.</p>
+            </details>
             <button class="btn-primary" onclick="report()">보고서 생성</button>
             <button class="btn-primary" onclick="showView('evidence')">증적 패키지 내보내기</button>
             <div class="export-group" style="margin-top:14px">
               <div class="group-label">보고서</div>
-              <div class="btn-row">
-                <a class="btn-ghost" href="/api/export?format=pdf" download style="text-decoration:none;display:inline-block;padding:9px 15px">PDF 내보내기</a>
-                <a class="btn-ghost" href="/api/export?format=md" download style="text-decoration:none;display:inline-block;padding:9px 15px">Markdown 내보내기</a>
-                <a class="btn-ghost" href="/api/export?format=json" download style="text-decoration:none;display:inline-block;padding:9px 15px">JSON 내보내기</a>
-                <a class="btn-ghost" href="/api/export?format=csv" download style="text-decoration:none;display:inline-block;padding:9px 15px">CSV 내보내기</a>
+              <div class="export-grid">
+                <a class="export-card" href="/api/export?format=pdf" download><b>PDF</b><span>한글 폰트 내장 오프라인 보고서</span></a>
+                <a class="export-card" href="/api/export?format=md" download><b>Markdown</b><span>점검 형식 보고서 원문</span></a>
+                <a class="export-card" href="/api/export?format=json" download><b>JSON</b><span>lifecycle 요약 포함</span></a>
+                <a class="export-card" href="/api/export?format=csv" download><b>CSV</b><span>발견 목록 표</span></a>
               </div>
             </div>
             <div class="export-group">
               <div class="group-label">평가기준 형식</div>
-              <div class="btn-row">
-                <a class="btn-ghost" href="/api/export?format=eval" download style="text-decoration:none;display:inline-block;padding:9px 15px">평가기준 형식(JSON) 내보내기</a>
-                <a class="btn-ghost" href="/api/export?format=eval-csv" download style="text-decoration:none;display:inline-block;padding:9px 15px">평가기준 형식(CSV) 내보내기</a>
+              <div class="export-grid">
+                <a class="export-card" href="/api/export?format=eval" download><b>평가기준 형식 (JSON)</b><span>금융보안원 평가기준 형식 매핑</span></a>
+                <a class="export-card" href="/api/export?format=eval-csv" download><b>평가기준 형식 (CSV)</b><span>항목별 결과 표</span></a>
               </div>
             </div>
+            <h3>최근 보고서</h3>
+            <div id="report-recent"><p class="hint">아직 생성된 보고서가 없습니다.</p></div>
             <div class="empty-state" id="report-empty">
               <h3>아직 생성하지 않았습니다</h3>
               <p>보고서 생성을 누르면 점검 형식 보고서가 만들어집니다.</p>
@@ -1229,10 +1530,10 @@
 
         <!-- ============ 감사 로그 ============ -->
         <section class="view" id="view-audit">
+          <div class="view-eyebrow">증적 · AUDIT LOG</div>
           <section class="card">
             <h2>감사 로그</h2>
-            <p class="desc">스캔·검증·모드 변경·로그인(성공·실패)·대상 변경·예약·설정·발견 변경·커스텀 룰 변경을 전부 기록합니다.
-            각 행은 이전 해시와 연결된 해시 체인으로 위변조를 검증할 수 있습니다.</p>
+            <p class="view-purpose">스캔·검증·모드 변경·로그인·대상 변경을 전부 해시 체인으로 기록합니다.</p>
             <button class="btn-primary" onclick="verifyAudit()">해시 체인 검증</button>
             <span class="mode-badge unknown" id="audit-verify-badge">미검증</span>
             <button class="btn-ghost" onclick="loadAudit()">목록 새로고침</button>
@@ -1250,13 +1551,14 @@
 
         <!-- ============ 설정·계정 ============ -->
         <section class="view" id="view-settings">
+          <div class="view-eyebrow">관리 · SETTINGS</div>
           <div class="tabs" role="tablist">
             <button class="active" id="tab-btn-alerts" onclick="showSettingsTab('alerts')">알림</button>
             <button id="tab-btn-accounts" onclick="showSettingsTab('accounts')">계정</button>
           </div>
           <section class="card" id="settings-tab-alerts">
             <h2>알림 설정</h2>
-            <p class="desc">심각 finding이 있는 스캔이 끝나면 설정된 웹훅 URL(로컬만 허용)로 JSON을 POST합니다. 실패하면 1회만 재시도합니다.</p>
+            <p class="view-purpose">심각 finding이 있는 스캔이 끝나면 설정된 웹훅 URL로 JSON을 POST합니다.</p>
             <div class="form-grid">
               <label>웹훅 URL <input id="set-webhook" type="text" placeholder="http://127.0.0.1:8899/hook"></label>
               <label>이메일 활성화
@@ -1280,7 +1582,7 @@
 
           <section class="card" id="settings-tab-accounts" style="display:none">
             <h2>계정 관리</h2>
-            <p class="desc">관리자만 계정을 만들고 역할을 바꿀 수 있습니다. 새로 만든 계정은 초기 비밀번호 변경이 강제됩니다. 자기 계정은 삭제할 수 없습니다.</p>
+            <p class="view-purpose">관리자만 계정을 만들고 역할을 바꿀 수 있습니다.</p>
             <div class="table-wrap">
               <table id="users-table"><tr><th>사용자명</th><th>역할</th><th>비밀번호 변경 필요</th><th>생성</th><th>관리</th></tr></table>
             </div>
@@ -1300,15 +1602,15 @@
     </div><!-- /.console-layout -->
   </div><!-- /#console -->
 
-  <footer>사이드도어 SideDoor PP-3.2 · v3.2.0 · 대상은 로컬 목업뿐입니다</footer>
+  <footer>사이드도어 SideDoor PP-3.2 · v3.4.0 · 대상은 로컬 목업뿐입니다</footer>
 </main>
 
 <div class="statusbar" id="statusbar" aria-label="상태 바">
-  <span>마지막 스캔 <b id="sb-last-scan">--</b></span>
+  <span>마지막 스캔 <b id="sb-last-scan">미측정</b></span>
   <span>스캔 상태 <b id="sb-scan-status">대기</b></span>
-  <span>감사 체인 <b id="sb-audit">--</b></span>
+  <span>감사 체인 <b id="sb-audit">미측정</b></span>
   <span>룰셋 <b>PP-3.2</b></span>
-  <span id="sb-target">대상 127.0.0.1:8001 · 합성 데이터 100명</span>
+  <span id="sb-target">대상 127.0.0.1:8001 · 모의 환경 · 합성 데이터 100명</span>
 </div>
 
 <script>
@@ -1489,13 +1791,23 @@ document.getElementById("approve").addEventListener("change", (e) => {
   st.textContent = e.target.checked ? "승인됨" : "미승인";
   st.classList.toggle("on", e.target.checked);
   updateApprovePill();
+  updateApproveDoor();
 });
+// 승인 관문 문 그래픽: 승인 꺼짐 = 열린 문(빨강), 승인 켜짐 = 닫힌 문 + 봉인(초록)
+function updateApproveDoor() {
+  const door = document.getElementById("approve-door");
+  const label = document.getElementById("approve-door-label");
+  const on = approved();
+  if (door) door.className = "door door-sm " + (on ? "door-closed" : "door-open");
+  if (label) label.textContent = on ? "봉인됨" : "열려 있음";
+}
 function updateApprovePill() {
   const pill = document.getElementById("approve-pill");
   if (!pill) return;
   const on = approved();
   pill.textContent = on ? "승인: 승인됨" : "승인: 미승인";
   pill.classList.toggle("on", on);
+  updateApproveDoor();
 }
 // 모드 표시: 서버 경유(/api/state에 모드가 있으면 쓰고, 없으면 "알 수 없음"을
 // 명시적으로 보여준다. 목업 /health를 브라우저에서 직접 fetch하면 CORS에
@@ -1660,7 +1972,7 @@ function renderAssets() {
     const reg = el("td");
     if (a.registered === false) reg.appendChild(el("span", "chip chip-vuln", "미등재"));
     else if (a.registered === true) reg.appendChild(el("span", "chip chip-ok", "등재"));
-    else reg.textContent = "-";
+    else { reg.textContent = "미입력"; reg.classList.add("hint"); }
     tr.appendChild(reg);
     table.appendChild(tr);
   });
@@ -1749,6 +2061,12 @@ function renderFindings(findings) {
     const g = remediationData && remediationData.rules ? remediationData.rules[f.rule] : null;
     const rail = {"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low";
     const tr = el("tr", "sev-rail-" + rail);
+    tr.style.cursor = "pointer";
+    tr.title = "클릭하면 생애주기 타임라인이 펼쳐집니다";
+    tr.addEventListener("click", (ev) => {
+      if (ev.target && (ev.target.tagName === "SELECT" || ev.target.tagName === "INPUT" || ev.target.tagName === "BUTTON")) return;
+      toggleFindingDetail(f, tr);
+    });
     tr.appendChild(tdText(f.rule, "mono"));
     tr.appendChild(tdText(f.title));
     const sevTd = el("td");
@@ -2032,6 +2350,29 @@ function updateHeadline(s) {
   const last = scansCache.length ? scansCache[0] : (snaps.length ? snaps[0] : null);
   const lastText = last ? "마지막 스캔 " + (last.id != null && String(last.id).indexOf("-") < 0 ? "#" + last.id + " · " : "") + fmtTime(last.started_at || last.timestamp) + " KST" : "";
   const plan = s.agent_plan;
+  // 판결 밴드: 문 상태 + 히어로 숫자(미조치 Critical). 판결 분기들이 early
+  // return을 하므로 이 블록은 분기보다 먼저 실행해야 한다 — 뒤에 두면
+  // "검증됨 ✓" 판결인데도 문이 "미측정"으로 남는다.
+  const door = document.getElementById("headline-door");
+  const band = document.getElementById("headline");
+  const doorLabel = document.getElementById("headline-door-label");
+  const heroNum = document.getElementById("headline-hero-num");
+  const heroLabel = document.getElementById("headline-hero-label");
+  const crit = (s.findings || []).filter(f => f.vulnerable && f.severity === "심각").length;
+  const hasData = !!(last || vuln);
+  let doorCls = "door-unknown", doorText = "미측정";
+  if (s.verify && s.verify.after_vuln === 0) { doorCls = "door-closed"; doorText = "봉인됨"; }
+  else if (hasData) { doorCls = "door-open"; doorText = "열려 있음"; }
+  if (door) door.className = "door " + doorCls;
+  if (band) band.className = "headline " + doorCls;
+  if (doorLabel) doorLabel.textContent = doorText;
+  if (heroNum) {
+    heroNum.textContent = hasData ? String(crit) : "–";
+    heroNum.className = "hl-hero-num" + (hasData ? (crit ? " bad" : " good") : "");
+  }
+  if (heroLabel) heroLabel.textContent = hasData
+    ? "미조치 Critical · 마지막 스캔 " + (last ? fmtTime(last.started_at || last.timestamp) : "-")
+    : "미조치 Critical · 미측정";
   if (!last && !vuln) {
     verdict.textContent = "아직 측정하지 않았습니다";
     sub.textContent = "첫 스캔을 실행하면 공격 경로와 취약 현황이 표시됩니다.";
@@ -2128,8 +2469,8 @@ async function refresh() {
   const hasScan = snaps.length > 0 || scansCache.length > 0;
   const vulnAll = (s.findings || []).filter(f => f.vulnerable);
   const vulnShown = focusSystem ? vulnAll.filter(f => (f.system || "") === focusSystem) : vulnAll;
-  // KPI 1: 발견 자산 (미측정은 --)
-  document.getElementById("kpi-assets").textContent = hasScan ? String(allAssets.length) : "--";
+  // KPI 1: 발견 자산 (미측정은 "미측정" 칩 문구로)
+  document.getElementById("kpi-assets").textContent = hasScan ? String(allAssets.length) : "미측정";
   if (snaps.length >= 2) {
     const dv = (Number(snaps[0].assets_count) || 0) - (Number(snaps[1].assets_count) || 0);
     setDelta("kpi-assets-delta", dv > 0 ? "▲ " + dv + "개" : dv < 0 ? "▼ " + (-dv) + "개" : "변화 없음", dv > 0 ? "up" : dv < 0 ? "down" : "flat");
@@ -2137,7 +2478,7 @@ async function refresh() {
     setDelta("kpi-assets-delta", hasScan ? "첫 측정" : "미측정", "flat");
   }
   // KPI 2: 취약 건수 (관심 시스템 필터 적용)
-  document.getElementById("kpi-vuln").textContent = hasScan ? String(vulnShown.length) : "--";
+  document.getElementById("kpi-vuln").textContent = hasScan ? String(vulnShown.length) : "미측정";
   const dlt = s.history && s.history.delta_single;
   if (dlt) {
     const dv = (dlt.after_vuln || 0) - (dlt.before_vuln || 0);
@@ -2145,6 +2486,14 @@ async function refresh() {
   } else {
     setDelta("kpi-vuln-delta", hasScan ? "첫 측정" : "미측정", "flat");
   }
+  // KPI 히어로: 대상 시스템(활성 수) / 미조치 Critical
+  const kt = document.getElementById("kpi-targets");
+  if (kt) kt.textContent = targetsCache.length ? String(targetsCache.filter(t => t.enabled).length) : "미측정";
+  setDelta("kpi-targets-delta", targetsCache.length ? "전체 " + targetsCache.length + "개" : "미측정", "flat");
+  const critShown = vulnShown.filter(f => f.severity === "심각").length;
+  const kc = document.getElementById("kpi-critical");
+  if (kc) kc.textContent = hasScan ? String(critShown) : "미측정";
+  setDelta("kpi-critical-delta", hasScan ? "마지막 스캔 기준" : "미측정", critShown ? "up" : "flat");
   // KPI 3: 검증 전→후
   if (s.verify) {
     document.getElementById("kpi-verify").textContent = s.verify.before_vuln + " → " + s.verify.after_vuln;
@@ -2154,21 +2503,29 @@ async function refresh() {
     document.getElementById("vb-conclusion").textContent = s.verify.conclusion || "";
     document.getElementById("verify").textContent = JSON.stringify(s.verify, null, 2);
     const vs = document.getElementById("verify-summary");
-    if (vs) vs.textContent = "패치 전 취약 " + s.verify.before_vuln + "건 → 패치 후 " + s.verify.after_vuln + "건 · " + (s.verify.conclusion || "");
+    if (vs) { vs.style.display = ""; vs.textContent = "패치 전 취약 " + s.verify.before_vuln + "건 → 패치 후 " + s.verify.after_vuln + "건 · " + (s.verify.conclusion || ""); }
+    const ve = document.getElementById("verify-empty");
+    if (ve) ve.style.display = "none";
+    const vd = document.getElementById("verify-details");
+    if (vd) vd.style.display = "";
     setDelta("kpi-verify-delta", s.verify.after_vuln === 0 ? "검증됨 ✓" : "재검증 필요", s.verify.after_vuln === 0 ? "down" : "up");
   } else {
-    document.getElementById("kpi-verify").textContent = "--";
-    document.getElementById("vb-before").textContent = "--";
-    document.getElementById("vb-after").textContent = "--";
-    document.getElementById("vb-pp01").textContent = "--";
+    document.getElementById("kpi-verify").textContent = "미측정";
+    document.getElementById("vb-before").textContent = "미측정";
+    document.getElementById("vb-after").textContent = "미측정";
+    document.getElementById("vb-pp01").textContent = "미측정";
     document.getElementById("vb-conclusion").textContent = "아직 검증하지 않았습니다.";
     const vs = document.getElementById("verify-summary");
-    if (vs) vs.textContent = "아직 검증하지 않았습니다.";
+    if (vs) { vs.style.display = "none"; vs.textContent = "아직 검증하지 않았습니다."; }
+    const ve = document.getElementById("verify-empty");
+    if (ve) ve.style.display = "";
+    const vd = document.getElementById("verify-details");
+    if (vd) vd.style.display = "none";
     setDelta("kpi-verify-delta", "미검증", "flat");
   }
   // KPI 4: 미등재 자산 (0보다 크면 빨간 배지)
   const unregCount = allAssets.filter(a => a.registered === false).length;
-  document.getElementById("kpi-unregistered").textContent = hasScan ? String(unregCount) : "--";
+  document.getElementById("kpi-unregistered").textContent = hasScan ? String(unregCount) : "미측정";
   const ub = document.getElementById("kpi-unreg-badge");
   if (ub) {
     ub.style.display = unregCount > 0 ? "" : "none";
@@ -2278,7 +2635,7 @@ async function refresh() {
   updateHeadline(s);
   // 하단 상태 바
   const sbLast = document.getElementById("sb-last-scan");
-  if (sbLast) sbLast.textContent = snaps.length ? "#" + snaps.length + " · " + fmtTime(snaps[0].timestamp) : "--";
+  if (sbLast) sbLast.textContent = snaps.length ? "#" + snaps.length + " · " + fmtTime(snaps[0].timestamp) : "미측정";
   const sbScan = document.getElementById("sb-scan-status");
   if (sbScan) sbScan.textContent = hasScan ? (vulnShown.length ? "취약 " + vulnShown.length + "건" : "양호") : "대기";
   loadOverviewAuthz();
@@ -2311,6 +2668,14 @@ async function report() {
           new Date().toLocaleString("ko-KR", {timeZone: "Asia/Seoul"}) +
           " · 발견 " + vuln + "건" +
           (s.verify ? " · 검증 결론: " + (s.verify.conclusion || "") : " · 아직 검증하지 않았습니다");
+      }
+      const recent = document.getElementById("report-recent");
+      if (recent) {
+        clearEl(recent);
+        const row = el("div", "queue-item");
+        row.appendChild(el("b", null, "점검 형식 보고서"));
+        row.appendChild(document.createTextNode(" · 생성 " + new Date().toLocaleString("ko-KR", {timeZone: "Asia/Seoul"}) + " · 발견 " + vuln + "건" + (s.verify ? " · 검증: " + (s.verify.conclusion || "") : " · 미검증")));
+        recent.appendChild(row);
       }
     } catch (e) {}
   } else {
@@ -2397,8 +2762,8 @@ async function loadTargets() {
     tr.appendChild(nameTd);
     tr.appendChild(tdText(t.base_url, "mono"));
     tr.appendChild(tdText(t.system));
-    tr.appendChild(tdText(t.owner || "-"));
-    tr.appendChild(tdText(t.type || "-"));
+    tr.appendChild(tdText(t.owner || "미입력"));
+    tr.appendChild(tdText(t.type || "미입력"));
     const critTd = el("td");
     critTd.appendChild(critChipEl(t.criticality));
     tr.appendChild(critTd);
@@ -2656,7 +3021,10 @@ async function loadFindingsBoard() {
     document.getElementById("fm-open-sub").textContent = "상태별: " + Object.entries(m.by_status || {}).map(([k, v]) => k + " " + v).join(" · ");
     document.getElementById("fm-bysev-sub").textContent = "심각도별: " + Object.entries(m.open_by_severity || {}).map(([k, v]) => k + " " + v).join(" · ");
     document.getElementById("fm-overdue").textContent = m.sla_overdue;
-    document.getElementById("fm-mttr").textContent = m.mttr_hours_avg == null ? "--" : m.mttr_hours_avg + "h";
+    const mttrEl = document.getElementById("fm-mttr");
+    const mttrSub = document.getElementById("fm-mttr-sub");
+    mttrEl.textContent = m.mttr_hours_avg == null ? "미측정" : m.mttr_hours_avg + "h";
+    if (mttrSub) mttrSub.textContent = m.mttr_hours_avg == null ? "종료된 케이스가 아직 없습니다" : "최초 발견 → 종료 (시간)";
     const badge = document.getElementById("nav-findings-badge");
     badge.style.display = m.open ? "" : "none";
     badge.textContent = m.open > 99 ? "99+" : String(m.open);
@@ -2720,6 +3088,12 @@ async function loadFindingsBoard() {
     const opts = [f.status].concat(TRANSITIONS[f.status] || []);
     const rail = {"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low";
     const tr = el("tr", "sev-rail-" + rail);
+    tr.style.cursor = "pointer";
+    tr.title = "클릭하면 생애주기 타임라인이 펼쳐집니다";
+    tr.addEventListener("click", (ev) => {
+      if (ev.target && (ev.target.tagName === "SELECT" || ev.target.tagName === "INPUT" || ev.target.tagName === "BUTTON")) return;
+      toggleFindingDetail(f, tr);
+    });
     tr.appendChild(tdText(f.rule, "mono"));
     tr.appendChild(tdText(f.system));
     tr.appendChild(tdText(f.title));
@@ -2766,7 +3140,7 @@ async function loadFindingsBoard() {
       slaTd.appendChild(el("span", "chip sev-medium", "임박"));
     }
     tr.appendChild(slaTd);
-    tr.appendChild(tdText(f.mttr_hours == null ? "--" : Math.round(f.mttr_hours * 10) / 10 + "h"));
+    tr.appendChild(tdText(f.mttr_hours == null ? "미측정" : Math.round(f.mttr_hours * 10) / 10 + "h"));
     const rvTd = el("td");
     if (canOp && f.status !== "종료") {
       const rb = el("button", "btn-ghost", "재스캔 검증");
@@ -2779,6 +3153,28 @@ async function loadFindingsBoard() {
     tr.appendChild(rvTd);
     table.appendChild(tr);
   });
+}
+// 발견 상세 펼침: 생애주기 타임라인 "발견 → 검증 → 패치 → 재검증 → 증적" (같은 화면 안에서)
+const LC_STAGES = ["발견", "검증", "패치", "재검증", "증적"];
+const LC_STATUS_IDX = {"신규": 0, "담당자 지정": 1, "조치 중": 1, "해결": 2, "재스캔 검증": 3, "종료": 4};
+function toggleFindingDetail(f, tr) {
+  const table = tr.parentNode;
+  const next = tr.nextSibling;
+  if (next && next.id === "fd-" + f.id) { table.removeChild(next); return; }
+  const row = el("tr");
+  row.id = "fd-" + f.id;
+  const td = el("td");
+  td.colSpan = 9;
+  const tl = el("div", "lc-timeline");
+  const cur = LC_STATUS_IDX[f.status] == null ? 0 : LC_STATUS_IDX[f.status];
+  LC_STAGES.forEach((name, i) => {
+    if (i > 0) tl.appendChild(el("span", "lc-link"));
+    tl.appendChild(el("span", "lc-stage" + (i < cur ? " done" : i === cur ? " current" : ""), name));
+  });
+  td.appendChild(tl);
+  td.appendChild(el("p", "hint", "상태: " + f.status + (f.assignee ? " · 담당자: " + f.assignee : "") + (f.sla_due ? " · SLA 기한: " + fmtTime(f.sla_due) : "")));
+  row.appendChild(td);
+  table.insertBefore(row, next);
 }
 async function patchFinding(id, body) {
   const r = await apiSend("/api/findings/" + id, "PATCH", body);
@@ -3044,7 +3440,7 @@ async function updateBands(s) {
     document.getElementById("strip-scan-sub").textContent = fmtTime(last.started_at) + " · " + last.scope;
     document.getElementById("trust-note").textContent = "마지막 스캔 #" + last.id + " (" + fmtTime(last.started_at) + ", " + last.scope + ", 실행자 " + (last.created_by || "-") + ") 기준입니다. 대상 " + targetsCache.length + "개 중 활성화 " + targetsCache.filter(t => t.enabled).length + "개.";
   } else {
-    scanEl.textContent = "스캔 --";
+    scanEl.textContent = "미측정";
     scanEl.className = "value";
     document.getElementById("strip-scan-sub").textContent = "첫 스캔을 실행하세요";
     document.getElementById("trust-note").textContent = "마지막 스캔 정보가 없습니다. 스캔을 실행하면 신뢰 상태가 표시됩니다.";
@@ -3070,7 +3466,7 @@ async function updateBands(s) {
   const healthEl = document.getElementById("strip-health");
   let healthNote = "활성 대상 " + enabledCount + "/" + targetsCache.length + "개";
   if (!targetsCache.length) {
-    healthEl.textContent = "--";
+    healthEl.textContent = "미측정";
     healthEl.className = "value";
     healthNote = "대상 정보를 확인 중입니다";
   } else {
@@ -3093,16 +3489,16 @@ async function updateBands(s) {
         sbAudit.className = v.ok ? "sb-ok" : "sb-bad";
       }
     } else {
-      auditEl.textContent = "--";
+      auditEl.textContent = "미측정";
       auditEl.className = "value";
       auditSub.textContent = "검증 실패 (관리자 권한 필요)";
-      if (sbAudit) sbAudit.textContent = "--";
+      if (sbAudit) sbAudit.textContent = "미측정";
     }
   } else {
-    auditEl.textContent = "--";
+    auditEl.textContent = "미측정";
     auditEl.className = "value";
     auditSub.textContent = "관리자만 검증합니다";
-    if (sbAudit) sbAudit.textContent = "--";
+    if (sbAudit) sbAudit.textContent = "미측정";
   }
   // 변화: 신규 케이스 목록
   const fc = await apiGet("/api/findings?status=신규");
@@ -3135,6 +3531,15 @@ async function updateBands(s) {
     // 따로 보여준다. 패치 후 재검증이 끝난 케이스는 사람이 확인하고 종료하면 된다.
     if (m.pending_verification) queue.push({sev: "보통", text: "재스캔 검증 대기 케이스 " + m.pending_verification + "건 — 패치 후 재검증이 끝났으니 확인하고 종료하세요.", go: "findings", label: "처리"});
   }
+  // 오늘 검증 현황 (KST 기준) + 재검증 대기 KPI
+  const todayKst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const todayScans = scansCache.filter(x => String(x.started_at || "").slice(0, 10) === todayKst).length;
+  const todayNew = news.filter(f => String(f.first_seen_at || "").slice(0, 10) === todayKst).length;
+  const todayEl = document.getElementById("today-line");
+  if (todayEl) todayEl.textContent = "오늘 스캔 " + todayScans + "회 · 오늘 신규 발견 " + todayNew + "건";
+  const kp = document.getElementById("kpi-pending");
+  if (kp) kp.textContent = m ? String(m.pending_verification || 0) : "미측정";
+  setDelta("kpi-pending-delta", m ? "종료 대기 " + (m.pending_verification || 0) + "건" : "미측정", "flat");
   if (!last) queue.push({sev: "보통", text: "아직 스캔 이력이 없습니다. 빠른 시작 2단계에서 첫 스캔을 실행하세요.", go: "scans", label: "스캔 실행"});
   const queueEl = clearEl(document.getElementById("action-queue"));
   if (queue.length) {
@@ -3316,6 +3721,9 @@ async function runTheater() {
   const v = theaterData.vulnerable || {};
   const p = theaterData.patched || {};
   document.getElementById("theater-cols").style.display = "";
+  document.getElementById("theater-vuln-num").textContent = v.vuln_count == null ? "–" : v.vuln_count + "건";
+  document.getElementById("theater-patched-num").textContent = p.vuln_count == null ? "–" : p.vuln_count + "건";
+  buildTheaterTimeline(v.steps || [], p.steps || []);
   document.getElementById("theater-vuln-exfil").textContent =
     "취약 " + (v.vuln_count == null ? "-" : v.vuln_count) + "건 · " + theaterExfilText("vulnerable", v.exfil);
   document.getElementById("theater-patched-exfil").textContent =
@@ -3325,6 +3733,32 @@ async function runTheater() {
   document.getElementById("theater-replay-btn").disabled = false;
   statusEl.textContent = "재현 완료 — 재생 중입니다.";
   theaterPlay();
+}
+// 극장 가로 타임라인: 6개 노드를 선으로 잇고, 선이 문턱(내부 피벗 앞)을 통과하게 한다.
+function buildTheaterTimeline(vulnSteps, patchedSteps) {
+  const wrap = document.getElementById("theater-timeline");
+  if (!wrap) return;
+  clearEl(wrap);
+  const steps = vulnSteps.length ? vulnSteps : patchedSteps;
+  const patchedById = {};
+  (patchedSteps || []).forEach(s => { patchedById[s.id] = s; });
+  steps.forEach((st, i) => {
+    if (i > 0) wrap.appendChild(el("span", "th-tl-link"));
+    if (i === 3) {
+      const door = el("div", "th-door");
+      door.setAttribute("title", "문턱 — 내부 피벗: 이 문을 넘으면 내부 시스템으로 들어갑니다");
+      wrap.appendChild(door);
+      wrap.appendChild(el("span", "th-tl-link"));
+    }
+    const node = el("div", "th-tl-node");
+    const pStep = patchedById[st.id];
+    const blocked = pStep && (pStep.status === "blocked" || pStep.status === "refused");
+    node.classList.add(blocked ? "blocked" : "done");
+    node.appendChild(el("div", "th-tl-name", st.name || st.id || ""));
+    node.appendChild(theaterStepStatusChip(st.status));
+    wrap.appendChild(node);
+  });
+  wrap.style.display = "";
 }
 function replayTheater() {
   if (!theaterData) return;
@@ -3360,6 +3794,18 @@ async function runEvidencePackage() {
   const before = d.before || {};
   const after = d.after || {};
   const scanNo = s => (s.scan_id == null ? "스캔 없음" : "스캔 #" + s.scan_id);
+  // 패치 전/후 시각적 대비: 큰 숫자 패널 + 감사 체인 칩
+  document.getElementById("evidence-empty").style.display = "none";
+  document.getElementById("evidence-compare").style.display = "";
+  document.getElementById("ev-before-num").textContent = before.vuln == null ? "–" : before.vuln + "건";
+  document.getElementById("ev-before-sub").textContent = "자산 " + (before.assets == null ? "-" : before.assets) + "개 · " + scanNo(before);
+  document.getElementById("ev-after-num").textContent = after.vuln == null ? "–" : after.vuln + "건";
+  document.getElementById("ev-after-sub").textContent = "자산 " + (after.assets == null ? "-" : after.assets) + "개 · " + scanNo(after);
+  const evChip = document.getElementById("ev-audit-chip");
+  if (evChip) {
+    evChip.style.display = "";
+    evChip.textContent = "감사 체인: " + (audit.ok ? "정상" : "깨짐") + " — " + (audit.total == null ? "-" : audit.total) + "개 항목";
+  }
   row("패치 전", "취약 " + (before.vuln == null ? "-" : before.vuln) + "건 · 자산 " + (before.assets == null ? "-" : before.assets) + "개 · " + scanNo(before));
   row("패치 후", "취약 " + (after.vuln == null ? "-" : after.vuln) + "건 · 자산 " + (after.assets == null ? "-" : after.assets) + "개 · " + scanNo(after));
   row("포함 파일", (d.files || []).join(", ") || "-");
@@ -3385,6 +3831,11 @@ async function loadTimeline() {
   }
   statusEl.textContent = points.length + "개 스캔 이력";
   document.getElementById("timeline-legend").style.display = "";
+  const lastP = points[points.length - 1];
+  const setLeg = (id, t) => { const n = document.getElementById(id); if (n) n.textContent = t; };
+  setLeg("tl-leg-assets", "자산 수 — 현재 " + (lastP.assets == null ? "-" : lastP.assets) + "개");
+  setLeg("tl-leg-vuln", "취약 건수 — 현재 " + (lastP.vuln == null ? "-" : lastP.vuln) + "건");
+  setLeg("tl-leg-patch", "패치율 — 현재 " + (lastP.patch_rate == null ? "-" : lastP.patch_rate) + "%");
   const W = 760, H = 320, PL = 48, PR = 56, PT = 16, PB = 36;
   const maxCount = Math.max(1, ...points.map(p => Math.max(Number(p.assets) || 0, Number(p.vuln) || 0)));
   const xAt = i => points.length === 1 ? PL + (W - PL - PR) / 2 : PL + i * (W - PL - PR) / (points.length - 1);
@@ -3401,6 +3852,22 @@ async function loadTimeline() {
     const pts = points.map((p, i) => xAt(i) + "," + getY(p)).join(" ");
     if (points.length > 1) svg.appendChild(svgEl("polyline", {points: pts, fill: "none", stroke: color, "stroke-width": 2}));
   };
+  // 취약 건수 선 아래 면 채움(연한 빨강) — 주인공은 취약 건수다.
+  if (points.length > 1) {
+    const vulnPts = points.map((p, i) => xAt(i) + "," + yCount(Number(p.vuln) || 0)).join(" ");
+    const area = xAt(0) + "," + yCount(0) + " " + vulnPts + " " + xAt(points.length - 1) + "," + yCount(0);
+    svg.appendChild(svgEl("polygon", {points: area, fill: "#b00020", opacity: 0.08}));
+  }
+  // 임계값 선: 미조치 Critical 0건 기준선(빨강 점선 + 라벨).
+  svg.appendChild(svgEl("line", {x1: PL, y1: yCount(0), x2: W - PR, y2: yCount(0), stroke: "#b00020", "stroke-width": 1, "stroke-dasharray": "5 4"}));
+  svg.appendChild(svgText(PL + 4, yCount(0) - 6, "기준 0건", {"font-size": 11, fill: "#b00020"}));
+  // 패치 시점 수직 주석선: 패치율이 처음 100%에 닿은 스캔.
+  const patchIdx = points.findIndex(p => (Number(p.patch_rate) || 0) >= 100);
+  if (patchIdx >= 0) {
+    const px = xAt(patchIdx);
+    svg.appendChild(svgEl("line", {x1: px, y1: PT, x2: px, y2: H - PB, stroke: "#22c55e", "stroke-width": 1, "stroke-dasharray": "4 3"}));
+    svg.appendChild(svgText(px + 4, PT + 12, "패치 적용", {"font-size": 11, fill: "#0a7a2f", "font-weight": 700}));
+  }
   line(p => yCount(Number(p.assets) || 0), "#16283f");
   line(p => yCount(Number(p.vuln) || 0), "#b00020");
   line(p => yRate(Number(p.patch_rate) || 0), "#22c55e");
@@ -3413,12 +3880,37 @@ async function loadTimeline() {
       dot.appendChild(title);
       svg.appendChild(dot);
     });
-    svg.appendChild(svgText(x, H - 12, fmtTime(p.started_at).slice(5, 16), {"text-anchor": "middle", "font-size": 11, fill: "var(--muted)"}));
+    svg.appendChild(svgText(x, H - 12, "#" + p.scan_id, {"text-anchor": "middle", "font-size": 11, fill: "var(--muted)"}));
   });
   chart.appendChild(svg);
+  // 차트 아래 근거 표: 스캔 #·시각·자산·취약·패치율
+  const tlTable = clearEl(document.getElementById("timeline-table"));
+  headerRow(tlTable, ["스캔", "시작", "자산", "취약", "패치율"]);
+  points.forEach(p => {
+    const tr = el("tr");
+    tr.appendChild(tdText("#" + p.scan_id, "mono"));
+    tr.appendChild(tdText(fmtTime(p.started_at), "mono"));
+    tr.appendChild(tdText(p.assets));
+    tr.appendChild(tdText(p.vuln));
+    tr.appendChild(tdText((p.patch_rate == null ? "-" : p.patch_rate) + "%"));
+    tlTable.appendChild(tr);
+  });
 }
 
 // --- 사고 재현 모드 ---
+// 사고 카드 상단 판결 스트립: 현재 모드 기준 기대 판정(재현 결과는 리플레이 실행 시 표시된다)
+function incidentStripEl() {
+  const strip = el("div", "inc-strip");
+  if (lastMode === true) { strip.classList.add("blocked"); strip.textContent = "차단됩니다 — 현재 패치 모드"; }
+  else if (lastMode === false) { strip.classList.add("reproduced"); strip.textContent = "우리 환경에서도 재현됩니다 — 현재 취약 모드"; }
+  else { strip.classList.add("unknown"); strip.textContent = "모드 확인 후 판정 — 스캔을 실행하면 모드가 표시됩니다"; }
+  return strip;
+}
+function incidentStripClass() {
+  if (lastMode === true) return "strip-blocked";
+  if (lastMode === false) return "strip-reproduced";
+  return "";
+}
 async function loadIncidents() {
   const statusEl = document.getElementById("incidents-status");
   const listEl = clearEl(document.getElementById("incidents-list"));
@@ -3431,6 +3923,9 @@ async function loadIncidents() {
   list.forEach(sc => {
     const id = sc.scenario_id || sc.id;
     const card = el("div", "inc-card");
+    const stripCls = incidentStripClass();
+    if (stripCls) card.classList.add(stripCls);
+    card.appendChild(incidentStripEl());
     card.appendChild(el("h3", null, sc.incident_name || sc.name || id));
     card.appendChild(el("div", "inc-date", sc.incident_date || sc.date || ""));
     card.appendChild(el("div", "inc-summary", sc.summary || ""));
@@ -3507,7 +4002,10 @@ function drawAuthzSvg(container, nodes, edges, capPerCol, showEdgeLabels) {
   const labelLines = label => {
     const s = String(label || "");
     if (s.length <= 18) return [s];
-    return [s.slice(0, 18), s.slice(18, 36)];
+    let cut = 18;
+    const sp = s.lastIndexOf(" ", 18);
+    if (sp > 8) cut = sp;
+    return [s.slice(0, cut), s.slice(cut).replace(/^ /, "")];
   };
   edges.forEach(e => {
     if (!shown.has(e.from) || !shown.has(e.to)) return;
@@ -3584,6 +4082,25 @@ async function loadAuthzMap() {
   }
   statusEl.textContent = "노드 " + nodes.length + "개 · 간선 " + edges.length + "개";
   drawAuthzSvg(mapEl, nodes, edges, 0);
+  // 오른쪽 사이드 패널: 취약 경로 상위 3개 + 미등재 자산
+  const vulnEdges = edges.filter(e => e.status === "vulnerable").slice(0, 3);
+  const vpList = clearEl(document.getElementById("authz-vuln-paths"));
+  if (vulnEdges.length) {
+    vulnEdges.forEach(e => {
+      const li = el("li", "vuln-path");
+      li.textContent = (e.from || "") + " → " + (e.to || "") + (e.label ? " · " + e.label : "") + (e.rule ? " (" + e.rule + ")" : "");
+      vpList.appendChild(li);
+    });
+  } else {
+    vpList.appendChild(el("li", "hint", "취약 경로가 없습니다."));
+  }
+  const unList = clearEl(document.getElementById("authz-unreg-list"));
+  const unreg = allAssets.filter(a => a.registered === false);
+  if (unreg.length) {
+    unreg.forEach(a => unList.appendChild(el("li", null, a.asset || "")));
+  } else {
+    unList.appendChild(el("li", "hint", "미등재 자산이 없습니다."));
+  }
 }
 // 첫 화면 인가 지도 미니 위젯 (인가 지도 뷰와 같은 데이터)
 async function loadOverviewAuthz() {
@@ -3622,6 +4139,9 @@ async function loadIncidentTeaser() {
   list.slice(0, 3).forEach(sc => {
     const id = sc.scenario_id || sc.id;
     const card = el("div", "inc-card");
+    const stripCls = incidentStripClass();
+    if (stripCls) card.classList.add(stripCls);
+    card.appendChild(incidentStripEl());
     card.appendChild(el("h3", null, sc.incident_name || sc.name || id));
     card.appendChild(el("div", "inc-date", sc.incident_date || sc.date || ""));
     card.appendChild(el("div", "inc-summary", sc.summary || ""));
@@ -3638,6 +4158,22 @@ async function loadIncidentTeaser() {
 }
 
 // --- 패치 증명서 ---
+// 증명서 해시 복사 (전체 해시는 접기 없이 복사 버튼으로만 노출한다)
+function copyCertHash(hash) {
+  const done = () => { document.getElementById("certificate-status").textContent = "해시를 복사했습니다."; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(hash).then(done, () => fallbackCopyCertHash(hash));
+  } else { fallbackCopyCertHash(hash); }
+}
+function fallbackCopyCertHash(hash) {
+  const ta = document.createElement("textarea");
+  ta.value = hash;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  document.getElementById("certificate-status").textContent = "해시를 복사했습니다.";
+}
 async function issueCertificate() {
   const statusEl = document.getElementById("certificate-status");
   const failedEl = document.getElementById("certificate-failed");
@@ -3679,7 +4215,20 @@ async function issueCertificate() {
   field("차단 단계", (d.steps_blocked == null ? "-" : d.steps_blocked) + "/" + (d.steps_total == null ? "-" : d.steps_total));
   const audit = d.audit || {};
   field("감사 체인", (audit.ok ? "정상" : "깨짐") + " — " + (audit.total == null ? "-" : audit.total) + "개 항목");
-  if (audit.entry_hash) field("감사 해시", audit.entry_hash, true);
+  if (audit.entry_hash) {
+    const row = el("div", "cert-field");
+    row.appendChild(el("span", "cert-label", "감사 해시"));
+    const short = String(audit.entry_hash).slice(0, 16) + "…" + String(audit.entry_hash).slice(-4);
+    row.appendChild(el("span", "cert-hash-short", short));
+    const copyBtn = el("button", "btn-ghost", "복사");
+    copyBtn.style.padding = "2px 10px";
+    copyBtn.addEventListener("click", () => copyCertHash(audit.entry_hash));
+    row.appendChild(copyBtn);
+    fields.appendChild(row);
+  }
+  const hero = document.getElementById("certificate-hero");
+  if (hero) hero.textContent = (d.steps_blocked == null ? "-" : d.steps_blocked) + "/" + (d.steps_total == null ? "-" : d.steps_total) + " 단계 차단";
+  document.getElementById("certificate-empty").style.display = "none";
   document.getElementById("certificate-seal").textContent =
     "SideDoor 검증 봉인 — 위 내용은 사이드도어의 패치 전후 재검증 결과이며, 감사 로그 해시 체인으로 검증할 수 있습니다.";
   const dl = document.getElementById("certificate-download");

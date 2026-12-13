@@ -1643,6 +1643,17 @@ def main() -> int:
         ok &= check("타임랩스: 각 포인트에 scan_id·started_at·assets·vuln·patch_rate",
                     _tl_fields_ok,
                     f"sample={_points[0] if _points else None}")
+        # patch_rate 단위 계약: 백분율(0~100). 0~1 소수를 보내도 0<=x<=100
+        # 검사는 통과해 버그를 가렸으므로, 완전 패치 스캔(vuln 0)은 100%,
+        # 취약이 남은 스캔은 100% 미만이어야 한다는 단위 판별 검사를 둔다.
+        _tl_unit_ok = (
+            any(p.get("vuln") == 0 and p.get("patch_rate") == 100
+                for p in _points)
+            and any(p.get("vuln", 0) > 0 and p.get("patch_rate", 100) < 100
+                    for p in _points))
+        ok &= check("타임랩스: patch_rate는 백분율 — 완전 패치 100%·취약 잔존 100% 미만",
+                    _tl_unit_ok,
+                    f"rates={[(p.get('vuln'), p.get('patch_rate')) for p in _points]}")
 
         # 14b) 원클릭 증적 팩: POST /api/evidence/package + 다운로드
         s, body = post(f"{APP}/api/evidence/package", {})

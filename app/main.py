@@ -117,7 +117,10 @@ STATE: dict = {"assets": [], "findings": [], "verify": None, "report_path": None
                "multi_assets": None, "multi_findings": None, "multi_verify": None,
                "cloud": None, "history": None,
                "unregistered": None, "multi_unregistered": None,
-               "evidence_package": None}
+               "evidence_package": None,
+               # 목업 모드: POST /api/mode가 쓴다. "patched"|"vulnerable"|None(미확인).
+               # 프론트는 /api/state의 mode(문자열) 또는 patched(불리언)를 본다.
+               "mode": None, "patched": None}
 
 
 class BaseUrlIn(BaseModel):
@@ -860,6 +863,10 @@ def api_verify(body: ApproveIn, user: dict = Depends(require_operator)):
     if not body.approved:
         raise HTTPException(status_code=400, detail="검증은 사람 승인이 필요합니다. approved=true로 보내세요.")
     result = verify(BASE_URL)
+    # verify()는 패치 모드 점검 뒤 항상 취약 모드로 복원하므로 STATE 모드도
+    # 취약 모드로 맞춘다 (안 그러면 /api/mode로 바꾼 패치 모드 표시가 남는다).
+    STATE["mode"] = "vulnerable"
+    STATE["patched"] = False
     # 검증 전후 점검을 스캔 이력에 기록한다 — 증적 패키지 "패치 전/후 스캔 #"
     # 이 실제 스캔 ID를 가리키게 하기 위해서다. verify 흐름이 스캔을 기록하지
     # 않으면 증적 패키지는 스캔 ID를 None으로만 보여줄 수밖에 없었다.
@@ -895,8 +902,13 @@ def api_mode(body: ModeIn, user: dict = Depends(require_operator)):
         r = client.post(f"{BASE_URL}/admin/mode", json={"patched": body.patched},
                         headers={"X-Admin-Token": ADMIN_TOKEN})
         r.raise_for_status()
+    # 모드를 STATE에도 기록한다 — 그래야 /api/state가 현재 모드를 돌려주고
+    # 대시보드 필·사고 카드 판결 스트립·스캔 뷰 모드 카드가 "알 수 없음"에서
+    # 벗어난다. 목업 동작 자체는 위 /admin/mode 호출이 그대로 담당한다.
+    STATE["mode"] = "patched" if body.patched else "vulnerable"
+    STATE["patched"] = body.patched
     _audit(user, "mode_change", f"patched={body.patched}")
-    return {"patched": body.patched}
+    return {"patched": body.patched, "mode": STATE["mode"]}
 
 
 @app.get("/api/report", response_class=PlainTextResponse)
@@ -1094,6 +1106,24 @@ def api_verify_all(body: ApproveIn, user: dict = Depends(require_operator)):
         raise HTTPException(status_code=400, detail="검증은 사람 승인이 필요합니다. approved=true로 보내세요.")
     result = verify_all(_enabled_target_names())
     STATE["multi_verify"] = result
+    # verify_all()은 시스템별로 패치 모드 점검 뒤 항상 취약 모드로 복원하므로
+    # STATE 모드도 취약 모드로 맞춘다.
+    STATE["mode"] = "vulnerable"
+    STATE["patched"] = False
+    # 전체 검증만 해도 개요 KPI·증적·보고서가 "미검증"/"스캔 없음"이 되지 않게
+    # 단일 검증과 같은 모양으로 STATE["verify"]도 채운다. PP-01 상태는
+    # recruiter 시스템 값을 대표값으로 쓴다 (3개 목업이 같은 동작이라 값은
+    # 같다). 단일 스캔 ID가 없어 before/after scan_id는 None이다.
+    _rep = result["systems"].get("recruiter") or next(iter(result["systems"].values()), {})
+    STATE["verify"] = {
+        "before_vuln": result.get("total_before"),
+        "after_vuln": result.get("total_after"),
+        "before_pp01_status": _rep.get("before_pp01_status"),
+        "patched_pp01_status": _rep.get("patched_pp01_status"),
+        "conclusion": "3개 시스템 전체 패치 후 취약 0건이면 검증 성공.",
+        "before_scan_id": None,
+        "after_scan_id": None,
+    }
     # B단계: 검증 결과를 lifecycle과 연결한다 (해결 → 재스캔 검증 / 조치 중).
     before = [dict(f, system=name) for name, s in result["systems"].items()
               for f in s.get("before", [])]
@@ -1184,9 +1214,10 @@ def api_agent_run(body: ApproveIn, user: dict = Depends(require_operator)):
 def api_history_timeline(limit: int = 50, user: dict = Depends(require_viewer)):
     """공격면 타임랩스: 스캔 이력의 시계열 포인트 (started_at 오름차순).
 
-    patch_rate = 해당 스캔의 양호/(양호+취약) 비율
-               = (전체 finding 수 - 취약 수) / 전체 finding 수.
-    DB에 저장된 스캔 행·finding 행으로 계산한다. finding이 0건이면 0.0.
+    patch_rate = 해당 스캔의 양호/(양호+취약) 비율을 백분율(0~100)로 반환한다.
+    프론트(loadTimeline)는 범례·Y축·"패치 적용" 주석선(>= 100)을 모두 0~100%
+    기준으로 그리므로, 0~1 소수로 보내면 주석선이 뜨지 않고 범례가
+    "현재 1%"처럼 나온다. 계약: patch_rate는 백분율이다.
     mode 필드는 생략한다: scans 테이블에 mode 컬럼이 없어 스캔 행에서
     모드를 도출할 수 없다 (필요 시 store.py에 scans.mode 컬럼 +
     record_scan(mode) 파라미터 추가가 필요하다 — 코디네이터 참고).
@@ -1198,7 +1229,7 @@ def api_history_timeline(limit: int = 50, user: dict = Depends(require_viewer)):
         findings = detail["findings"] if detail else []
         total = len(findings)
         vuln = sum(1 for f in findings if f.get("vulnerable"))
-        patch_rate = round((total - vuln) / total, 3) if total else 0.0
+        patch_rate = round((total - vuln) / total * 100, 1) if total else 0.0
         points.append({"scan_id": s["id"], "started_at": s["started_at"],
                        "assets": s["assets_count"], "vuln": vuln,
                        "patch_rate": patch_rate})
@@ -1212,16 +1243,23 @@ def _evidence_before_after(store) -> tuple[dict, dict]:
     verify 흐름은 전후 점검을 스캔 이력에 기록하므로(verify-before/
     verify-after 스캔) 그 스캔 ID·자산 수를 쓴다. 기록이 없는 구버전
     verify 결과면 scan_id는 None이다.
+    1순위 분기는 스캔 ID가 있을 때만 탄다: verify-all 합성 verify는
+    scan_id가 없어서, 타면 스캔 이력 휴리스틱이 찾아낼 실제 스캔 ID를
+    가려버리기 때문이다.
     2순위: verify 기록이 없으면 스캔 이력 휴리스틱 — 최근 취약 스캔
     (vuln_count > 0)을 before, 최근 양호 스캔(vuln_count == 0)을 after로
     쓴다 (assets_count·scan_id는 스캔 행 값 그대로). scans 테이블에
     mode 컬럼이 없어 스캔 행만으로는 취약 모드 스캔과 패치 모드 스캔을
     구분할 수 없기 때문에 휴리스틱에 의존한다.
+    3순위: 그래도 빈 쪽이 있으면 multi_verify 합계로 채운다 — 전체 검증
+    (verify-all)만 한 경우 이력에 패치 후 스캔이 없어도 전후 취약 건수를
+    보여준다. 단일 스캔 ID는 없어 scan_id는 None 그대로 둔다.
     근거가 없으면 None으로 채운다 — 없는 패치 후 스캔을 "0건"으로
     꾸미지 않는다. 프론트는 None을 "스캔 없음"으로 표시한다.
     """
     verify = STATE.get("verify")
-    if verify:
+    if verify and (verify.get("before_scan_id") is not None
+                   or verify.get("after_scan_id") is not None):
         def _from_verify(vuln_key, scan_key):
             sid = verify.get(scan_key)
             assets_n = len(STATE.get("assets", []))
@@ -1243,6 +1281,15 @@ def _evidence_before_after(store) -> tuple[dict, dict]:
             after = {"vuln": 0, "assets": s["assets_count"], "scan_id": s["id"]}
         if before["scan_id"] is not None and after["scan_id"] is not None:
             break
+    mv = STATE.get("multi_verify")
+    if mv:
+        assets_n = len(STATE.get("assets", []))
+        if before["vuln"] is None:
+            before = {"vuln": int(mv["total_before"]), "assets": assets_n,
+                      "scan_id": None}
+        if after["vuln"] is None:
+            after = {"vuln": int(mv["total_after"]), "assets": assets_n,
+                     "scan_id": None}
     return before, after
 
 
@@ -1398,6 +1445,11 @@ def api_theater_compare(body: TheaterIn, user: dict = Depends(require_operator))
     finally:
         # 원래 모드로 복원 (성공·실패 여부와 무관하게 반드시 실행).
         _set_mode(base_url, original_patched)
+    if base_url == BASE_URL:
+        # 극장은 원래 모드로 복원하므로 STATE 모드도 원래 값으로 맞춘다
+        # (STATE가 아직 None이면 이번에 처음 알게 된 참값이다).
+        STATE["mode"] = "patched" if original_patched else "vulnerable"
+        STATE["patched"] = original_patched
     _audit(user, "theater_compare",
            f"극장 비교 {body.target} 취약 {vulnerable['vuln_count']}건/"
            f"패치 {patched['vuln_count']}건 exfil "

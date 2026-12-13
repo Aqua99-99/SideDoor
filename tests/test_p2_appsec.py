@@ -309,8 +309,8 @@ def run_unit_checks() -> bool:
         pts = [p for p in pts if p["scan_id"] in (sid1, sid2)]
         rate_ok = (len(pts) == 2 and pts[0]["scan_id"] == sid1
                    and pts[1]["scan_id"] == sid2
-                   and pts[0]["patch_rate"] == 0.5   # 4건 중 2건 양호
-                   and pts[1]["patch_rate"] == 1.0)  # 4건 전부 양호
+                   and pts[0]["patch_rate"] == 50.0   # 4건 중 2건 양호 → 50%
+                   and pts[1]["patch_rate"] == 100.0)  # 4건 전부 양호 → 100%
         ok &= check("TIMELINE started_at 오름차순 + patch_rate 공식",
                     rate_ok, f"points={pts}")
         ok &= check("TIMELINE 포인트에 mode 필드 없음 (스캔 행에서 도출 불가)",
