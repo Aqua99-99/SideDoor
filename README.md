@@ -9,7 +9,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-v3.3.1-16283f" alt="version v3.3.1">
   <img src="https://img.shields.io/badge/ruleset-PP--3.2-16283f" alt="ruleset PP-3.2">
-  <img src="https://img.shields.io/badge/E2E-256%20ALL%20PASS-22c55e" alt="E2E 256 ALL PASS">
+  <img src="https://img.shields.io/badge/E2E-271%20ALL%20PASS-22c55e" alt="E2E 271 ALL PASS">
 </p>
 
 ---
@@ -26,7 +26,7 @@
 
 | 항목 | 결과 |
 | --- | --- |
-| E2E 테스트 | 256개 검사 ALL PASS (2026-12-12 마지막 실행) |
+| E2E 테스트 | 271개 검사 ALL PASS (2026-12-13 마지막 실행) |
 | 발견 자산 | 72개 (시스템 3개 × 24개) |
 | 점검 룰 | PP-01~PP-11, 11종 (룰셋 PP-3.2) |
 | 취약 건수 | 취약 모드 33건 → 패치 후 0건 |
@@ -34,7 +34,7 @@
 | 감사 로그 | SHA-256 해시 체인, 위변조 검증 통과 |
 | 발견 방식 | 워드리스트 52개 경로 + 재귀 깊이 2, soft-404 보정 |
 
-## 사용 과정 — 로그인부터 보고서까지
+## 사용 과정 — 로그인부터 패치 증명서까지
 
 스크린샷은 실제 운영 콘솔 화면이다. 목업이나 생성 이미지를 쓰지 않는다.
 
@@ -79,6 +79,42 @@
 ![보고서 화면](docs/screenshots/07-report.png)
 
 PDF / Markdown / JSON / CSV / 평가기준 형식(JSON·CSV)으로 내보낸다. PDF 보고서에는 스캔 요약·규칙별 결과·패치 전후 비교·클라우드 상관·lifecycle 요약·등록 대상 목록(책임자·중요도·최종 확인일)·미등재 자산·평가기준 형식 매핑·은행 제출용 증적(점검 범위·방법·결과·재검증·감사 로그 해시)이 들어간다. 증적 보존 기간은 1년 이상을 목표로 명시한다(전자금융감독규정 제15조 제3항 취지).
+
+### 8. 라이브 공격 극장
+
+![라이브 공격 극장](docs/screenshots/08-theater.png)
+
+같은 6단계 공격 체인을 취약 모드와 패치 모드에서 나란히 재현한다. 취약 모드에서는 취약 11건·100건 조회 성공, 패치 모드에서는 취약 0건·유출 차단으로 결과가 갈린다. 재현 실행에는 승인 센터의 실행 승인이 필요하다.
+
+### 9. 원클릭 증적 패키지
+
+![원클릭 증적 패키지](docs/screenshots/09-evidence.png)
+
+패치 전후 검증 결과와 감사 체인, 보고서·SARIF를 한 번에 묶어 증적 패키지(zip)로 만든다. 은행 제출용 증적(점검 범위·방법·결과·재검증·감사 로그 해시)이 들어간다.
+
+### 10. 공격면 타임랩스
+
+![공격면 타임랩스](docs/screenshots/10-timelapse.png)
+
+스캔 이력(스캔 ID·시각·자산 수·취약 건수·패치율)을 시간축 꺾은선 그래프로 보여준다. 자산 수·취약 건수는 왼쪽 축(건수), 패치율은 오른쪽 축(%)이다.
+
+### 11. 사고 재현 모드
+
+![사고 재현 모드](docs/screenshots/11-incident.png)
+
+2026년 한국 금융 사고 시나리오(현대카드·산업은행·금융보안원·NHN페이코 등)를 골라 우리 환경에서 재현한다. 같은 패턴이 우리 시스템에도 통하는지 PP 룰 판정(취약/양호)으로 확인한다.
+
+### 12. 인가 지도
+
+![인가 지도](docs/screenshots/12-authzmap.png)
+
+행위자(actor) — 시스템(system) — 자원(resource) 인가 관계를 지도로 그린다. 취약한 경로는 빨강, 양호한 경로는 초록으로 표시한다. 화면 기준 노드 12개·간선 13개다.
+
+### 13. 패치 증명서
+
+![패치 증명서](docs/screenshots/13-certificate.png)
+
+패치 전후 검증을 마친 대상에 패치 증명서를 발급한다. 증명서에는 차단 단계, 발급 시각, 감사 체인 해시가 들어간다. 모든 악용 단계가 차단돼야 발급된다.
 
 ## 핵심 기능
 
@@ -151,7 +187,7 @@ curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/no
 python3 -m venv .venv && .venv/bin/pip install fonttools
 .venv/bin/python scripts/subset_font.py /tmp/NotoSansKR.ttf
 ./run.sh          # 목업 3개 + 내부 서비스 + 대시보드 기동
-./run.sh test     # E2E 테스트 1회 (256개 검사 전부 통과 기대)
+./run.sh test     # E2E 테스트 1회 (271개 검사 전부 통과 기대)
 ./stop.sh         # 종료
 ```
 

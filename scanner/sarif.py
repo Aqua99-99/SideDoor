@@ -230,6 +230,13 @@ def _result(finding: dict, base_url: str | None) -> dict:
     system = finding.get("system")
     if system:
         result["properties"]["system"] = str(system)
+    verification = finding.get("verification")
+    if isinstance(verification, dict) and verification.get("status"):
+        result["properties"]["verification_status"] = str(verification["status"])
+        if verification.get("basis"):
+            result["properties"]["verification_basis"] = str(verification["basis"])
+        if verification.get("method"):
+            result["properties"]["verification_method"] = str(verification["method"])
     return result
 
 
@@ -258,6 +265,12 @@ def build_sarif(findings: list[dict], metadata: dict | None = None) -> dict:
 
     vuln_count = sum(1 for f in findings if f.get("vulnerable"))
     indeterminate_count = sum(1 for f in findings if _is_indeterminate(f))
+    verification_counts = {"verified": 0, "refuted": 0, "undetermined": 0}
+    for f in findings:
+        v = f.get("verification") or {}
+        status = str(v.get("status") or "")
+        if status in verification_counts:
+            verification_counts[status] += 1
 
     run: dict = {
         "tool": {
@@ -274,6 +287,7 @@ def build_sarif(findings: list[dict], metadata: dict | None = None) -> dict:
             "findings": len(findings),
             "vulnerable": vuln_count,
             "indeterminate": indeterminate_count,
+            "verification": verification_counts,
         },
     }
     if base_url:

@@ -107,16 +107,28 @@ def build_report(base_url: str, assets: list[dict], findings: list[dict],
         "## 3. 발견 사항 요약",
         f"- 점검 룰: {len(findings)}종, 취약 판정: {len(vulns)}건",
         "",
-        "| 룰 | 항목 | 위험도 | 점수 | 판정 |",
-        "|---|---|---|---|---|",
+        "| 룰 | 항목 | 위험도 | 점수 | 판정 | 독립 검증 |",
+        "|---|---|---|---|---|---|",
     ]
     for f in findings:
-        lines.append(f"| {f['rule']} | {f['title']} | {f['severity']} | {f.get('score', 0)} | {f['status']} |")
+        ver = f.get("verification") or {}
+        ver_label = {"verified": "확인", "refuted": "반박",
+                     "undetermined": "판정 불가"}.get(
+                         str(ver.get("status") or ""), "미검증")
+        lines.append(f"| {f['rule']} | {f['title']} | {f['severity']} | {f.get('score', 0)} | {f['status']} | {ver_label} |")
     lines += ["", "## 4. 항목별 상세", ""]
     for f in findings:
         lines += [
             f"### {f['rule']} {f['title']} — {f['status']} ({f.get('score', 0)}점)",
             f"- 근거: {f['evidence']}",
+        ]
+        ver = f.get("verification") or {}
+        if ver.get("status"):
+            ver_label = {"verified": "확인", "refuted": "반박",
+                         "undetermined": "판정 불가"}.get(
+                             str(ver.get("status") or ""), "미검증")
+            lines.append(f"- 독립 검증: {ver_label} — {ver.get('basis', '')}")
+        lines += [
             f"- 설명: {f['detail']}",
         ]
         if f.get("formula"):

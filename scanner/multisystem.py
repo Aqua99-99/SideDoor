@@ -18,6 +18,7 @@ from .checks import run_checks
 from .config import COMPOSE_MODE
 from .discovery import discover
 from .risk import score_all
+from .verifier import METHOD, summarize_verification, verify_findings
 from .verify import verify
 
 
@@ -56,21 +57,44 @@ def discover_all(names: list[str] | None = None) -> dict:
 
 
 def scan_all(names: list[str] | None = None) -> dict:
-    """시스템별 점검 결과. {"systems": {name: {...}}, "total_findings", "total_vuln"}."""
+    """시스템별 점검 결과. {"systems": {name: {...}}, "total_findings", "total_vuln"}.
+
+    단일 스캔(/api/scan)과 같은 독립 검증자를 시스템마다 적용한다.
+    재점검 실패가 스캔을 망가뜨리지 않게 verifier 안에서 undetermined로
+    기록된다. 시스템별 verification 요약 + 전체 합산 요약을 함께 반환한다.
+    """
     systems: dict = {}
     total_findings = 0
     total_vuln = 0
+    total_verified = 0
+    total_refuted = 0
+    total_undetermined = 0
     for t in targets(names):
         findings = score_all(run_checks(t["base_url"]))
         for f in findings:
             f["system"] = t["name"]
+        # 독립 검증자: 보고 전 같은 룰을 한 번 더 재실행해 오탐을 걸러낸다.
+        findings = verify_findings(t["base_url"], findings)
+        for f in findings:
+            f["system"] = t["name"]
+        verification = summarize_verification(findings)
         vuln = sum(1 for f in findings if f["vulnerable"])
         systems[t["name"]] = {"base_url": t["base_url"], "count": len(findings),
-                              "vuln_count": vuln, "findings": findings}
+                              "vuln_count": vuln, "findings": findings,
+                              "verification": verification}
         total_findings += len(findings)
         total_vuln += vuln
+        total_verified += verification["verified"]
+        total_refuted += verification["refuted"]
+        total_undetermined += verification["undetermined"]
     return {"systems": systems, "total_findings": total_findings,
-            "total_vuln": total_vuln}
+            "total_vuln": total_vuln,
+            "verification": {"total": total_findings,
+                             "verified": total_verified,
+                             "refuted": total_refuted,
+                             "undetermined": total_undetermined,
+                             "unverified": 0,
+                             "method": METHOD}}
 
 
 def verify_all(names: list[str] | None = None) -> dict:

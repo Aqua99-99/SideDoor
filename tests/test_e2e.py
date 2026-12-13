@@ -281,6 +281,24 @@ def main() -> int:
                     s == 200 and saved.get("vuln_count") == 11
                     and len(saved.get("findings", [])) == 11,
                     f"scan_id={scan_id}, vuln={saved.get('vuln_count')}")
+        # 독립 검증자: 보고 전 재점검 — 취약 모드라 재점검도 일치해 전부 verified
+        _ver = data.get("verification", {}) if isinstance(data, dict) else {}
+        ok &= check("독립 검증자: 스캔 응답에 verification 요약 (verified 11건)",
+                    _ver.get("verified") == 11 and _ver.get("total") == 11
+                    and _ver.get("refuted") == 0,
+                    f"verification={_ver}")
+        ok &= check("독립 검증자: 발견마다 verification.status=verified 기록",
+                    len(data.get("findings", [])) == 11
+                    and all(isinstance(f.get("verification"), dict)
+                            and f["verification"].get("status") == "verified"
+                            and f["verification"].get("basis")
+                            for f in data.get("findings", [])),
+                    f"sample={data.get('findings', [{}])[0].get('verification')}")
+        s, body = get(f"{APP}/api/export?format=sarif")
+        ok &= check("독립 검증자: SARIF 증적에 verification_status 포함",
+                    s == 200 and "verification_status" in body
+                    and body.count("verification_status") >= 11,
+                    f"HTTP {s}, occurrences={body.count('verification_status') if s == 200 else 0}")
 
         # 3) 패치 전 뚫림 직접 확인 (PP-01)
         s, _ = get(f"{MOCK}/recruiter/loans/75", {"X-Recruiter-Token": "token-a"})
@@ -505,6 +523,25 @@ def main() -> int:
                     s == 200 and data.get("total_vuln") == 33
                     and all(c == 11 for c in per_v.values()),
                     f"total_vuln={data.get('total_vuln')}, per={per_v}")
+        # 독립 검증자: 멀티 스캔에도 시스템별·전체 검증 요약 연결
+        per_ver = {n: v.get("verification", {}) for n, v in data.get("systems", {}).items()}
+        ok &= check("멀티 검증자: 시스템별 verification 요약 (확인 11건)",
+                    s == 200 and all(v.get("verified") == 11 and v.get("total") == 11
+                                    for v in per_ver.values()),
+                    f"per={per_ver}")
+        _mver = data.get("verification", {})
+        ok &= check("멀티 검증자: 전체 verification 요약 (확인 33건)",
+                    _mver.get("verified") == 33 and _mver.get("total") == 33
+                    and _mver.get("refuted") == 0 and _mver.get("undetermined") == 0,
+                    f"verification={_mver}")
+        _all_f = [f for v in data.get("systems", {}).values() for f in v.get("findings", [])]
+        ok &= check("멀티 검증자: 발견 33건마다 verification.status=verified + 근거",
+                    len(_all_f) == 33 and all(
+                        isinstance(f.get("verification"), dict)
+                        and f["verification"].get("status") == "verified"
+                        and f["verification"].get("basis")
+                        for f in _all_f),
+                    f"count={len(_all_f)}, sample={_all_f[0].get('verification') if _all_f else None}")
         # 3개 시스템 전체 검증: 33건 -> 0건 (승인 필요)
         s, body = post(f"{APP}/api/verify-all", {"approved": False})
         ok &= check("멀티 가드레일: 승인 없는 전체 검증 거부", s == 400, f"HTTP {s}")
@@ -531,10 +568,17 @@ def main() -> int:
         s, body = get(f"{APP}/api/report")
         ok &= check("보고서: 클라우드 상관 섹션 포함",
                     s == 200 and "클라우드 상관" in body, f"HTTP {s}")
+        # 보고서·대시보드: 발견별 독립 검증 상세 표시
+        ok &= check("보고서: 발견 표에 독립 검증 열 + 확인 표시",
+                    s == 200 and "독립 검증" in body and "확인" in body, f"HTTP {s}")
         # 대시보드에 멀티 시스템 뷰 포함
         s, body = get(f"{APP}/")
         ok &= check("대시보드: 멀티 시스템 뷰 포함",
                     s == 200 and "멀티 시스템" in body, f"HTTP {s}")
+        ok &= check("대시보드: 발견 표에 독립 검증 열 + 상태 칩",
+                    s == 200 and "독립 검증" in body and "chip-verified" in body
+                    and "chip-refuted" in body and "chip-undetermined" in body
+                    and "검증 확인" in body and "반박됨" in body, f"HTTP {s}")
 
         # 9) 이력·조치 가이드·내보내기 + 다크 모드 (PP-2.1)
         # 조치 가이드: 룰 11종 전종, PP-06은 파라미터 바인딩 코드
@@ -1026,6 +1070,12 @@ def main() -> int:
                     and pp01.get("평가_분야") == "접근통제" and pp01.get("결과") == "취약"
                     and pp01.get("증적") != "",
                     f"HTTP {s}, items={len(items)}")
+        ok &= check("피벗 평가기준: 항목마다 검증_상태 + 독립_검증 요약 (확인 33건)",
+                    all(i.get("검증_상태") == "확인" and i.get("검증_근거")
+                        for i in items)
+                    and data.get("독립_검증", {}).get("확인") == 33,
+                    f"sample={items[0].get('검증_상태') if items else None}, "
+                    f"summary={data.get('독립_검증')}")
         ok &= check("피벗 평가기준: 869개 항목 전체 매핑 아님 명시",
                     "869개 항목 전체" in data.get("주의", "") and "아니다" in data.get("주의", ""),
                     data.get("주의", "")[:60])
@@ -1608,6 +1658,10 @@ def main() -> int:
                     and "before" in _man and "after" in _man
                     and bool(_man.get("download_url")),
                     f"HTTP {s}, keys={sorted(_man)}")
+        ok &= check("증적 팩: 패치 전후 스캔 ID 기록됨 (verify-before/after 스캔)",
+                    isinstance(_man.get("before", {}).get("scan_id"), int)
+                    and isinstance(_man.get("after", {}).get("scan_id"), int),
+                    f"before={_man.get('before')}, after={_man.get('after')}")
         ok &= check("증적 팩: files 3개 + download_url",
                     len(_files) == 3
                     and all(n in json.dumps(_files, ensure_ascii=False)
@@ -1699,8 +1753,8 @@ def main() -> int:
         else:
             _scen_list = []
         _scen_ids = {x.get("scenario_id") for x in _scen_list if isinstance(x, dict)}
-        ok &= check("인시던트: 시나리오 5개 이상 (artex-financial 포함)",
-                    s == 200 and len(_scen_list) >= 5 and "artex-financial" in _scen_ids,
+        ok &= check("인시던트: 시나리오 6개 이상 (samsung-securities 포함)",
+                    s == 200 and len(_scen_list) >= 6 and "samsung-securities" in _scen_ids,
                     f"HTTP {s}, scenarios={len(_scen_list)}, ids={sorted(_scen_ids)}")
         ok &= check("인시던트: 각 시나리오에 scenario_id·incident_name·summary·mapped_rules",
                     len(_scen_list) > 0
@@ -1711,6 +1765,13 @@ def main() -> int:
                             and len(x["mapped_rules"]) > 0
                             for x in _scen_list),
                     f"sample={_scen_list[0] if _scen_list else None}")
+        _kdb_scen = next((x for x in _scen_list
+                          if x.get("scenario_id") == "kdb"), {})
+        ok &= check("인시던트: kdb 시나리오에 2차 파동 메모 포함 (21:40·394·216명 확정)",
+                    "2차 파동" in _kdb_scen.get("second_wave_note", "")
+                    and "394" in _kdb_scen.get("second_wave_note", "")
+                    and "216명 확정" in _kdb_scen.get("second_wave_note", ""),
+                    f"note={_kdb_scen.get('second_wave_note', '')[:80]}")
 
         # 15b) 인시던트 리플레이 — 승인 거부, 취약 모드 reproduced, 패치 모드 blocked
         s, body = post(f"{APP}/api/incidents/replay", {"scenario_id": "hyundai-card"})
@@ -1758,6 +1819,32 @@ def main() -> int:
         ok &= check("인시던트 리플레이: artex-financial 패치 모드 verdict=blocked",
                     s == 200 and _rep_ap.get("verdict") == "blocked",
                     f"HTTP {s}, verdict={_rep_ap.get('verdict')}")
+
+        # 15b-3) 인시던트 리플레이 — samsung-securities (PP-01·PP-09 매핑)
+        s, body = post(f"{APP}/api/mode", {"patched": False, "approved": True})
+        s, body = post(f"{APP}/api/incidents/replay",
+                       {"scenario_id": "samsung-securities", "approved": True})
+        _rep_s = json.loads(body) if s == 200 else {}
+        _rep_s_steps = _rep_s.get("steps", []) if isinstance(_rep_s, dict) else []
+        _rep_s_rules = [x.get("rule") for x in _rep_s_steps
+                        if isinstance(x, dict)]
+        ok &= check("인시던트 리플레이: samsung-securities 매핑 PP-01·PP-09",
+                    _rep_s_rules == ["PP-01", "PP-09"],
+                    f"rules={_rep_s_rules}")
+        ok &= check("인시던트 리플레이: samsung-securities 취약 모드 verdict=reproduced",
+                    s == 200 and _rep_s.get("verdict") == "reproduced",
+                    f"HTTP {s}, verdict={_rep_s.get('verdict')}")
+        ok &= check("인시던트 리플레이: samsung-securities mapping_note에 대리 재현 명시",
+                    "대리 확인" in _rep_s.get("mapping_note", "")
+                    and "확인 못 함" in _rep_s.get("mapping_note", ""),
+                    f"note={_rep_s.get('mapping_note', '')[:60]}")
+        s, body = post(f"{APP}/api/mode", {"patched": True, "approved": True})
+        s, body = post(f"{APP}/api/incidents/replay",
+                       {"scenario_id": "samsung-securities", "approved": True})
+        _rep_sp = json.loads(body) if s == 200 else {}
+        ok &= check("인시던트 리플레이: samsung-securities 패치 모드 verdict=blocked",
+                    s == 200 and _rep_sp.get("verdict") == "blocked",
+                    f"HTTP {s}, verdict={_rep_sp.get('verdict')}")
 
         # 15c) 인가 맵
         s, body = get(f"{APP}/api/authz/map")

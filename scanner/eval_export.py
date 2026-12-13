@@ -40,9 +40,15 @@ RULE_EVAL_MAP: dict[str, tuple[str, str]] = {
 def build_eval_export(findings: list[dict], verify: dict | None = None) -> dict:
     """점검 결과를 평가기준 형식(JSON)으로 만든다."""
     items = []
+    ver_counts = {"verified": 0, "refuted": 0, "undetermined": 0, "unverified": 0}
     for f in findings:
         rule = f.get("rule", "")
         field, criterion = RULE_EVAL_MAP.get(rule, ("기타", "사이드도어 커스텀 점검 항목"))
+        ver = f.get("verification") or {}
+        ver_status = str(ver.get("status") or "unverified")
+        ver_label = {"verified": "확인", "refuted": "반박",
+                     "undetermined": "판정 불가"}.get(ver_status, "미검증")
+        ver_counts[ver_status] = ver_counts.get(ver_status, 0) + 1
         items.append({
             "항목": rule,
             "항목명": f.get("title", ""),
@@ -52,6 +58,8 @@ def build_eval_export(findings: list[dict], verify: dict | None = None) -> dict:
             "위험도": f.get("severity", ""),
             "점수": f.get("score", 0),
             "증적": f.get("evidence", ""),
+            "검증_상태": ver_label,
+            "검증_근거": str(ver.get("basis", "")) if ver else "",
         })
     vuln = sum(1 for i in items if i["결과"] == "취약")
     out: dict = {
@@ -62,6 +70,10 @@ def build_eval_export(findings: list[dict], verify: dict | None = None) -> dict:
         "점검_룰_수": len(items),
         "취약_건수": vuln,
         "양호_건수": len(items) - vuln,
+        "독립_검증": {"확인": ver_counts["verified"], "반박": ver_counts["refuted"],
+                     "판정_불가": ver_counts["undetermined"],
+                     "미검증": ver_counts["unverified"],
+                     "방법": "독립 재점검 재실행, LLM 없음"},
         "항목": items,
     }
     if verify:

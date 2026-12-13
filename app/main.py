@@ -50,6 +50,7 @@ from scanner.pdf_report import build_pdf_report  # noqa: E402
 from scanner.report import build_report  # noqa: E402
 from scanner.risk import score_all  # noqa: E402
 from scanner.verify import _set_mode, verify  # noqa: E402
+from scanner.verifier import summarize_verification, verify_findings  # noqa: E402
 from agent.executor import run_plan  # noqa: E402
 from agent.planner import build_plan  # noqa: E402
 from cloud.correlate import correlate as correlate_cloud  # noqa: E402
@@ -830,6 +831,13 @@ def api_scan(body: BaseUrlIn, user: dict = Depends(require_operator)):
         raise HTTPException(status_code=400, detail=str(e))
     for f in findings:
         f["system"] = target["name"]
+    # 독립 검증자: 보고 전에 같은 룰을 한 번 더 재실행해 오탐을 걸러낸다.
+    # 재점검 실패가 스캔을 망가뜨리지 않게 예외는 verifier 안에서
+    # undetermined로 기록된다.
+    findings = verify_findings(body.base_url, findings)
+    for f in findings:
+        f["system"] = target["name"]
+    verification_summary = summarize_verification(findings)
     STATE["findings"] = findings
     scan_id = get_store().record_scan("single", body.base_url, STATE.get("assets", []),
                                       findings, created_by=user["username"],
@@ -843,6 +851,7 @@ def api_scan(body: BaseUrlIn, user: dict = Depends(require_operator)):
     STATE["history"] = history_overview()
     return {"findings": findings,
             "vuln_count": sum(1 for f in findings if f["vulnerable"]),
+            "verification": verification_summary,
             "scan_id": scan_id}
 
 
@@ -851,9 +860,22 @@ def api_verify(body: ApproveIn, user: dict = Depends(require_operator)):
     if not body.approved:
         raise HTTPException(status_code=400, detail="검증은 사람 승인이 필요합니다. approved=true로 보내세요.")
     result = verify(BASE_URL)
+    # 검증 전후 점검을 스캔 이력에 기록한다 — 증적 패키지 "패치 전/후 스캔 #"
+    # 이 실제 스캔 ID를 가리키게 하기 위해서다. verify 흐름이 스캔을 기록하지
+    # 않으면 증적 패키지는 스캔 ID를 None으로만 보여줄 수밖에 없었다.
+    _store = get_store()
+    _assets = STATE.get("assets", [])
+    before_scan_id = _store.record_scan("verify-before", BASE_URL, _assets,
+                                        result["before"], created_by=user["username"],
+                                        system="recruiter")
+    after_scan_id = _store.record_scan("verify-after", BASE_URL, _assets,
+                                       result["after"], created_by=user["username"],
+                                       system="recruiter")
     STATE["verify"] = {k: v for k, v in result.items() if k in
                        ("before_vuln", "after_vuln", "before_pp01_status",
                         "patched_pp01_status", "conclusion")}
+    STATE["verify"]["before_scan_id"] = before_scan_id
+    STATE["verify"]["after_scan_id"] = after_scan_id
     # 대시보드는 현재(패치 후) 상태를, 보고서는 점검 당시(패치 전) 발견을 보여준다.
     STATE["scan_findings"] = result["before"]
     STATE["findings"] = result["after"]
@@ -1187,24 +1209,32 @@ def _evidence_before_after(store) -> tuple[dict, dict]:
     """증적 패키지용 패치 전후 비교.
 
     1순위: /api/verify 흐름의 최근 before/after (STATE["verify"]).
-    scans 테이블에 mode 컬럼이 없어 스캔 행만으로는 취약 모드 스캔과
-    패치 모드 스캔을 구분할 수 없기 때문이다. verify 흐름은 스캔을
-    DB에 기록하지 않으므로 scan_id는 None, 자산 수는 verify 시점의
-    스냅샷이 없어 현재 발견 자산 수(STATE["assets"])를 양쪽에 쓴다.
+    verify 흐름은 전후 점검을 스캔 이력에 기록하므로(verify-before/
+    verify-after 스캔) 그 스캔 ID·자산 수를 쓴다. 기록이 없는 구버전
+    verify 결과면 scan_id는 None이다.
     2순위: verify 기록이 없으면 스캔 이력 휴리스틱 — 최근 취약 스캔
     (vuln_count > 0)을 before, 최근 양호 스캔(vuln_count == 0)을 after로
-    쓴다 (assets_count·scan_id는 스캔 행 값 그대로).
-    둘 다 없으면 0/None으로 채운다.
+    쓴다 (assets_count·scan_id는 스캔 행 값 그대로). scans 테이블에
+    mode 컬럼이 없어 스캔 행만으로는 취약 모드 스캔과 패치 모드 스캔을
+    구분할 수 없기 때문에 휴리스틱에 의존한다.
+    근거가 없으면 None으로 채운다 — 없는 패치 후 스캔을 "0건"으로
+    꾸미지 않는다. 프론트는 None을 "스캔 없음"으로 표시한다.
     """
     verify = STATE.get("verify")
     if verify:
-        assets_n = len(STATE.get("assets", []))
-        return ({"vuln": int(verify.get("before_vuln", 0)),
-                 "assets": assets_n, "scan_id": None},
-                {"vuln": int(verify.get("after_vuln", 0)),
-                 "assets": assets_n, "scan_id": None})
-    before = {"vuln": 0, "assets": 0, "scan_id": None}
-    after = {"vuln": 0, "assets": 0, "scan_id": None}
+        def _from_verify(vuln_key, scan_key):
+            sid = verify.get(scan_key)
+            assets_n = len(STATE.get("assets", []))
+            if sid is not None:
+                row = store.get_scan(sid)
+                if row:
+                    assets_n = int(row.get("assets_count", assets_n))
+            return {"vuln": int(verify.get(vuln_key, 0)), "assets": assets_n,
+                    "scan_id": (int(sid) if sid is not None else None)}
+        return (_from_verify("before_vuln", "before_scan_id"),
+                _from_verify("after_vuln", "after_scan_id"))
+    before = {"vuln": None, "assets": None, "scan_id": None}
+    after = {"vuln": None, "assets": None, "scan_id": None}
     for s in store.list_scans(50):  # id DESC (최신순)
         if s["vuln_count"] > 0 and before["scan_id"] is None:
             before = {"vuln": s["vuln_count"], "assets": s["assets_count"],

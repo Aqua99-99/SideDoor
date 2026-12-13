@@ -259,6 +259,10 @@
   .sev-low { background: var(--gray-bg); color: var(--gray); }
   .chip-vuln { background: var(--red-bg); color: var(--red); }
   .chip-ok { background: var(--green-bg); color: var(--green); }
+  .chip-verified { background: var(--green-bg); color: var(--green); }
+  .chip-refuted { background: var(--red-bg); color: var(--red); }
+  .chip-undetermined { background: var(--amber-bg); color: var(--amber); }
+  .chip-unverified { background: var(--gray-bg); color: var(--gray); }
   .chip-info { background: var(--teal-bg); color: var(--teal); }
   /* ===== 공격 경로 그래프 (AI 에이전트 체인 시각화) ===== */
   .apg-node { flex: 1 1 130px; min-width: 96px; border: 1px solid var(--line); border-radius: 10px;
@@ -727,7 +731,7 @@
             <p class="desc">심각도 순 상위 5개 발견입니다. 근거는 1줄로 줄이고, 펼침에서 전문을 봅니다.</p>
             <p class="table-summary" id="findings-summary"></p>
             <div class="table-wrap">
-              <table id="findings"><tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>근거</th><th>조치</th></tr></table>
+              <table id="findings"><tr><th>룰</th><th>항목</th><th>위험도</th><th>점수</th><th>판정</th><th>독립 검증</th><th>근거</th><th>조치</th></tr></table>
             </div>
             <div class="empty-state" id="findings-empty" style="display:none">
               <h3>취약 없음 — 모두 양호</h3>
@@ -777,7 +781,7 @@
             <button class="btn-ghost" data-need="operator" onclick="multiCall('/api/cloud')">클라우드 상관</button>
             <p id="multi-status">아직 실행하지 않았습니다.</p>
             <div class="table-wrap">
-              <table id="multi"><tr><th>시스템</th><th>발견 자산</th><th>점검 룰</th><th>취약 건수</th><th>검증 전 → 후</th></tr></table>
+              <table id="multi"><tr><th>시스템</th><th>발견 자산</th><th>점검 룰</th><th>취약 건수</th><th>독립 검증</th><th>검증 전 → 후</th></tr></table>
             </div>
             <h3>클라우드 상관</h3>
             <p class="desc" id="cloud-summary">아직 생성하지 않았습니다.</p>
@@ -1726,13 +1730,21 @@ function renderFindings(findings) {
   currentFindings.forEach(f => { if (f.vulnerable) sevTotal[f.severity] = (sevTotal[f.severity] || 0) + 1; });
   const summary = document.getElementById("findings-summary");
   if (summary) {
+    const verCounts = {"verified": 0, "refuted": 0, "undetermined": 0};
+    currentFindings.forEach(f => {
+      const st = f.verification && f.verification.status;
+      if (st && st in verCounts) verCounts[st] += 1;
+    });
+    const verText = " · 독립 검증: 확인 " + verCounts.verified + "건" +
+      (verCounts.refuted ? " · 반박 " + verCounts.refuted + "건" : "") +
+      (verCounts.undetermined ? " · 판정 불가 " + verCounts.undetermined + "건" : "");
     summary.textContent = "전체 " + vulnTotal + "건 · 심각 " + (sevTotal["심각"] || 0) + "건 · 필터: " +
-      (focusSystem || "전체 시스템") + ", " + (overviewSevFilter || "심각도 전체");
+      (focusSystem || "전체 시스템") + ", " + (overviewSevFilter || "심각도 전체") + verText;
   }
   const empty = document.getElementById("findings-empty");
   if (empty) empty.style.display = vulnTotal ? "none" : "";
   const table = clearEl(document.getElementById("findings"));
-  headerRow(table, ["룰", "항목", "위험도", "점수", "판정", "근거", "조치"]);
+  headerRow(table, ["룰", "항목", "위험도", "점수", "판정", "독립 검증", "근거", "조치"]);
   shown.slice(0, 5).forEach(f => {
     const g = remediationData && remediationData.rules ? remediationData.rules[f.rule] : null;
     const rail = {"심각": "critical", "높음": "high", "보통": "medium", "낮음": "low"}[f.severity] || "low";
@@ -1757,6 +1769,15 @@ function renderFindings(findings) {
     const statusTd = el("td", f.vulnerable ? "vuln" : "ok");
     statusTd.appendChild(el("span", "chip " + (f.vulnerable ? "chip-vuln" : "chip-ok"), String(f.status)));
     tr.appendChild(statusTd);
+    // 독립 검증 상세: 발견별 verified / refuted / undetermined (근거는 title로).
+    const verTd = el("td");
+    const ver = f.verification || {};
+    const verStatus = String(ver.status || "unverified");
+    const verLabel = {"verified": "검증 확인", "refuted": "반박됨", "undetermined": "판정 불가", "unverified": "미검증"}[verStatus] || "미검증";
+    const verChip = el("span", "chip chip-" + verStatus, verLabel);
+    if (ver.basis) verChip.setAttribute("title", String(ver.basis));
+    verTd.appendChild(verChip);
+    tr.appendChild(verTd);
     const evTd = tdText(f.evidence, "td-ellipsis");
     evTd.setAttribute("title", f.evidence || "");
     tr.appendChild(evTd);
@@ -1772,7 +1793,7 @@ function renderFindings(findings) {
     guideRow.id = "rem-" + f.rule;
     guideRow.style.display = "none";
     const guideTd = el("td");
-    guideTd.colSpan = 7;
+    guideTd.colSpan = 8;
     if (g) {
       const box = el("div");
       box.style.fontSize = "0.85rem";
@@ -2163,7 +2184,7 @@ async function refresh() {
   if (ma || mf || mv) {
     const names = ["recruiter", "ods", "partner"];
     const multiTable = clearEl(document.getElementById("multi"));
-    headerRow(multiTable, ["시스템", "발견 자산", "점검 룰", "취약 건수", "검증 전 → 후"]);
+    headerRow(multiTable, ["시스템", "발견 자산", "점검 룰", "취약 건수", "독립 검증", "검증 전 → 후"]);
     names.forEach(n => {
       const a = ma && ma.systems[n], f = mf && mf.systems[n], v = mv && mv.systems[n];
       const tr = el("tr");
@@ -2172,12 +2193,19 @@ async function refresh() {
       tr.appendChild(tdText(a ? a.count : "--"));
       tr.appendChild(tdText(f ? f.count : "--"));
       tr.appendChild(tdText(f ? f.vuln_count : "--"));
+      const ver = f && f.verification;
+      tr.appendChild(tdText(ver ? "확인 " + ver.verified + "건" +
+        (ver.refuted ? " · 반박 " + ver.refuted + "건" : "") +
+        (ver.undetermined ? " · 판정 불가 " + ver.undetermined + "건" : "") : "--"));
       tr.appendChild(tdText(v ? v.before_vuln + " → " + v.after_vuln : "--"));
       multiTable.appendChild(tr);
     });
     document.getElementById("multi-status").textContent =
       "전체 발견 " + (ma ? ma.total : "--") + "개 · 전체 취약 " + (mf ? mf.total_vuln : "--") + "건" +
-      (mv ? " · 전체 검증 " + mv.total_before + " → " + mv.total_after + "건" : "");
+      (mv ? " · 전체 검증 " + mv.total_before + " → " + mv.total_after + "건" : "") +
+      (mf && mf.verification ? " · 독립 검증 확인 " + mf.verification.verified + "건" +
+        (mf.verification.refuted ? " · 반박 " + mf.verification.refuted + "건" : "") +
+        (mf.verification.undetermined ? " · 판정 불가 " + mf.verification.undetermined + "건" : "") : "");
   }
   drawAssetMiniMap(ma);
   if (s.cloud) {
@@ -3331,8 +3359,9 @@ async function runEvidencePackage() {
     (audit.ok ? "" : " (깨진 항목: " + (audit.broken_id == null ? "-" : audit.broken_id) + ")"));
   const before = d.before || {};
   const after = d.after || {};
-  row("패치 전", "취약 " + (before.vuln == null ? "-" : before.vuln) + "건 · 자산 " + (before.assets == null ? "-" : before.assets) + "개 · 스캔 #" + (before.scan_id == null ? "-" : before.scan_id));
-  row("패치 후", "취약 " + (after.vuln == null ? "-" : after.vuln) + "건 · 자산 " + (after.assets == null ? "-" : after.assets) + "개 · 스캔 #" + (after.scan_id == null ? "-" : after.scan_id));
+  const scanNo = s => (s.scan_id == null ? "스캔 없음" : "스캔 #" + s.scan_id);
+  row("패치 전", "취약 " + (before.vuln == null ? "-" : before.vuln) + "건 · 자산 " + (before.assets == null ? "-" : before.assets) + "개 · " + scanNo(before));
+  row("패치 후", "취약 " + (after.vuln == null ? "-" : after.vuln) + "건 · 자산 " + (after.assets == null ? "-" : after.assets) + "개 · " + scanNo(after));
   row("포함 파일", (d.files || []).join(", ") || "-");
   const dl = document.getElementById("evidence-download");
   if (typeof d.download_url === "string" && d.download_url.indexOf("/api/") === 0) dl.setAttribute("href", d.download_url);
@@ -3402,10 +3431,10 @@ async function loadIncidents() {
   list.forEach(sc => {
     const id = sc.scenario_id || sc.id;
     const card = el("div", "inc-card");
-    card.appendChild(el("h3", null, sc.name || id));
-    card.appendChild(el("div", "inc-date", sc.date || ""));
+    card.appendChild(el("h3", null, sc.incident_name || sc.name || id));
+    card.appendChild(el("div", "inc-date", sc.incident_date || sc.date || ""));
     card.appendChild(el("div", "inc-summary", sc.summary || ""));
-    const rules = sc.rules || sc.mapping || sc.rule_ids || [];
+    const rules = sc.mapped_rules || sc.rules || sc.mapping || sc.rule_ids || [];
     const ruleText = Array.isArray(rules)
       ? rules.map(r => typeof r === "string" ? r : (r.rule || r.id || "")).filter(Boolean).join(", ")
       : String(rules);
@@ -3488,14 +3517,6 @@ function drawAuthzSvg(container, nodes, edges, capPerCol, showEdgeLabels) {
     const x2 = b.x, y2 = b.y + NODE_H / 2;
     const vuln = e.status === "vulnerable";
     svg.appendChild(svgEl("line", {x1, y1, x2, y2, stroke: vuln ? "#b00020" : "#22c55e", "stroke-width": 2}));
-    const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2 - 4;
-    if (showEdgeLabels !== false) {
-      const label = svgText(midX, midY, e.label || "", {"text-anchor": "middle", "font-size": 11, fill: "var(--muted)", "paint-order": "stroke", stroke: "var(--card)", "stroke-width": 4});
-      const title = document.createElementNS(SVG_NS, "title");
-      title.textContent = (e.from || "") + " → " + (e.to || "") + ": " + (e.label || "") + (e.rule ? " (" + e.rule + ")" : "");
-      label.appendChild(title);
-      svg.appendChild(label);
-    }
   });
   nodes.forEach(n => {
     if (!shown.has(n.id)) return;
@@ -3515,6 +3536,37 @@ function drawAuthzSvg(container, nodes, edges, capPerCol, showEdgeLabels) {
     g.appendChild(title);
     svg.appendChild(g);
   });
+  // 간선 라벨: 노드보다 나중에 그려 노드에 가려지지 않게 한다. 배경 사각형 +
+  // 간선 수직 방향 오프셋을 넣어 선·노드와 겹쳐도 읽을 수 있게 한다.
+  if (showEdgeLabels !== false) {
+    edges.forEach(e => {
+      if (!shown.has(e.from) || !shown.has(e.to)) return;
+      const a = pos[e.from], b = pos[e.to];
+      if (!a || !b) return;
+      const label = e.label || "";
+      if (!label) return;
+      const x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2;
+      const x2 = b.x, y2 = b.y + NODE_H / 2;
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      // 간선에 수직인 방향으로 10px 띄운다 (위쪽을 향하게 부호 선택).
+      let px = -dy / len, py = dx / len;
+      if (py > 0) { px = -px; py = -py; }
+      // 라벨 너비 추정: 한글 11px, ASCII 6.5px (font-size 11 기준) + 여백.
+      let w = 12;
+      for (const ch of label) w += (ch.charCodeAt(0) > 127 ? 11 : 6.5);
+      w = Math.min(w, W - 8);
+      const lx = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (x1 + x2) / 2 + px * 10));
+      const ly = Math.max(12, Math.min(H - 4, (y1 + y2) / 2 + py * 10));
+      svg.appendChild(svgEl("rect", {x: lx - w / 2, y: ly - 11, width: w, height: 16, rx: 3,
+        fill: "var(--card)", stroke: "var(--line)", "stroke-width": 1, opacity: 0.96}));
+      const text = svgText(lx, ly, label, {"text-anchor": "middle", "font-size": 11, fill: "var(--muted)"});
+      const title = document.createElementNS(SVG_NS, "title");
+      title.textContent = (e.from || "") + " → " + (e.to || "") + ": " + label + (e.rule ? " (" + e.rule + ")" : "");
+      text.appendChild(title);
+      svg.appendChild(text);
+    });
+  }
   container.appendChild(svg);
 }
 async function loadAuthzMap() {
@@ -3570,10 +3622,10 @@ async function loadIncidentTeaser() {
   list.slice(0, 3).forEach(sc => {
     const id = sc.scenario_id || sc.id;
     const card = el("div", "inc-card");
-    card.appendChild(el("h3", null, sc.name || id));
-    card.appendChild(el("div", "inc-date", sc.date || ""));
+    card.appendChild(el("h3", null, sc.incident_name || sc.name || id));
+    card.appendChild(el("div", "inc-date", sc.incident_date || sc.date || ""));
     card.appendChild(el("div", "inc-summary", sc.summary || ""));
-    const rules = sc.rules || sc.mapping || sc.rule_ids || [];
+    const rules = sc.mapped_rules || sc.rules || sc.mapping || sc.rule_ids || [];
     const ruleText = Array.isArray(rules)
       ? rules.map(r => typeof r === "string" ? r : (r.rule || r.id || "")).filter(Boolean).join(", ")
       : String(rules);

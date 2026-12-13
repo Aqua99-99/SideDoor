@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app import routers_core  # noqa: E402
-from scanner import authz_map, certificate, incidents  # noqa: E402
+from scanner import authz_map, certificate, incidents, verifier  # noqa: E402
 
 results: list[str] = []
 
@@ -170,6 +170,45 @@ def main() -> int:
                 kdb["mapped_rules"] == ["PP-01", "PP-03", "PP-10"])
     ok &= check("산은 요약에 216명·인증 권한 제어 미흡 포함",
                 "216명" in kdb["summary"] and "인증" in kdb["summary"])
+    ok &= check("산은 2차 파동 메모 포함 (2차 파동·394·216명·합동조사)",
+                "2차 파동" in kdb.get("second_wave_note", "")
+                and "394" in kdb.get("second_wave_note", "")
+                and "216명" in kdb.get("second_wave_note", "")
+                and "합동조사" in kdb.get("second_wave_note", ""))
+    ok &= check("산은 2차 파동 메모에 1차와 별개·시간 포함",
+                "21:40" in kdb.get("second_wave_note", "")
+                and "별개" in kdb.get("second_wave_note", ""))
+    # --- 1b) 독립 검증자 (scanner/verifier.py) — 가짜 runner로 단위 확인 ---
+    _first = fake_findings({"PP-01"})
+    _verified = verifier.verify_findings(
+        base, _first, runner=lambda b: fake_findings({"PP-01"}))
+    _pp01_v = [f for f in _verified if f["rule"] == "PP-01"][0]
+    ok &= check("검증자: 재점검 일치 시 verified 기록",
+                _pp01_v.get("verification", {}).get("status") == "verified"
+                and "재점검" in _pp01_v["verification"].get("basis", ""))
+    _refuted = verifier.verify_findings(
+        base, _first, runner=lambda b: fake_findings(set()))
+    _pp01_r = [f for f in _refuted if f["rule"] == "PP-01"][0]
+    ok &= check("검증자: 1차 취약·재점검 양호 시 refuted 처리",
+                _pp01_r.get("verification", {}).get("status") == "refuted")
+    _undet = verifier.verify_findings(
+        base, _first, runner=lambda b: [])
+    _pp01_u = [f for f in _undet if f["rule"] == "PP-01"][0]
+    ok &= check("검증자: 재점검 결과 없으면 undetermined",
+                _pp01_u.get("verification", {}).get("status") == "undetermined")
+    def _boom(b):
+        raise RuntimeError("재점검 연결 실패")
+    _fail = verifier.verify_findings(base, _first, runner=_boom)
+    ok &= check("검증자: 재점검 실패 시 undetermined (스캔은 계속됨)",
+                all(f.get("verification", {}).get("status") == "undetermined"
+                    for f in _fail))
+    ok &= check("검증자: 원본 목록을 바꾸지 않음",
+                "verification" not in _first[0]
+                and _first[0].get("vulnerable") is True)
+    _summary = verifier.summarize_verification(_verified)
+    ok &= check("검증자: 요약 counts (verified 9·전체 9)",
+                _summary["verified"] == 9 and _summary["total"] == 9
+                and _summary["refuted"] == 0, str(_summary))
     fsi = incidents.get_scenario("fsi")
     ok &= check("금융보안원 매핑 PP-04+PP-07+PP-02",
                 fsi["mapped_rules"] == ["PP-04", "PP-07", "PP-02"])
