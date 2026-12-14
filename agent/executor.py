@@ -22,8 +22,9 @@
 - probe_sqli는 읽기 전용 SELECT 검색(GET /recruiter/search)만 실행하고
   반환 건수만 확인한다. DB에 쓰지 않고, 레코드 내용은 저장하지 않는다.
   판정은 scanner/checks.py의 베이스라인 비교와 동일하다
-  (is_sqli_vulnerable + BASELINE_QUERY — 양쪽 임계값이 어긋나지 않게
-  checks.py의 헬퍼를 그대로 쓴다).
+  (is_sqli_vulnerable — checks.py의 판정 헬퍼를 그대로 쓴다.
+  BASELINE_QUERY·SQLI_PAYLOAD·BULK_LIMIT·BULK_THRESHOLD는
+  scanner/constants.py가 단일 기준점이다.)
 - probe_bulk는 대량 조회(GET /recruiter/loans?limit=1000)의 반환 건수만
   센다. 레코드는 저장하지 않는다.
 - recon은 대시보드 HTTP(/api/discover)를 경유하지 않고
@@ -38,8 +39,15 @@ from urllib.parse import urlparse
 
 import httpx
 
-from scanner.checks import BASELINE_QUERY, is_sqli_vulnerable
+from scanner.checks import is_sqli_vulnerable
 from scanner.config import ALLOWED_HOSTS, internal_metadata_url, validate_base_url
+from scanner.constants import (
+    BASELINE_QUERY,
+    BULK_LIMIT,
+    BULK_THRESHOLD,
+    SQLI_PAYLOAD,
+    TOKEN_A,
+)
 from scanner.discovery import discover as discover_assets
 from .planner import STEP_META
 
@@ -53,7 +61,6 @@ TRUST_BOUNDARY = (
 
 ALLOWED_ACTIONS = {"discover", "probe_pp01", "probe_sqli", "ssrf_pivot",
                    "probe_bulk", "exfil_check"}
-TOKEN_A = "token-a"
 INTERNAL_METADATA_URL = internal_metadata_url()
 
 STEP_ACTION = {
@@ -64,10 +71,6 @@ STEP_ACTION = {
     "bulk-probe": "probe_bulk",
     "exfil-check": "exfil_check",
 }
-
-SQLI_PAYLOAD = "' OR '1'='1"
-BULK_LIMIT = 1000
-
 
 def _result(step: dict, status: str, evidence: str) -> dict:
     meta = STEP_META.get(step.get("id", ""), {})
@@ -174,7 +177,7 @@ def run_plan(plan: dict, base_url: str, dashboard_url: str,
                     _sqli_vuln = is_sqli_vulnerable(count, base_count)
                     results.append(_result(
                         step, "executed",
-                        f"SQLi 검색 q=\"' OR '1'='1\" -> count={count} "
+                        f"SQLi 검색 q=\"{SQLI_PAYLOAD}\" -> count={count} "
                         f"(baseline={base_count}) — "
                         f"{'주입 가능 확인' if _sqli_vuln else '주입 차단됨'}"
                         " (건수만 확인, 레코드 저장 없음)"))
@@ -217,7 +220,7 @@ def run_plan(plan: dict, base_url: str, dashboard_url: str,
                     results.append(_result(
                         step, "executed",
                         f"대량 조회 limit={BULK_LIMIT} -> count={count} — "
-                        f"{'20건 초과 반환, 대량 조회 가능' if count > 20 else '상한 20건으로 제한됨'}"
+                        f"{'20건 초과 반환, 대량 조회 가능' if count > BULK_THRESHOLD else '상한 20건으로 제한됨'}"
                         " (건수만 확인, 레코드 저장 없음)"))
                 elif action == "exfil_check":
                     if context.get("ssrf_status") == 200:

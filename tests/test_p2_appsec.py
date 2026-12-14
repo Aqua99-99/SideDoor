@@ -34,12 +34,12 @@ sys.path.insert(0, str(ROOT))
 # ---- 테스트 전용 환경 (app 모듈 import 전에 지정해야 한다) ----
 TMPDIR = Path(tempfile.mkdtemp(prefix="sidedoor-p2-"))
 TEST_DB = TMPDIR / "test-p2.db"
-os.environ["PERIMETERPROOF_DB_PATH"] = str(TEST_DB)
-os.environ["PERIMETERPROOF_ADMIN_USER"] = "admin"
-os.environ["PERIMETERPROOF_ADMIN_PASSWORD"] = "Admin-p2-init!"
-os.environ["PERIMETERPROOF_BASE_URL"] = "http://127.0.0.1:18099"
-os.environ.pop("PERIMETERPROOF_ADMIN_TOKEN", None)
-os.environ.pop("PERIMETERPROOF_COOKIE_SECURE", None)
+os.environ["SIDEDOOR_DB_PATH"] = str(TEST_DB)
+os.environ["SIDEDOOR_ADMIN_USER"] = "admin"
+os.environ["SIDEDOOR_ADMIN_PASSWORD"] = "Admin-p2-init!"
+os.environ["SIDEDOOR_BASE_URL"] = "http://127.0.0.1:18099"
+os.environ.pop("SIDEDOOR_ADMIN_TOKEN", None)
+os.environ.pop("SIDEDOOR_COOKIE_SECURE", None)
 PY = ROOT / ".venv" / "bin" / "python"
 MOCK_PORT = 18099
 MOCK = f"http://127.0.0.1:{MOCK_PORT}"
@@ -167,8 +167,9 @@ def run_unit_checks() -> bool:
         ok &= check("L-1 기본 환경에서 Set-Cookie에 Secure 없음",
                     "Secure" not in set_cookie, set_cookie.split(";")[0][:40])
         src_main = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-        ok &= check("L-1 PERIMETERPROOF_COOKIE_SECURE 환경변수 배선 존재",
-                    "PERIMETERPROOF_COOKIE_SECURE" in src_main
+        ok &= check("L-1 SIDEDOOR_COOKIE_SECURE 환경변수 배선 존재",
+                    "SIDEDOOR_COOKIE_SECURE" in src_main
+                    and "PERIMETERPROOF_COOKIE_SECURE" in src_main
                     and "secure=_COOKIE_SECURE" in src_main, "")
         admin_token = _cookie_from(r)
 
@@ -445,8 +446,8 @@ def run_agent_unit_checks() -> bool:
     try:
         # call_llm은 LLM 환경변수가 없으면 None을 바로 반환하므로,
         # 더미 값을 지정해 httpx 경로까지 타게 한다.
-        os.environ["PERIMETERPROOF_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
-        os.environ["PERIMETERPROOF_LLM_API_KEY"] = "dummy-key-for-test"
+        os.environ["SIDEDOOR_LLM_BASE_URL"] = "http://127.0.0.1:9/v1"
+        os.environ["SIDEDOOR_LLM_API_KEY"] = "dummy-key-for-test"
         llm_mod.httpx.Client = FakeClient
         text = llm_mod.call_llm([{"role": "user", "content": "hi"}])
         ok &= check("L-7 call_llm 응답은 16KB로 잘림",
@@ -454,8 +455,8 @@ def run_agent_unit_checks() -> bool:
                     f"len={len(text) if text else None}")
     finally:
         llm_mod.httpx.Client = orig_client
-        os.environ.pop("PERIMETERPROOF_LLM_BASE_URL", None)
-        os.environ.pop("PERIMETERPROOF_LLM_API_KEY", None)
+        os.environ.pop("SIDEDOOR_LLM_BASE_URL", None)
+        os.environ.pop("SIDEDOOR_LLM_API_KEY", None)
     orig_call = llm_mod.call_llm
     try:
         llm_mod.call_llm = lambda msgs: json.dumps([
@@ -471,12 +472,12 @@ def run_agent_unit_checks() -> bool:
 
     # L-3: 목업 토큰은 환경변수에서 읽고 기본값은 기존과 동일
     import mock_app.main as mock_main
-    os.environ["PERIMETERPROOF_ADMIN_TOKEN"] = "test-token-p2"
+    os.environ["SIDEDOOR_ADMIN_TOKEN"] = "test-token-p2"
     importlib.reload(mock_main)
     ok &= check("L-3 목업 토큰이 환경변수 값을 읽음",
                 mock_main.ADMIN_TOKEN == "test-token-p2",
                 f"ADMIN_TOKEN={mock_main.ADMIN_TOKEN!r}")
-    os.environ.pop("PERIMETERPROOF_ADMIN_TOKEN", None)
+    os.environ.pop("SIDEDOOR_ADMIN_TOKEN", None)
     importlib.reload(mock_main)
     ok &= check("L-3 목업 토큰 기본값은 기존과 동일",
                 mock_main.ADMIN_TOKEN == "perimeterproof-local",
@@ -494,7 +495,7 @@ def run_theater_checks() -> tuple[bool, bool]:
         log("LIVE SKIPPED  극장 비교: 내부 서비스 포트 8002 사용 중 (다른 작업자)")
         return True, False
     env = dict(os.environ)
-    env.pop("PERIMETERPROOF_ADMIN_TOKEN", None)
+    env.pop("SIDEDOOR_ADMIN_TOKEN", None)
     # PP-07 피벗 검증 대상은 127.0.0.1:8002/metadata로 고정돼 있다.
     # 내부 서비스를 띄우지 않으면 PP-07이 빠진 10건·5단계가 되어 극장 검사가
     # 실패한다 (병렬 실행 중 8002가 떠 있으면 우연히 통과했었다).

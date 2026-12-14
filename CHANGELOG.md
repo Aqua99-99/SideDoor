@@ -17,6 +17,8 @@
 기획서 원본 v3.0(.src + PDF v3.0 재렌더 완료 — 13쪽 A4, 로컬 Playwright Chromium 렌더, 레이아웃만 조정해 14쪽→13쪽 맞춤, 내용 삭제 없음; 삼성증권 VOC 시스템 비인가 접근 PP-01·PP-09 재현 시나리오 추가, 개인정보위 조사관 37명·내년 초 증원 예정, 12월 사고 총계 참고 반영; FINAL_REPORT.md 31장·32장 참조).
 기획서 원본 v3.1(.src + PDF v3.1 재렌더 완료 — 13쪽 A4, 12쪽 squeeze 레이아웃 조정으로 14쪽→13쪽 맞춤, 내용 삭제 없음; 전금업·온투업 관리자 계정 탈취 47건·60억 원 무단이체 및 전용 보안 가이드라인 예고 반영, 삼성증권 보상 후속(2027-01 수수료 면제) 추가; FINAL_REPORT.md 36장 참조).
 타임랩스 간헐적 실패 수정 — `/api/history/timeline`이 포인트를 `(started_at, scan_id)` 기준으로 명시 정렬하도록 변경(스케줄러 tick과 스캔의 동시 `record_scan` 경합으로 id 순서와 started_at 순서가 뒤집혀 E2E 1건이 간헐 실패하던 문제; FINAL_REPORT.md 37장 참조).
+사이드 네비 독립 스크롤 — 네비가 뷰포트보다 길어(1280×800 기준 882px) 스크롤 시 하단 항목(감사 로그·설정·계정·버전 표기)에 닿지 않던 문제 수정. `.sidenav`에 `max-height: calc(100vh - 68px); overflow-y: auto`를 줘 네비가 상단 바처럼 화면에 고정된 채 내부 스크롤로 전 항목에 닿게 했다(모바일 1000px 이하 레이아웃에서는 해제). 13장 스크린샷 전부 재촬영해 직접 확인; FINAL_REPORT.md 38장 참조.
+외부 피드백 1단계 — (1) README/SALES.md 포지셔닝 정직화: "운영 제품" 표현 제거, 목업 프로토타입 명시, SALES.md "사업화 가설 문서" 라벨, README 문서 표에 SALES.md 추가, "33건 → 0건" 수치는 목업 환경 결과임을 문맥 명시. (2) 환경변수 PERIMETERPROOF_ → SIDEDOOR_ 일괄 개명(.py 87회 + index.html·docs·docker-compose.yml·.env.example·README), 옛 이름 호환 폴백(settings.py `_env()`·main.py 쿠키 Secure·로그인 잠금·agent/llm.py), INSTALL.md 접두사 결정 문구 정정. FINAL_REPORT·CHANGELOG 역사 기록의 옛 이름은 그대로 유지. (3) 공유 상수 통합 — scanner/constants.py 신설(토큰·SQLi 페이로드·PP-09 임계값·룰 제목), checks.py·executor.py·correlate.py·sarif.py가 참조, 동기화 경고 주석 제거. 제품 버전 변경 없음(3.5.0 유지); FINAL_REPORT.md 39장 참조.
 검사 수 표기 정정 272개 → 271개(31장의 RESULT 줄 포함 계수 오류 정정; README·FINAL_REPORT·CHANGELOG 전수 정정, FINAL_REPORT.md 32장 참조).
 
 ### 추가됨

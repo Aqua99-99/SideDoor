@@ -1,9 +1,9 @@
 """플러그형 LLM 백엔드 — OpenAI 호환 Chat Completions API.
 
 환경변수:
-- PERIMETERPROOF_LLM_BASE_URL: 예) https://api.openai.com/v1
-- PERIMETERPROOF_LLM_API_KEY: API 키 (코드에는 절대 넣지 않는다)
-- PERIMETERPROOF_LLM_MODEL: 예) gpt-4o-mini (기본값)
+- SIDEDOOR_LLM_BASE_URL: 예) https://api.openai.com/v1
+- SIDEDOOR_LLM_API_KEY: API 키 (코드에는 절대 넣지 않는다)
+- SIDEDOOR_LLM_MODEL: 예) gpt-4o-mini (기본값)
 
 설정이 없거나 호출이 실패하면 None을 반환하고, 플래너는 결정적
 휴리스틱 폴백으로 동작한다. 키는 로그에 남기지 않는다.
@@ -64,9 +64,18 @@ SYSTEM_PROMPT = (
 )
 
 
+def _llm_env(name: str, default: str = "") -> str:
+    """새 이름(SIDEDOOR_*) 우선, 없으면 옛 이름(PERIMETERPROOF_*) 호환 폴백
+    (app/settings.py의 _raw와 같은 규칙)."""
+    if name in os.environ:
+        return os.environ[name]
+    old = "PERIMETERPROOF_" + name[len("SIDEDOOR_"):]
+    return os.environ.get(old, default)
+
+
 def llm_configured() -> bool:
-    return bool(os.environ.get("PERIMETERPROOF_LLM_BASE_URL")
-                and os.environ.get("PERIMETERPROOF_LLM_API_KEY"))
+    return bool(_llm_env("SIDEDOOR_LLM_BASE_URL")
+                and _llm_env("SIDEDOOR_LLM_API_KEY"))
 
 
 def call_llm(messages: list[dict], timeout: float = 20.0) -> str | None:
@@ -75,9 +84,9 @@ def call_llm(messages: list[dict], timeout: float = 20.0) -> str | None:
     미설정·네트워크 오류·비정상 응답이면 None을 반환한다.
     L-7: 응답 본문은 16KB(MAX_LLM_RESPONSE_CHARS)로 자른다.
     """
-    base = os.environ.get("PERIMETERPROOF_LLM_BASE_URL", "").rstrip("/")
-    key = os.environ.get("PERIMETERPROOF_LLM_API_KEY", "")
-    model = os.environ.get("PERIMETERPROOF_LLM_MODEL", "gpt-4o-mini")
+    base = _llm_env("SIDEDOOR_LLM_BASE_URL", "").rstrip("/")
+    key = _llm_env("SIDEDOOR_LLM_API_KEY", "")
+    model = _llm_env("SIDEDOOR_LLM_MODEL", "gpt-4o-mini")
     if not base or not key:
         return None
     try:

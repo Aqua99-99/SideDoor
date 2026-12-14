@@ -211,10 +211,10 @@ def main() -> int:
 
     env = dict(__import__("os").environ)
     env.update({"PYTHONPATH": str(ROOT), "PYTHONUNBUFFERED": "1",
-                "PERIMETERPROOF_SECRET_KEY": "test-secret-key-for-e2e-only",
-                "PERIMETERPROOF_ADMIN_USER": "admin",
-                "PERIMETERPROOF_ADMIN_PASSWORD": "admin-e2e-1234",
-                "PERIMETERPROOF_DB_PATH": str(ROOT / "data" / "test-discovery.db")})
+                "SIDEDOOR_SECRET_KEY": "test-secret-key-for-e2e-only",
+                "SIDEDOOR_ADMIN_USER": "admin",
+                "SIDEDOOR_ADMIN_PASSWORD": "admin-e2e-1234",
+                "SIDEDOOR_DB_PATH": str(ROOT / "data" / "test-discovery.db")})
     procs = []
     try:
         mock = subprocess.Popen([str(PY), "-m", "uvicorn", "mock_app.main:app",

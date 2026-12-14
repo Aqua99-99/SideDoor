@@ -285,12 +285,12 @@ def main() -> int:
 
     env = dict(os.environ)
     env.update({"PYTHONPATH": str(ROOT), "PYTHONUNBUFFERED": "1",
-                "PERIMETERPROOF_SECRET_KEY": "test-secret-key-for-p0-xss-only",
-                "PERIMETERPROOF_ADMIN_USER": TEST_ADMIN,
-                "PERIMETERPROOF_ADMIN_PASSWORD": TEST_ADMIN_PW,
-                "PERIMETERPROOF_DB_PATH": str(TEST_DB),
+                "SIDEDOOR_SECRET_KEY": "test-secret-key-for-p0-xss-only",
+                "SIDEDOOR_ADMIN_USER": TEST_ADMIN,
+                "SIDEDOOR_ADMIN_PASSWORD": TEST_ADMIN_PW,
+                "SIDEDOOR_DB_PATH": str(TEST_DB),
                 # 예약 스캔이 테스트 중에 돌아가지 않게 tick을 길게 잡는다
-                "PERIMETERPROOF_SCHEDULER_TICK_SECONDS": "3600"})
+                "SIDEDOOR_SCHEDULER_TICK_SECONDS": "3600"})
     if TEST_DB.exists():
         TEST_DB.unlink()
     # 혹시 이전 실행 잔재 룰 파일이 있으면 치운다

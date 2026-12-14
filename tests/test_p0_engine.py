@@ -390,10 +390,10 @@ def main() -> int:
         import os
         env = dict(os.environ)
         env.update({"PYTHONPATH": str(ROOT), "PYTHONUNBUFFERED": "1",
-                    "PERIMETERPROOF_SECRET_KEY": "test-secret-key-for-p0-only",
-                    "PERIMETERPROOF_ADMIN_USER": TEST_ADMIN,
-                    "PERIMETERPROOF_ADMIN_PASSWORD": TEST_ADMIN_PW,
-                    "PERIMETERPROOF_DB_PATH": str(TEST_DB)})
+                    "SIDEDOOR_SECRET_KEY": "test-secret-key-for-p0-only",
+                    "SIDEDOOR_ADMIN_USER": TEST_ADMIN,
+                    "SIDEDOOR_ADMIN_PASSWORD": TEST_ADMIN_PW,
+                    "SIDEDOOR_DB_PATH": str(TEST_DB)})
         if TEST_DB.exists():
             TEST_DB.unlink()
         procs = []

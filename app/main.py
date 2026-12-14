@@ -87,8 +87,8 @@ async def lifespan(app: FastAPI):
     if created:
         print(f"[perimeterproof] 초기 관리자 계정 '{created}' 생성됨 — 첫 로그인 시 비밀번호 변경이 강제됩니다.")
     elif store.user_count() == 0:
-        print("[perimeterproof] 관리자 계정이 없습니다. PERIMETERPROOF_ADMIN_USER / "
-              "PERIMETERPROOF_ADMIN_PASSWORD 환경변수를 지정하고 다시 시작하세요 "
+        print("[perimeterproof] 관리자 계정이 없습니다. SIDEDOOR_ADMIN_USER / "
+              "SIDEDOOR_ADMIN_PASSWORD 환경변수를 지정하고 다시 시작하세요 "
               "(또는 .env 파일을 만드세요. .env.example 참고).")
     # H-14: 데모 대상 시드는 app/store.py의 Store._init()이 신규 DB에
     # INSERT OR IGNORE로 자동 수행한다(COMPOSE_MODE 대응). main.py는
@@ -260,10 +260,14 @@ class TheaterIn(BaseModel):
 
 
 # ---------------------------------------------------------------- L-1 세션 쿠키 Secure 플래그
-# PERIMETERPROOF_COOKIE_SECURE=1일 때만 Secure를 켠다. 기본 off:
+# SIDEDOOR_COOKIE_SECURE=1일 때만 Secure를 켠다. 기본 off:
 # 로컬 HTTP 환경에서는 Secure를 켜면 쿠키가 동작하지 않는다.
 # settings.py를 거치지 않고 main.py 안에서 os.environ으로 직접 읽는다.
-_COOKIE_SECURE = os.environ.get("PERIMETERPROOF_COOKIE_SECURE", "0") == "1"
+# 새 이름 우선, 없으면 옛 이름(PERIMETERPROOF_COOKIE_SECURE) 호환 폴백.
+_COOKIE_SECURE = (
+    os.environ.get("SIDEDOOR_COOKIE_SECURE")
+    or os.environ.get("PERIMETERPROOF_COOKIE_SECURE", "0")
+) == "1"
 
 
 # ---------------------------------------------------------------- H-02 로그인 속도 제한
@@ -273,8 +277,11 @@ _COOKIE_SECURE = os.environ.get("PERIMETERPROOF_COOKIE_SECURE", "0") == "1"
 # uvicorn 단일 워커(run.sh·docker-compose 기본 구성)에서는 동작한다.
 _LOGIN_MAX_FAILURES = 5  # 연속 실패 임계값 (E2E는 틀린 비밀번호 로그인을 1회만 한다)
 try:
+    # 새 이름 우선, 없으면 옛 이름(PERIMETERPROOF_LOGIN_LOCKOUT_SECONDS) 호환 폴백.
     _LOGIN_LOCKOUT_SECONDS = max(
-        1, int(os.environ.get("PERIMETERPROOF_LOGIN_LOCKOUT_SECONDS", "900") or 900))
+        1, int(os.environ.get("SIDEDOOR_LOGIN_LOCKOUT_SECONDS")
+               or os.environ.get("PERIMETERPROOF_LOGIN_LOCKOUT_SECONDS", "900")
+               or 900))
 except ValueError:
     _LOGIN_LOCKOUT_SECONDS = 900
 _LOGIN_FAILURES: dict[tuple[str, str], dict] = {}

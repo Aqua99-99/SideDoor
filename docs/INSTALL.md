@@ -21,7 +21,7 @@
 git clone https://github.com/Aqua99-99/SideDoor.git
 cd SideDoor
 cp .env.example .env
-# .env를 열어 PERIMETERPROOF_ADMIN_PASSWORD를 바꾼다
+# .env를 열어 SIDEDOOR_ADMIN_PASSWORD를 바꾼다
 # PDF 한글 폰트 준비 (바이너리라 GitHub에는 포함되지 않는다. 1회만, 인터넷 필요)
 curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
 python3 -m venv .venv && .venv/bin/pip install fonttools
@@ -30,7 +30,7 @@ docker compose up --build -d
 ```
 
 - 대시보드: http://127.0.0.1:8000
-- 초기 관리자: `.env`의 `PERIMETERPROOF_ADMIN_USER` / `PERIMETERPROOF_ADMIN_PASSWORD`
+- 초기 관리자: `.env`의 `SIDEDOOR_ADMIN_USER` / `SIDEDOOR_ADMIN_PASSWORD`
 - 첫 로그인 시 비밀번호 변경이 강제된다. 변경 전에는 다른 기능을 쓸 수 없다.
 - 데이터는 `pp-data` 볼륨에 저장된다(SQLite DB). 컨테이너를 내려도 유지된다.
 
@@ -64,14 +64,14 @@ python3 -m venv .venv && .venv/bin/pip install fonttools
 
 | 변수 | 설명 | 기본값 |
 |---|---|---|
-| `PERIMETERPROOF_ADMIN_USER` | 초기 관리자 계정 | (미설정 시 계정 미생성; `.env.example`은 `admin`) |
-| `PERIMETERPROOF_ADMIN_PASSWORD` | 초기 관리자 비밀번호 | 미설정 시 기동 안내 |
-| `PERIMETERPROOF_LLM_BASE_URL` / `_API_KEY` / `_MODEL` | AI 에이전트용 OpenAI 호환 LLM (선택) | 미설정 시 휴리스틱 폴백 |
-| `PERIMETERPROOF_DATA_DIR` | SQLite DB 저장 위치 | `data/` |
+| `SIDEDOOR_ADMIN_USER` | 초기 관리자 계정 | (미설정 시 계정 미생성; `.env.example`은 `admin`) |
+| `SIDEDOOR_ADMIN_PASSWORD` | 초기 관리자 비밀번호 | 미설정 시 기동 안내 |
+| `SIDEDOOR_LLM_BASE_URL` / `_API_KEY` / `_MODEL` | AI 에이전트용 OpenAI 호환 LLM (선택) | 미설정 시 휴리스틱 폴백 |
+| `SIDEDOOR_DATA_DIR` | SQLite DB 저장 위치 | `data/` |
 
 `.env`는 `.gitignore`로 제외돼 있다. 절대 GitHub에 올리지 않는다.
 
-환경변수 접두사는 호환성을 위해 `PERIMETERPROOF_*`를 유지한다(기존 `.env`·배포 환경과의 호환성 때문이며, 내부 식별자라 사용자에게 보이지 않는다).
+환경변수 접두사는 `SIDEDOOR_*`이다. 기존 `PERIMETERPROOF_*` 이름도 호환 폴백으로 계속 읽히므로, 기존 `.env`·배포 환경은 그대로 동작한다. 접두사는 내부 식별자라 사용자에게 보이지 않는다.
 
 ## 5. 첫 스캔 5분 온보딩
 

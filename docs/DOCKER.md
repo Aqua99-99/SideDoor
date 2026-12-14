@@ -29,7 +29,7 @@
 
 - `.dockerignore` 신규: `.venv/`, `data/`, `outputs/`, `.env`, `*.db`를 빌드 컨텍스트에서 제외 (비밀·생성 데이터가 이미지에 안 들어간다).
 - `Dockerfile`: `EXPOSE`를 5개 포트(8000~8004)로 확장, `/app/data` 디렉토리 생성, 주석 정리. `CMD`는 그대로 (compose가 서비스별 command로 덮어쓴다).
-- `docker-compose.yml`: dashboard에 `PERIMETERPROOF_ADMIN_USER`·`PERIMETERPROOF_ADMIN_PASSWORD` 환경변수 전달 (`.env` 또는 셸 환경변수, 미지정 시 계정 미생성), DB 영속 볼륨 `pp-data:/app/data`, dashboard `healthcheck`(`/api/health`를 python urllib로 확인) 추가.
+- `docker-compose.yml`: dashboard에 `SIDEDOOR_ADMIN_USER`·`SIDEDOOR_ADMIN_PASSWORD` 환경변수 전달 (`.env` 또는 셸 환경변수, 미지정 시 계정 미생성), DB 영속 볼륨 `pp-data:/app/data`, dashboard `healthcheck`(`/api/health`를 python urllib로 확인) 추가.
 
 ## 4. 발표 환경 체크리스트
 
@@ -60,7 +60,7 @@ curl -s http://127.0.0.1:8000/api/health
 주의:
 
 - 호스트 게시 포트는 전부 `127.0.0.1` 전용이다. 발표장 네트워크에 노출되지 않는다.
-- `PERIMETERPROOF_COMPOSE=1`이 dashboard 컨테이너에 설정돼 있어야
+- `SIDEDOOR_COMPOSE=1`이 dashboard 컨테이너에 설정돼 있어야
   스캐너가 서비스 이름(recruiter/ods/partner/internal)을 대상으로 허용한다.
 - DB 파일은 `pp-data` 볼륨(`/app/data/perimeterproof.db`)에 있다.
   `docker compose down -v`는 볼륨까지 지우니 발표 전에는 쓰지 않는다.

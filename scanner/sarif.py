@@ -48,6 +48,8 @@ import json
 import re
 from datetime import datetime, timezone
 
+from .constants import RULE_TITLES
+
 try:
     from .config import RULESET_VERSION
 except Exception:  # pragma: no cover - app 설정 없이 단독 import되는 경우
@@ -78,20 +80,8 @@ SECURITY_SEVERITY: dict[str, str] = {
     "낮음": "3.0",
 }
 
-# 룰 기본 제목 (finding에 title이 없을 때의 폴백 — scanner/checks.py와 동일).
-RULE_TITLES: dict[str, str] = {
-    "PP-01": "IDOR/BOLA: 타인 고객 조회",
-    "PP-02": "과도한 데이터 응답",
-    "PP-03": "인증 없는 API 노출",
-    "PP-04": "파일 업로드 무검증",
-    "PP-05": "디버그 경로 노출",
-    "PP-06": "SQL 인젝션 입력 검증 누락",
-    "PP-07": "SSRF 가능 파라미터",
-    "PP-08": "보안 헤더 누락",
-    "PP-09": "대량 조회 허용 (페이지네이션 없음)",
-    "PP-10": "관리자 경로 외부 노출",
-    "PP-11": "하드코딩 비밀정보 노출",
-}
+# 룰 기본 제목 (finding에 title이 없을 때의 폴백 — scanner/constants.py의
+# RULE_TITLES와 동일. checks.py·correlate.py와 같은 dict를 참조한다).
 
 # 룰 설명 (finding에 detail이 없을 때의 폴백).
 RULE_DESCRIPTIONS: dict[str, str] = {

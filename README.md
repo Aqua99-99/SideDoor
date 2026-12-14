@@ -16,13 +16,13 @@
 
 ## 무엇인가
 
-2026년 한국 금융권에서 실제로 뚫린 것은 핵심 뱅킹이 아니라 직원용·외주용·모집인용 보조 시스템이었다. 사이드도어는 그 "옆문"을 찾아 인가를 검증하고, 패치가 실제로 막는지 다시 검증해, 은행·검사 제출용 증적까지 남기는 운영 제품이다.
+2026년 한국 금융권에서 실제로 뚫린 것은 핵심 뱅킹이 아니라 직원용·외주용·모집인용 보조 시스템이었다. 사이드도어는 2026년 금융권 보조 시스템 사고 패턴을 재현한 목업 환경에서 인가 취약점 탐지 → 패치 → 재검증 → 증적의 전체 흐름을 구현한 프로토타입이다. 현재 점검 룰은 목업 대상에 맞춰져 있고, 범용 대상 프로파일은 로드맵에 있다.
 
 대상은 외주·협력사 시스템과 중소 금융기관의 보조 시스템이다. 금융보안원 Atlas ASM과는 대체가 아니라 보완 관계다. Atlas가 외부 발견과 공개 취약점 정보까지 다룬다면, 사이드도어는 내부 인가·세션 검증과 패치 후 실제 재검증·증적까지 다룬다.
 
 ## 검증된 숫자
 
-숫자는 모두 E2E 테스트와 최종 결과보고서에서 확인한 것이다. 출처는 `tests/test_cycle.log`와 `FINAL_REPORT.md`다.
+숫자는 모두 목업 환경에서 실행한 E2E 테스트와 최종 결과보고서에서 확인한 것이다. 출처는 `tests/test_cycle.log`와 `FINAL_REPORT.md`다.
 
 | 항목 | 결과 |
 | --- | --- |
@@ -93,7 +93,7 @@
 
 ![승인 센터](docs/screenshots/06-approval.png)
 
-검증·모드 전환·AI 에이전트 악용 단계는 모두 사람 승인이 필요하다. 승인 없이는 400으로 거부된다. 승인 후 전체 검증을 돌리면 3개 시스템 합계 패치 전 33건 → 패치 후 0건이 된다. 화면의 검증 결과 패널은 단일 시스템 결과다. 대출모집인 11건 → 0건, PP-01 타인 조회 200 → 403. 검증이 끝나면 발견 lifecycle 케이스도 함께 갱신된다(해결 → 재스캔 검증 / 조치 중).
+검증·모드 전환·AI 에이전트 악용 단계는 모두 사람 승인이 필요하다. 승인 없이는 400으로 거부된다. 승인 후 전체 검증을 돌리면 목업 환경의 3개 시스템 합계 패치 전 33건 → 패치 후 0건이 된다. 화면의 검증 결과 패널은 단일 시스템 결과다. 대출모집인 11건 → 0건, PP-01 타인 조회 200 → 403. 검증이 끝나면 발견 lifecycle 케이스도 함께 갱신된다(해결 → 재스캔 검증 / 조치 중).
 
 ### 7. 보고서 내보내기
 
@@ -191,7 +191,7 @@ SideDoor/
 ```bash
 git clone https://github.com/Aqua99-99/SideDoor.git
 cd SideDoor
-cp .env.example .env   # PERIMETERPROOF_ADMIN_PASSWORD를 바꾼다
+cp .env.example .env   # SIDEDOOR_ADMIN_PASSWORD를 바꾼다
 # PDF 한글 폰트 준비 (바이너리라 GitHub에는 포함되지 않는다. 1회만, 인터넷 필요)
 curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
 python3 -m venv .venv && .venv/bin/pip install fonttools
@@ -220,6 +220,7 @@ python3 -m venv .venv && .venv/bin/pip install fonttools
 | --- | --- |
 | [`docs/INSTALL.md`](docs/INSTALL.md) | 설치·환경 설정·문제 해결·망분리 설치 |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | 운영 방법 — 대상 관리, 예약 스캔, lifecycle, 알림, 감사 |
+| [`docs/SALES.md`](docs/SALES.md) | 판매 관점 — 사업화 가설 문서 (가격·요금제는 미검증 가설) |
 | [`docs/ATTACK-TTP.md`](docs/ATTACK-TTP.md) | PP 룰 ↔ ARTEX TTP 매핑, 재현 범위와 한계, ARTEX 비임베드 근거 |
 | [`docs/TRENDS.md`](docs/TRENDS.md) | GitHub 보안 기술 평가 — Nuclei·ffuf 채택, ZAP·sqlmap·Amass 보류 근거 |
 | [`docs/brand/BRAND.md`](docs/brand/BRAND.md) | 브랜드 가이드라인 — 이름, 로고, 색상, 서체, 톤 |

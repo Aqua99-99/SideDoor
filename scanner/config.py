@@ -2,7 +2,7 @@
 
 - 허용 대상: 127.0.0.1 / localhost 포트만. 그 외 호스트는 즉시 거부한다.
 - 실금융망, 제3자 시스템 스캔/공격 금지. 이 검사는 코드로 강제된다.
-- Compose 모드(PERIMETERPROOF_COMPOSE=1)에서만 docker-compose.yml에
+- Compose 모드(SIDEDOOR_COMPOSE=1)에서만 docker-compose.yml에
   정의된 서비스 이름(recruiter/ods/partner/internal)을 추가로 허용한다.
   Compose 네트워크도 격리된 로컬 네트워크이며, 호스트에는 127.0.0.1로만
   포트를 게시한다. 로컬 모드에서는 서비스 이름도 거부된다.

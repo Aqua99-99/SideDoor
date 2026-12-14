@@ -260,14 +260,14 @@ def main() -> int:
 
     env = dict(os.environ)
     env.update({"PYTHONPATH": str(ROOT), "PYTHONUNBUFFERED": "1",
-                "PERIMETERPROOF_SECRET_KEY": "test-secret-key-for-p0-only",
-                "PERIMETERPROOF_ADMIN_USER": TEST_ADMIN,
-                "PERIMETERPROOF_ADMIN_PASSWORD": TEST_ADMIN_INIT_PW,
-                "PERIMETERPROOF_DB_PATH": str(TEST_DB),
+                "SIDEDOOR_SECRET_KEY": "test-secret-key-for-p0-only",
+                "SIDEDOOR_ADMIN_USER": TEST_ADMIN,
+                "SIDEDOOR_ADMIN_PASSWORD": TEST_ADMIN_INIT_PW,
+                "SIDEDOOR_DB_PATH": str(TEST_DB),
                 # 속도 제한 잠금 만료 테스트용으로 짧게 (기본 900초)
-                "PERIMETERPROOF_LOGIN_LOCKOUT_SECONDS": "3",
+                "SIDEDOOR_LOGIN_LOCKOUT_SECONDS": "3",
                 # 예약 due 동작 테스트용으로 tick을 짧게
-                "PERIMETERPROOF_SCHEDULER_TICK_SECONDS": "5"})
+                "SIDEDOOR_SCHEDULER_TICK_SECONDS": "5"})
     if TEST_DB.exists():
         TEST_DB.unlink()
 

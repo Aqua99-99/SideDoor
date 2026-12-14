@@ -33,7 +33,7 @@
 | internal 네트워크는 `internal: true` | 컨테이너에서 외부 인터넷으로 나가는 경로 자체가 없다. |
 | 호스트 게시 포트는 전부 `127.0.0.1:포트` | 발표장 네트워크에 노출되지 않는다. |
 | 목업 3개는 같은 이미지, 별도 프로세스·별도 DB | 2026년 사고처럼 "같은 취약 표면을 가진 보조 시스템 여러 개"를 재현한다. 각 시스템은 `MOCK_SERVICE`와 별도 SQLite 파일(`customers-<서비스>.db`)로 구분한다. |
-| 스캐너는 Compose 모드에서만 서비스 이름을 대상으로 허용 | `PERIMETERPROOF_COMPOSE=1`일 때만 `recruiter/ods/partner/internal`을 허용한다 (`scanner/config.py`). 로컬 모드에서는 127.0.0.1/localhost만 허용하고 서비스 이름도 거부한다. |
+| 스캐너는 Compose 모드에서만 서비스 이름을 대상으로 허용 | `SIDEDOOR_COMPOSE=1`일 때만 `recruiter/ods/partner/internal`을 허용한다 (`scanner/config.py`). 로컬 모드에서는 127.0.0.1/localhost만 허용하고 서비스 이름도 거부한다. |
 
 ## 로컬 모드 (이 VM, Docker 없음)
 

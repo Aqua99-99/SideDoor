@@ -170,12 +170,12 @@ def main() -> int:
     env = dict(os.environ)
     env.update({"PYTHONPATH": str(ROOT), "PYTHONUNBUFFERED": "1",
                 # v3.0 A단계: 테스트 전용 비밀키·관리자 계정·격리 DB
-                "PERIMETERPROOF_SECRET_KEY": "test-secret-key-for-e2e-only",
-                "PERIMETERPROOF_ADMIN_USER": TEST_ADMIN,
-                "PERIMETERPROOF_ADMIN_PASSWORD": TEST_ADMIN_PW,
-                "PERIMETERPROOF_DB_PATH": str(TEST_DB),
+                "SIDEDOOR_SECRET_KEY": "test-secret-key-for-e2e-only",
+                "SIDEDOOR_ADMIN_USER": TEST_ADMIN,
+                "SIDEDOOR_ADMIN_PASSWORD": TEST_ADMIN_PW,
+                "SIDEDOOR_DB_PATH": str(TEST_DB),
                 # B단계: 스케줄러 tick을 5초로 줄여 예약 자동 실행을 테스트에서 확인한다
-                "PERIMETERPROOF_SCHEDULER_TICK_SECONDS": "5"})
+                "SIDEDOOR_SCHEDULER_TICK_SECONDS": "5"})
     if TEST_DB.exists():
         TEST_DB.unlink()
     mock = subprocess.Popen([str(PY), "-m", "uvicorn", "mock_app.main:app",

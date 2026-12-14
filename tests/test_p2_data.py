@@ -459,8 +459,8 @@ def main() -> int:
             "print(f'{st.SESSION_TTL_HOURS}|{st.SCHEDULER_TICK_SECONDS}')\n",
             encoding="utf-8")
         env_bad = dict(os.environ)
-        env_bad["PERIMETERPROOF_SESSION_HOURS"] = "abc"
-        env_bad["PERIMETERPROOF_SCHEDULER_TICK_SECONDS"] = "xyz"
+        env_bad["SIDEDOOR_SESSION_HOURS"] = "abc"
+        env_bad["SIDEDOOR_SCHEDULER_TICK_SECONDS"] = "xyz"
         proc = subprocess.run([str(PY), str(script)], capture_output=True,
                               text=True, env=env_bad, timeout=60)
         ok &= check("B-07: 숫자 아닌 환경변수 → 경고 + 기본값(12/60)으로 기동",
@@ -468,16 +468,16 @@ def main() -> int:
                     and "경고" in proc.stdout,
                     f"rc={proc.returncode} out={proc.stdout.strip()!r}")
         env_good = dict(os.environ)
-        env_good["PERIMETERPROOF_SESSION_HOURS"] = "5"
-        env_good["PERIMETERPROOF_SCHEDULER_TICK_SECONDS"] = "30"
+        env_good["SIDEDOOR_SESSION_HOURS"] = "5"
+        env_good["SIDEDOOR_SCHEDULER_TICK_SECONDS"] = "30"
         proc = subprocess.run([str(PY), str(script)], capture_output=True,
                               text=True, env=env_good, timeout=60)
         ok &= check("B-07: 정상 숫자 환경변수는 그대로 적용(5/30)",
                     proc.returncode == 0 and proc.stdout.strip() == "5|30",
                     f"out={proc.stdout.strip()!r}")
         env_empty = dict(os.environ)
-        env_empty["PERIMETERPROOF_SESSION_HOURS"] = ""
-        env_empty["PERIMETERPROOF_SCHEDULER_TICK_SECONDS"] = ""
+        env_empty["SIDEDOOR_SESSION_HOURS"] = ""
+        env_empty["SIDEDOOR_SCHEDULER_TICK_SECONDS"] = ""
         proc = subprocess.run([str(PY), str(script)], capture_output=True,
                               text=True, env=env_empty, timeout=60)
         ok &= check("B-07: 빈 문자열 환경변수도 기본값(12/60)으로 떨어짐",

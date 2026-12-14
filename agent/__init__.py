@@ -10,8 +10,8 @@
   필드 수만 세어 "유출 가능 경로가 존재하는지"만 확인한다.
 
 LLM 백엔드는 플러그형이다 (agent/llm.py):
-- 환경변수 PERIMETERPROOF_LLM_BASE_URL / PERIMETERPROOF_LLM_API_KEY /
-  PERIMETERPROOF_LLM_MODEL을 지정하면 OpenAI 호환 API로 계획을 만든다.
+- 환경변수 SIDEDOOR_LLM_BASE_URL / SIDEDOOR_LLM_API_KEY /
+  SIDEDOOR_LLM_MODEL을 지정하면 OpenAI 호환 API로 계획을 만든다.
 - 키가 없으면 결정적 휴리스틱 플래너로 동작하며, 그 사실(폴백)을
   계획에 명확히 표시한다. 키를 코드에 넣지 않는다.
 """

@@ -6,7 +6,7 @@
   시각으로 넘어간다 (밀린 횟수만큼 반복하지 않는다).
 - 스캔 실행 자체는 main.py에서 주입하는 콜백(scan_fn)이 한다.
   스케줄러는 '언제 실행할지'만 결정한다.
-- tick 간격은 PERIMETERPROOF_SCHEDULER_TICK_SECONDS 환경변수(기본 60초).
+- tick 간격은 SIDEDOOR_SCHEDULER_TICK_SECONDS 환경변수(기본 60초).
 - B-02: 멀티 프로세스·멀티 워커 중복 실행 방지는 schedules 행의 원자적
   클레임(Store.claim_schedule)으로 한다. 프로세스 내 직렬화(_scan_lock)는
   그대로 유지한다.

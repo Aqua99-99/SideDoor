@@ -267,7 +267,7 @@ def main() -> int:
             "print('|'.join(t['base_url'] for t in s.list_targets()))\n",
             encoding="utf-8")
         env = dict(os.environ)
-        env["PERIMETERPROOF_COMPOSE"] = "1"
+        env["SIDEDOOR_COMPOSE"] = "1"
         proc = subprocess.run([str(PY), str(script), str(td / "compose.db")],
                               capture_output=True, text=True, env=env, timeout=60)
         urls = proc.stdout.strip()

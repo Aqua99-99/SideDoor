@@ -193,7 +193,10 @@
   /* ===== 콘솔 레이아웃: 좌측 네비 + 뷰 — 설계 v2: 네비는 카드가 아니라 하얀 면 + 오른쪽 헤어라인 1개 ===== */
   .console-layout { display: flex; gap: 16px; align-items: flex-start; }
   .sidenav { position: sticky; top: 68px; flex: 0 0 200px; background: var(--card);
-    border-right: 1px solid var(--line); padding: 10px 10px 10px 0; display: flex; flex-direction: column; gap: 4px; }
+    border-right: 1px solid var(--line); padding: 10px 10px 10px 0; display: flex; flex-direction: column; gap: 4px;
+    /* 네비 자체가 뷰포트보다 길어(1280×800 기준 882px) sticky만으로는 하단이 잘렸다.
+       네비를 뷰포트 높이에 맞춰 독립 스크롤시켜 어느 스크롤 위치에서도 전 항목에 닿게 한다. */
+    max-height: calc(100vh - 68px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
   .nav-group { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px;
     padding: 12px 12px 4px; }
   .nav-group:first-child { padding-top: 2px; }
@@ -528,7 +531,8 @@
 
   @media (max-width: 1000px) {
     .console-layout { flex-direction: column; }
-    .sidenav { position: static; flex: none; flex-direction: row; flex-wrap: wrap; width: 100%; }
+    .sidenav { position: static; flex: none; flex-direction: row; flex-wrap: wrap; width: 100%;
+      max-height: none; overflow-y: visible; }
     .nav-btn { width: auto; }
     .status-card { grid-template-columns: repeat(2, 1fr); }
     .status-card .sc-cell:nth-child(2) { border-right: none; }
@@ -1336,7 +1340,7 @@
               <summary>계획 방식</summary>
               <p class="desc">체인: 정찰 → PP-01 타인 조회 → PP-06 SQLi 검색 → PP-07 경유 내부 피벗 → PP-09 대량 조회 → 유출 경로 확인.
               취약한 룰에 해당하는 단계만 포함하는 조건부 체인입니다(패치 모드에서는 정찰+유출 경로 확인만).
-              LLM 연결: <code>PERIMETERPROOF_LLM_BASE_URL</code>, <code>PERIMETERPROOF_LLM_API_KEY</code>, <code>PERIMETERPROOF_LLM_MODEL</code> 환경변수 참고 (README).</p>
+              LLM 연결: <code>SIDEDOOR_LLM_BASE_URL</code>, <code>SIDEDOOR_LLM_API_KEY</code>, <code>SIDEDOOR_LLM_MODEL</code> 환경변수 참고 (README).</p>
             </details>
             <div data-need="operator">
               <button class="btn-primary" onclick="agentPlan()">에이전트 계획 생성</button>

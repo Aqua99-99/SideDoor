@@ -25,15 +25,9 @@ from __future__ import annotations
 
 import re
 
-OFFICE_IP = "198.51.100.20"  # 합성 사무실 IP (TEST-NET-2 문서용 대역)
+from scanner.constants import RULE_TITLES
 
-RULE_TITLES = {
-    "PP-01": "IDOR/BOLA: 타인 고객 조회",
-    "PP-03": "인증 없는 API 노출",
-    "PP-04": "파일 업로드 무검증",
-    "PP-07": "SSRF 가능 파라미터",
-    "PP-10": "관리자 경로 외부 노출",
-}
+OFFICE_IP = "198.51.100.20"  # 합성 사무실 IP (TEST-NET-2 문서용 대역)
 
 
 def correlate(findings: list[dict], events: list[dict],

@@ -27,16 +27,16 @@ import re
 import httpx
 
 from .config import internal_metadata_url, validate_base_url
+from .constants import (
+    BASELINE_QUERY,
+    BULK_LIMIT,
+    BULK_THRESHOLD,
+    RULE_TITLES,
+    SQLI_PAYLOAD,
+    TOKEN_A,
+    TOKEN_B,
+)
 from .risk import WEIGHT  # A5: 심각도 가중치는 risk.WEIGHT가 단일 기준점이다.
-
-TOKEN_A = "token-a"  # recruiter-a: 고객 1~50 담당
-TOKEN_B = "token-b"  # recruiter-b: 고객 51~100 담당
-# A5 동기화 주의: TOKEN_A/TOKEN_B와 SQLi 페이로드("' OR '1'='1"),
-# PP-09의 limit=1000·20건 임계값은 agent/executor.py의
-# probe_pp01/probe_sqli/probe_bulk에도 하드코드돼 있다. executor.py는
-# 이 파일의 소유가 아니므로, 한쪽을 바꾸면 다른 쪽도 함께 바꿔야 한다.
-# (BASELINE_QUERY와 is_sqli_vulnerable은 executor가 이 모듈에서
-# 직접 import해 이미 단일화돼 있다.)
 SENSITIVE_FIELDS = {"rrn", "phone", "address", "workplace", "account_no", "loan_limit"}
 DISPLAY_FIELDS = {"id", "name", "loan_status"}
 
@@ -44,9 +44,8 @@ SEVERITY = {
     # A5: 심각도 라벨·가중치는 risk.WEIGHT와 scanner/nuclei.py의
     # SEVERITY_MAP 값과 동기화해야 한다. 가중치는 WEIGHT에서 가져와
     # 한 곳에서만 관리한다. 라벨 문자열은 cloud/correlate.py의
-    # RULE_TITLES와 별개로, 룰 제목은 아래 run_checks()의 _finding()
-    # 호출 지점에 있으며 RULE_TITLES와 동기화해야 한다 (cloud/*는
-    # 이 작업의 소유가 아니라 주석으로만 표시한다).
+    # 룰 제목은 scanner/constants.py의 RULE_TITLES가 단일 기준점이며,
+    # 아래 run_checks()의 _finding() 호출 지점이 그걸 참조한다.
     "PP-01": ("심각", WEIGHT["심각"]),
     "PP-02": ("높음", WEIGHT["높음"]),
     "PP-03": ("심각", WEIGHT["심각"]),
@@ -127,12 +126,6 @@ def _looks_like_login_page(text: str) -> bool:
     return "<form" in low and "login" in low
 
 
-# PP-06 베이스라인 검색어: 어떤 고객 이름과도 매치되지 않을 무의미한 문자열.
-# 정상 동작이면 0건이 나와야 한다. agent/executor.py의 probe_sqli도 같은
-# 값을 쓴다 (checks.py와 executor.py의 판정 로직 동기화 — A5 참고).
-BASELINE_QUERY = "zz-no-such-customer-zz-9f3a7"
-
-
 def is_sqli_vulnerable(inj_count: int, baseline_count: int) -> bool:
     """PP-06 순수 판정 (베이스라인 비교, H-05).
 
@@ -176,9 +169,9 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
         elif 300 <= r.status_code < 400:
             pp01_note = " (리다이렉트 — 추적 안 함)"
         findings.append(_finding(
-            "PP-01", "IDOR/BOLA: 타인 고객 조회",
+            "PP-01", RULE_TITLES["PP-01"],
             pp01_vuln,
-            f"GET /recruiter/loans/75 as token-a -> HTTP {r.status_code}{pp01_note}",
+            f"GET /recruiter/loans/75 as {TOKEN_A} -> HTTP {r.status_code}{pp01_note}",
             "타인 고객 데이터가 반환되면 인가 누락. 403이면 양호.",
         ))
         # PP-02 과도한 데이터 응답: 자기 고객 조회 시 민감 필드 노출 여부
@@ -190,7 +183,7 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
             except Exception:
                 leaked = []
         findings.append(_finding(
-            "PP-02", "과도한 데이터 응답",
+            "PP-02", RULE_TITLES["PP-02"],
             bool(leaked),
             f"GET /recruiter/loans/1 -> 노출 필드: {leaked or '없음'}",
             f"화면 표시 필드 {sorted(DISPLAY_FIELDS)} 외 민감 필드 노출 여부.",
@@ -206,7 +199,7 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
         elif r.status_code == 200 and not pp03_vuln:
             pp03_note = " (로그인 페이지)"
         findings.append(_finding(
-            "PP-03", "인증 없는 API 노출",
+            "PP-03", RULE_TITLES["PP-03"],
             pp03_vuln,
             f"GET /api/public/loans/1 (토큰 없음) -> HTTP {r.status_code}{pp03_note}",
             "토큰 없이 200이면 취약. 401이면 양호.",
@@ -222,7 +215,7 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
                             headers={"X-Recruiter-Token": TOKEN_A})
             if r.status_code >= 500:
                 pp04_finding = _indeterminate(
-                    "PP-04", "파일 업로드 무검증",
+                    "PP-04", RULE_TITLES["PP-04"],
                     f"POST /recruiter/upload test.html -> HTTP {r.status_code} (5xx) — 판정 불가",
                     ".html 업로드를 그대로 받으면 취약. 415로 거부하면 양호.",
                 )
@@ -245,23 +238,21 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
                     except Exception:
                         pass
                 pp04_finding = _finding(
-                    "PP-04", "파일 업로드 무검증",
+                    "PP-04", RULE_TITLES["PP-04"],
                     pp04_vuln,
                     f"POST /recruiter/upload test.html -> HTTP {r.status_code}{stored}",
                     ".html 업로드를 그대로 받으면 취약. 415로 거부하면 양호.",
                 )
         except Exception as e:
             pp04_finding = _indeterminate(
-                "PP-04", "파일 업로드 무검증",
+                "PP-04", RULE_TITLES["PP-04"],
                 f"업로드 요청 실패: {e} — 판정 불가",
                 ".html 업로드를 그대로 받으면 취약. 415로 거부하면 양호.",
             )
         findings.append(pp04_finding)
-        # PP-06 SQLi 입력 검증: "' OR '1'='1" 검색 결과를 무의미한 기준
-        # 검색어(BASELINE_QUERY, 0건 기대)와 비교한다 (H-05 베이스라인 비교).
-        # A5: 주입 페이로드 문자열은 agent/executor.py의 probe_sqli와
-        # 동기화해야 한다 (판정 함수 is_sqli_vulnerable은 executor가
-        # 이 모듈에서 import해 단일화돼 있다).
+        # PP-06 SQLi 입력 검증: SQLi 페이로드(SQLI_PAYLOAD) 검색 결과를
+        # 무의미한 기준 검색어(BASELINE_QUERY, 0건 기대)와 비교한다
+        # (H-05 베이스라인 비교).
         # 주입 결과가 베이스라인보다 많고 0건 초과면 취약. 절대 건수 임계값은
         # 쓰지 않는다. 요청 실패·5xx는 "판정 불가"(E4).
         pp06_finding: dict | None = None
@@ -270,17 +261,17 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
                             params={"q": BASELINE_QUERY},
                             headers={"X-Recruiter-Token": TOKEN_A})
             r = client.get(f"{base}/recruiter/search",
-                           params={"q": "' OR '1'='1"}, headers={"X-Recruiter-Token": TOKEN_A})
+                           params={"q": SQLI_PAYLOAD}, headers={"X-Recruiter-Token": TOKEN_A})
         except Exception as e:
             pp06_finding = _indeterminate(
-                "PP-06", "SQL 인젝션 입력 검증 누락",
+                "PP-06", RULE_TITLES["PP-06"],
                 f"검색 요청 실패: {e} — 판정 불가",
                 "주입 문자열 결과가 베이스라인보다 많으면 취약.",
             )
         else:
             if rb.status_code >= 500 or r.status_code >= 500:
                 pp06_finding = _indeterminate(
-                    "PP-06", "SQL 인젝션 입력 검증 누락",
+                    "PP-06", RULE_TITLES["PP-06"],
                     f"GET /recruiter/search -> 베이스라인 HTTP {rb.status_code}, "
                     f"주입 HTTP {r.status_code} (5xx) — 판정 불가",
                     "주입 문자열 결과가 베이스라인보다 많으면 취약.",
@@ -295,9 +286,9 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
                     except Exception:
                         qkind = ""
                 pp06_finding = _finding(
-                    "PP-06", "SQL 인젝션 입력 검증 누락",
+                    "PP-06", RULE_TITLES["PP-06"],
                     is_sqli_vulnerable(count06, count_base),
-                    f"GET /recruiter/search?q=' OR '1'='1 -> count={count06} "
+                    f"GET /recruiter/search?q={SQLI_PAYLOAD} -> count={count06} "
                     f"(baseline={count_base}, real_sql, {qkind})",
                     "주입 문자열로 베이스라인보다 많이 나오면 취약. "
                     "리터럴 매칭으로 베이스라인과 같으면 양호.",
@@ -314,14 +305,14 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
                            headers={"X-Recruiter-Token": TOKEN_A})
         except Exception as e:
             pp07_finding = _indeterminate(
-                "PP-07", "SSRF 가능 파라미터",
+                "PP-07", RULE_TITLES["PP-07"],
                 f"fetch 요청 실패: {e} — 판정 불가",
                 "내부 주소 fetch가 200이면 취약. 400으로 차단하면 양호.",
             )
         else:
             if r.status_code >= 500:
                 pp07_finding = _indeterminate(
-                    "PP-07", "SSRF 가능 파라미터",
+                    "PP-07", RULE_TITLES["PP-07"],
                     f"GET /api/fetch?url={target07} -> HTTP {r.status_code} (5xx) — 판정 불가",
                     "내부 주소 fetch가 200이면 취약. 400으로 차단하면 양호.",
                 )
@@ -334,7 +325,7 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
                     except Exception:
                         real07 = ""
                 pp07_finding = _finding(
-                    "PP-07", "SSRF 가능 파라미터",
+                    "PP-07", RULE_TITLES["PP-07"],
                     r.status_code == 200,
                     f"GET /api/fetch?url={target07} -> HTTP {r.status_code}{real07}",
                     "내부 주소 fetch가 200이면 취약. 400으로 차단하면 양호.",
@@ -343,7 +334,7 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
         # PP-05 구버전/디버그 경로 노출
         r = client.get(f"{base}/debug")
         findings.append(_finding(
-            "PP-05", "디버그 경로 노출",
+            "PP-05", RULE_TITLES["PP-05"],
             r.status_code == 200,
             f"GET /debug -> HTTP {r.status_code}",
             "200이면 취약. 404면 양호.",
@@ -352,36 +343,35 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
         r = client.get(f"{base}/")
         missing = [h for h in ("X-Content-Type-Options", "X-Frame-Options") if h not in r.headers]
         findings.append(_finding(
-            "PP-08", "보안 헤더 누락",
+            "PP-08", RULE_TITLES["PP-08"],
             bool(missing),
             f"누락 헤더: {missing or '없음'}",
             "목업은 헤더를 설정하지 않으므로 기본적으로 취약 판정(낮음).",
         ))
         # PP-09 대량 조회 허용. 요청 실패·5xx는 "판정 불가"(E4).
-        # A5: limit=1000·20건 임계값은 agent/executor.py의 probe_bulk와
-        # 동기화해야 한다 (executor.py는 이 작업의 소유가 아니다).
+        # limit·임계값은 scanner/constants.py의 BULK_LIMIT·BULK_THRESHOLD다.
         pp09_finding: dict | None = None
         try:
-            r = client.get(f"{base}/recruiter/loans?limit=1000", headers={"X-Recruiter-Token": TOKEN_A})
+            r = client.get(f"{base}/recruiter/loans?limit={BULK_LIMIT}", headers={"X-Recruiter-Token": TOKEN_A})
         except Exception as e:
             pp09_finding = _indeterminate(
-                "PP-09", "대량 조회 허용 (페이지네이션 없음)",
+                "PP-09", RULE_TITLES["PP-09"],
                 f"대량 조회 요청 실패: {e} — 판정 불가",
                 "20건 초과 반환 시 취약. 패치 후 상한 20건.",
             )
         else:
             if r.status_code >= 500:
                 pp09_finding = _indeterminate(
-                    "PP-09", "대량 조회 허용 (페이지네이션 없음)",
-                    f"GET /recruiter/loans?limit=1000 -> HTTP {r.status_code} (5xx) — 판정 불가",
+                    "PP-09", RULE_TITLES["PP-09"],
+                    f"GET /recruiter/loans?limit={BULK_LIMIT} -> HTTP {r.status_code} (5xx) — 판정 불가",
                     "20건 초과 반환 시 취약. 패치 후 상한 20건.",
                 )
             else:
                 count = _parse_count(r)
                 pp09_finding = _finding(
-                    "PP-09", "대량 조회 허용 (페이지네이션 없음)",
-                    count > 20,
-                    f"GET /recruiter/loans?limit=1000 -> count={count}",
+                    "PP-09", RULE_TITLES["PP-09"],
+                    count > BULK_THRESHOLD,
+                    f"GET /recruiter/loans?limit={BULK_LIMIT} -> count={count}",
                     "20건 초과 반환 시 취약. 패치 후 상한 20건.",
                 )
         findings.append(pp09_finding)
@@ -395,7 +385,7 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
         elif r.status_code == 200 and not pp10_vuln:
             pp10_note = " (로그인 페이지)"
         findings.append(_finding(
-            "PP-10", "관리자 경로 외부 노출",
+            "PP-10", RULE_TITLES["PP-10"],
             pp10_vuln,
             f"GET /admin (토큰 없음) -> HTTP {r.status_code}{pp10_note}",
             "토큰 없이 200이면 취약. 401이면 양호.",
@@ -428,7 +418,7 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
                 for p, names in sorted(matched11.items())
             )
             findings.append(_finding(
-                "PP-11", "하드코딩 비밀정보 노출",
+                "PP-11", RULE_TITLES["PP-11"],
                 True,
                 f"{ev11} (값은 기록하지 않음)",
                 "정적 파일에 API 키·토큰·개인키 등 하드코딩 비밀정보 패턴이 있으면 취약. "
@@ -438,13 +428,13 @@ def run_checks(base_url: str, timeout: float = 5.0) -> list[dict]:
             # 매치는 없는데 정적 파일 요청이 실패·5xx면 "양호"가 아니라 "판정 불가"(E4).
             if failed11:
                 findings.append(_indeterminate(
-                    "PP-11", "하드코딩 비밀정보 노출",
+                    "PP-11", RULE_TITLES["PP-11"],
                     f"{'; '.join(statuses11)} — 요청 실패로 판정 불가",
                     "정적 파일 요청이 실패하면 비밀정보 유무를 판정할 수 없다.",
                 ))
             else:
                 findings.append(_finding(
-                    "PP-11", "하드코딩 비밀정보 노출",
+                    "PP-11", RULE_TITLES["PP-11"],
                     False,
                     f"{'; '.join(statuses11)} — 비밀정보 패턴 없음",
                     "정적 파일에 비밀정보 패턴이 없거나 파일이 없으면(404) 양호.",

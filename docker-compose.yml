@@ -18,7 +18,7 @@
 #   호스트에서는 직접 확인용으로 닿을 수 있다. 컨테이너 간 분리는 유지된다.
 # - 컨테이너 안에서는 0.0.0.0에 바인딩하지만, 호스트 게시 포트는
 #   127.0.0.1로만 제한한다. 외부 네트워크 노출은 없다.
-# - PERIMETERPROOF_COMPOSE=1일 때만 스캐너가 서비스 이름을 대상으로
+# - SIDEDOOR_COMPOSE=1일 때만 스캐너가 서비스 이름을 대상으로
 #   허용한다 (scanner/config.py). 로컬 모드에서는 서비스 이름도 거부된다.
 #
 # 실행: docker compose up --build
@@ -28,13 +28,13 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      - PERIMETERPROOF_COMPOSE=1
-      - PERIMETERPROOF_BASE_URL=http://recruiter:8001
+      - SIDEDOOR_COMPOSE=1
+      - SIDEDOOR_BASE_URL=http://recruiter:8001
       # v3.0 A단계: 초기 관리자 계정은 .env 또는 셸 환경변수로만 주입한다.
       # 미지정 시 계정 미생성 상태로 뜨고, 시작 로그에 안내가 나온다.
-      - PERIMETERPROOF_ADMIN_USER=${PERIMETERPROOF_ADMIN_USER:-}
-      - PERIMETERPROOF_ADMIN_PASSWORD=${PERIMETERPROOF_ADMIN_PASSWORD:-}
-      - PERIMETERPROOF_DB_PATH=/app/data/perimeterproof.db
+      - SIDEDOOR_ADMIN_USER=${SIDEDOOR_ADMIN_USER:-}
+      - SIDEDOOR_ADMIN_PASSWORD=${SIDEDOOR_ADMIN_PASSWORD:-}
+      - SIDEDOOR_DB_PATH=/app/data/perimeterproof.db
     command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports:
       - "127.0.0.1:8000:8000"
@@ -63,7 +63,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      - PERIMETERPROOF_COMPOSE=1
+      - SIDEDOOR_COMPOSE=1
       - MOCK_SERVICE=recruiter
       - MOCK_DB_PATH=/app/mock_app/customers-recruiter.db
     command: python -m uvicorn mock_app.main:app --host 0.0.0.0 --port 8001
@@ -84,7 +84,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      - PERIMETERPROOF_COMPOSE=1
+      - SIDEDOOR_COMPOSE=1
       - MOCK_SERVICE=ods
       - MOCK_DB_PATH=/app/mock_app/customers-ods.db
     command: python -m uvicorn mock_app.main:app --host 0.0.0.0 --port 8003
@@ -105,7 +105,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      - PERIMETERPROOF_COMPOSE=1
+      - SIDEDOOR_COMPOSE=1
       - MOCK_SERVICE=partner
       - MOCK_DB_PATH=/app/mock_app/customers-partner.db
     command: python -m uvicorn mock_app.main:app --host 0.0.0.0 --port 8004
@@ -126,7 +126,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      - PERIMETERPROOF_COMPOSE=1
+      - SIDEDOOR_COMPOSE=1
     command: python -m uvicorn mock_app.internal_service:app --host 0.0.0.0 --port 8002
     ports:
       - "127.0.0.1:8002:8002"

@@ -56,7 +56,7 @@ MODE = {"patched": False}
 # 기본값은 기존과 동일("perimeterproof-local")이라 토큰 값 자체는 바뀌지
 # 않는다. scanner/config.py가 app.settings.ADMIN_TOKEN으로 같은 환경변수를
 # 읽으므로 양쪽이 항상 일치한다.
-ADMIN_TOKEN = os.environ.get("PERIMETERPROOF_ADMIN_TOKEN",
+ADMIN_TOKEN = os.environ.get("SIDEDOOR_ADMIN_TOKEN",
                              "perimeterproof-local")  # 로컬 실습 전용, 실제 서비스 토큰이 아님
 MAX_PAGE = 20
 
