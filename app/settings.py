@@ -84,6 +84,8 @@ APP_VERSION = "3.5.0"
 
 # --- 대시보드 / 스캐너 기본 설정 ---
 BASE_URL = _env("SIDEDOOR_BASE_URL", "http://127.0.0.1:8001")
+# 타겟 프로파일 이름 (profiles/<name>.yaml). 기본은 로컬 목업 프로파일.
+PROFILE_NAME = _env("SIDEDOOR_PROFILE", "sidedoor-mock")
 COMPOSE_MODE = _env_bool("SIDEDOOR_COMPOSE", False)
 RULESET_VERSION = "PP-3.2"  # PP-3.1 + PP-11 하드코딩 비밀정보 점검 룰
 

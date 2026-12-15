@@ -45,6 +45,7 @@ from agent.planner import build_plan
 from scanner.checks import run_checks
 from scanner.config import ADMIN_TOKEN, validate_base_url
 from scanner.discovery import discover
+from scanner.profile import resolve_profile
 from scanner.risk import score_all
 
 DASHBOARD_URL = "http://127.0.0.1:8000"
@@ -61,19 +62,27 @@ def new_certificate_id(now: datetime | None = None) -> str:
     return f"CERT-{dt.strftime('%Y%m%d')}-{secrets.token_hex(2).upper()}"
 
 
-def _get_mode(base_url: str, timeout: float = 5.0) -> bool:
+def _mode_toggle(profile) -> tuple[str, str]:
+    toggle = profile.mode_toggle if profile is not None else {}
+    return toggle.get("path", "/admin/mode"), toggle.get("header", "X-Admin-Token")
+
+
+def _get_mode(base_url: str, timeout: float = 5.0, profile=None) -> bool:
+    path, _ = _mode_toggle(profile)
     with httpx.Client(timeout=timeout, trust_env=False) as client:
-        r = client.get(f"{base_url}/admin/mode")
+        r = client.get(f"{base_url}{path}")
         r.raise_for_status()
         return bool(r.json().get("patched", False))
 
 
-def _set_mode(base_url: str, patched: bool, timeout: float = 5.0) -> dict:
+def _set_mode(base_url: str, patched: bool, timeout: float = 5.0,
+              profile=None) -> dict:
+    path, header = _mode_toggle(profile)
     with httpx.Client(timeout=timeout, trust_env=False) as client:
         r = client.post(
-            f"{base_url}/admin/mode",
+            f"{base_url}{path}",
             json={"patched": patched},
-            headers={"X-Admin-Token": ADMIN_TOKEN},
+            headers={header: ADMIN_TOKEN},
         )
         r.raise_for_status()
         return r.json()
@@ -109,7 +118,8 @@ def issue_certificate(base_url: str, username: str, store=None,
                       discover_fn=None, checks_fn=None,
                       plan_fn=None, run_fn=None,
                       dashboard_url: str = DASHBOARD_URL,
-                      now: datetime | None = None) -> tuple[dict, bytes | None]:
+                      now: datetime | None = None,
+                      profile=None) -> tuple[dict, bytes | None]:
     """패치 증명서를 발급한다. (결과 dict, PDF 바이트 | 미발급 시 None).
 
     store: app.store.Store (없으면 감사 기록·검증을 건너뛴다 — 테스트용).
@@ -117,12 +127,16 @@ def issue_certificate(base_url: str, username: str, store=None,
     둔 갈고리다. 서버 없이 단위 확인만 할 때 쓴다.
     """
     base = validate_base_url(base_url)
-    get_mode = get_mode_fn or _get_mode
-    set_mode = set_mode_fn or _set_mode
+    resolved = resolve_profile(profile, base_url=base)
+    # 주입된 가짜 함수(테스트용)는 기존 계약대로 (base[, patched])만 받는다.
+    get_mode = get_mode_fn or (lambda b: _get_mode(b, profile=resolved))
+    set_mode = set_mode_fn or (lambda b, p: _set_mode(b, p, profile=resolved))
     discover_impl = discover_fn or discover  # 로컬명 discover는 import를 가려 UnboundLocalError를 일으킨다
-    check = checks_fn or (lambda b: score_all(run_checks(b)))
+    check = checks_fn or (lambda b: score_all(run_checks(resolved)))
     plan_builder = plan_fn or build_plan
-    runner = run_fn or run_plan
+    runner = run_fn or (
+        lambda plan, b, dash, approved: run_plan(
+            plan, b, dash, approved=approved, profile=resolved))
 
     try:
         original_mode = get_mode(base)

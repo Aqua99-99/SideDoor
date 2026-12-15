@@ -19,6 +19,7 @@ from scanner import authz_map as authz
 from scanner import certificate as cert_mod
 from scanner import incidents as incidents_mod
 from scanner.config import validate_base_url
+from scanner.profile import ProfileError, resolve_profile
 
 router = APIRouter(tags=["core"])
 
@@ -31,11 +32,14 @@ class ReplayIn(BaseModel):
     scenario_id: str
     approved: bool = False
     base_url: str = settings.BASE_URL
+    # 타겟 프로파일 이름(profiles/<name>.yaml). 없으면 기본 프로파일.
+    profile: str | None = None
 
 
 class CertificateIn(BaseModel):
     approved: bool = False
     base_url: str = settings.BASE_URL
+    profile: str | None = None
 
 
 def _require_allowed_target(base_url: str) -> dict:
@@ -71,7 +75,12 @@ def replay_incident(body: ReplayIn, user: dict = Depends(require_operator)):
             detail="사람 승인(approved=true)이 필요합니다. 승인 없이 사고 재현을 실행하지 않습니다.")
     _require_allowed_target(body.base_url)
     try:
-        result = incidents_mod.replay_scenario(body.scenario_id, body.base_url)
+        profile = resolve_profile(body.profile, base_url=body.base_url)
+    except ProfileError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    try:
+        result = incidents_mod.replay_scenario(
+            body.scenario_id, body.base_url, profile=profile)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
@@ -112,8 +121,13 @@ def issue_certificate(body: CertificateIn, user: dict = Depends(require_operator
             detail="사람 승인(approved=true)이 필요합니다. 승인 없이 증명서 발급을 실행하지 않습니다.")
     _require_allowed_target(body.base_url)
     try:
+        profile = resolve_profile(body.profile, base_url=body.base_url)
+    except ProfileError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    try:
         result, pdf = cert_mod.issue_certificate(
-            body.base_url, user.get("username", ""), store=get_store())
+            body.base_url, user.get("username", ""), store=get_store(),
+            profile=profile)
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"증명서 발급 실행 실패: {e}")
     if result.get("issued") and pdf is not None:

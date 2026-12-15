@@ -1,28 +1,13 @@
 """공유 상수 — 한 곳에서만 정의한다.
 
-scanner/checks.py와 agent/executor.py가 같은 값을 각자 하드코드하던
-중복을 없애기 위해 토큰·SQLi 페이로드·PP-09 임계값·룰 제목을 여기에
-모았다. 값을 바꾸면 두 모듈이 함께 바뀐다.
+점검 대상별 값(토큰·경로·페이로드·임계값)은 타겟 프로파일
+(profiles/*.yaml, scanner/profile.py)으로 옮겼다. 여기에는 대상과
+무관한 룰 제목만 남는다. scanner/checks.py의 finding 제목,
+cloud/correlate.py·scanner/sarif.py의 RULE_TITLES가 같은 dict를 참조한다.
 """
 from __future__ import annotations
 
-# 목업 교차 계정 토큰 (목업 내부용, 대시보드 로그인과 별개).
-TOKEN_A = "token-a"  # recruiter-a: 고객 1~50 담당
-TOKEN_B = "token-b"  # recruiter-b: 고객 51~100 담당
-
-# PP-06 SQLi 페이로드.
-SQLI_PAYLOAD = "' OR '1'='1"
-
-# PP-06 베이스라인 검색어: 어떤 고객 이름과도 매치되지 않을 무의미한 문자열.
-# 정상 동작이면 0건이 나와야 한다.
-BASELINE_QUERY = "zz-no-such-customer-zz-9f3a7"
-
-# PP-09 대량 조회 임계값: limit 요청값과 취약 판정 기준 반환 건수.
-BULK_LIMIT = 1000
-BULK_THRESHOLD = 20  # 이 건수 초과 반환 시 취약
-
-# PP 룰 제목 (PP-01~PP-11). scanner/checks.py의 finding 제목,
-# cloud/correlate.py·scanner/sarif.py의 RULE_TITLES가 같은 dict를 참조한다.
+# PP 룰 제목 (PP-01~PP-11).
 RULE_TITLES = {
     "PP-01": "IDOR/BOLA: 타인 고객 조회",
     "PP-02": "과도한 데이터 응답",

@@ -9,14 +9,14 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-v3.5.0-16283f" alt="version v3.5.0">
   <img src="https://img.shields.io/badge/ruleset-PP--3.2-16283f" alt="ruleset PP-3.2">
-  <img src="https://img.shields.io/badge/E2E-272%20ALL%20PASS-22c55e" alt="E2E 272 ALL PASS">
+  <img src="https://img.shields.io/badge/E2E-283%20ALL%20PASS-22c55e" alt="E2E 283 ALL PASS">
 </p>
 
 ---
 
 ## 무엇인가
 
-2026년 한국 금융권에서 실제로 뚫린 것은 핵심 뱅킹이 아니라 직원용·외주용·모집인용 보조 시스템이었다. 사이드도어는 2026년 금융권 보조 시스템 사고 패턴을 재현한 목업 환경에서 인가 취약점 탐지 → 패치 → 재검증 → 증적의 전체 흐름을 구현한 프로토타입이다. 현재 점검 룰은 목업 대상에 맞춰져 있고, 범용 대상 프로파일은 로드맵에 있다.
+2026년 한국 금융권에서 실제로 뚫린 것은 핵심 뱅킹이 아니라 직원용·외주용·모집인용 보조 시스템이었다. 사이드도어는 2026년 금융권 보조 시스템 사고 패턴을 재현한 목업 환경에서 인가 취약점 탐지 → 패치 → 재검증 → 증적의 전체 흐름을 구현한 프로토타입이다. 점검 대상별 값(경로·계정·소유자 매핑·민감 필드·임계값)은 타겟 프로파일(`profiles/sidedoor-mock.yaml`)로 분리돼 있고, 기본 프로파일은 이 목업이다. 외부 앱용 Juice Shop 프로파일(`profiles/juice-shop.yaml`)도 있지만, 실물 인스턴스 실행이 아니라 API 형태 픽스처 검증까지만 했다(`docs/EXTERNAL-VALIDATION.md`).
 
 대상은 외주·협력사 시스템과 중소 금융기관의 보조 시스템이다. 금융보안원 Atlas ASM과는 대체가 아니라 보완 관계다. Atlas가 외부 발견과 공개 취약점 정보까지 다룬다면, 사이드도어는 내부 인가·세션 검증과 패치 후 실제 재검증·증적까지 다룬다.
 
@@ -26,7 +26,7 @@
 
 | 항목 | 결과 |
 | --- | --- |
-| E2E 테스트 | 272개 검사 ALL PASS (2026-12-13 마지막 실행) |
+| E2E 테스트 | 283개 검사 ALL PASS (2026-12-15 마지막 실행) |
 | 발견 자산 | 72개 (시스템 3개 × 24개) |
 | 점검 룰 | PP-01~PP-11, 11종 (룰셋 PP-3.2) |
 | 취약 건수 | 취약 모드 33건 → 패치 후 0건 |
@@ -149,6 +149,7 @@ PDF / Markdown / JSON / CSV / 평가기준 형식(JSON·CSV)으로 내보낸다.
 | 평가기준 형식 내보내기 | 금융보안원 평가기준 형식(항목·기준·결과·증적)으로 내보내기. 참고 매핑이며 869개 항목 전체 매핑은 아니다 |
 | 감사 로그 해시 체인 | 스캔·검증·모드 변경·로그인·대상·예약·설정·발견 변경을 SHA-256 해시 체인으로 기록, `GET /api/audit/verify`로 위변조 검증 |
 | YAML 커스텀 룰 | `rules/custom/CU-*.yaml`로 탐지 룰 추가 (GET만, PP-01~PP-11은 건드리지 않음) |
+| 타겟 프로파일 | 대상별 경로·계정·소유자 매핑·민감 필드·페이로드·임계값을 `profiles/*.yaml`로 분리, `run_checks(profile)` 실행 (`docs/TARGET-PROFILE.md`). 기본은 목업 프로파일이며 다른 앱 검증은 아직 없음 |
 | 알림 | 심각 finding 발생 시 웹훅 POST (재시도 1회). 이메일 발송은 미구현 |
 
 ## 점검 룰셋 PP-01~PP-11
@@ -176,6 +177,7 @@ SideDoor/
 ├── app/                  대시보드 백엔드 + 운영 콘솔 (8000, 단일 파일 index.html, 외부 CDN 없음)
 ├── mock_app/             취약한 대출모집인 조회 앱 목업 (8001/8003/8004) + 내부 서비스 (8002)
 ├── scanner/              점검 엔진 (발견·PP-01~PP-11·검증·보고서·lifecycle·커스텀 룰·Nuclei 러너)
+├── profiles/             타겟 프로파일 YAML (기본 sidedoor-mock — 로컬 목업)
 ├── agent/                AI 공격 에이전트 (6단계 체인, 승인 게이트, LLM or 휴리스틱 폴백)
 ├── cloud/                클라우드 상관 (합성 CloudTrail 12건·GuardDuty 3건 → 상관 8건(distinct, 취약 모드 기준))
 ├── rules/                Nuclei 템플릿 5종 + YAML 커스텀 룰 (샘플 CU-01)
@@ -208,7 +210,7 @@ curl -sL -o /tmp/NotoSansKR.ttf "https://github.com/google/fonts/raw/main/ofl/no
 python3 -m venv .venv && .venv/bin/pip install fonttools
 .venv/bin/python scripts/subset_font.py /tmp/NotoSansKR.ttf
 ./run.sh          # 목업 3개 + 내부 서비스 + 대시보드 기동
-./run.sh test     # E2E 테스트 1회 (272개 검사 전부 통과 기대)
+./run.sh test     # E2E 테스트 1회 (283개 검사 전부 통과 기대)
 ./stop.sh         # 종료
 ```
 
@@ -220,6 +222,8 @@ python3 -m venv .venv && .venv/bin/pip install fonttools
 | --- | --- |
 | [`docs/INSTALL.md`](docs/INSTALL.md) | 설치·환경 설정·문제 해결·망분리 설치 |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | 운영 방법 — 대상 관리, 예약 스캔, lifecycle, 알림, 감사 |
+| [`docs/TARGET-PROFILE.md`](docs/TARGET-PROFILE.md) | 타겟 프로파일 스키마·사용법·한계 (대상별 값을 YAML로 분리) |
+| [`docs/EXTERNAL-VALIDATION.md`](docs/EXTERNAL-VALIDATION.md) | 외부 앱(Juice Shop) 검증 기록 — 픽스처 검증 범위와 실물 검증 절차 |
 | [`docs/SALES.md`](docs/SALES.md) | 판매 관점 — 사업화 가설 문서 (가격·요금제는 미검증 가설) |
 | [`docs/ATTACK-TTP.md`](docs/ATTACK-TTP.md) | PP 룰 ↔ ARTEX TTP 매핑, 재현 범위와 한계, ARTEX 비임베드 근거 |
 | [`docs/TRENDS.md`](docs/TRENDS.md) | GitHub 보안 기술 평가 — Nuclei·ffuf 채택, ZAP·sqlmap·Amass 보류 근거 |
@@ -237,6 +241,7 @@ python3 -m venv .venv && .venv/bin/pip install fonttools
 ## 한계 — 솔직하게
 
 - 발견은 워드리스트 기반 열거다. 실제 DNS/CT 로그 연동은 미구현.
+- 타겟 프로파일로 대상별 값을 분리했지만, 룰의 의미 구조(교차 계정·소유자 매핑·검색/목록 응답 등)에 맞는 대상만 표현할 수 있다. Juice Shop 프로파일은 API 형태 픽스처 검증까지만 했고 실물 인스턴스 실행은 아직 하지 못했다(crAPI·DVWA 프로파일 없음). 발견·인가 지도는 아직 목업 표면 기준이다.
 - 클라우드 상관은 합성 로그 기준이다. 실제 AWS 계정·실제 CloudTrail/GuardDuty 로그 연동은 아니다.
 - Docker Compose는 문법 검증이 되지만, 이 VM에서는 컨테이너 실행이 샌드박스 권한 제한으로 막혀 실제 기동 검증은 발표 환경에서 해야 한다 (`docs/DOCKER.md`).
 - LLM 경로는 실제 키로 미테스트 (휴리스틱 폴백만 검증).

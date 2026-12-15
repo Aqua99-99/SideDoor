@@ -1,0 +1,131 @@
+# SideDoor 타겟 프로파일 — OWASP Juice Shop (외부 피드백 방향 B)
+#
+# 자기가 만든 목업이 아닌, 의도적으로 취약하게 만든 외부 앱에 PP 룰을
+# 적용하기 위한 프로파일이다. 대상은 로컬 격리 환경(127.0.0.1:3000)에
+# 직접 띄운 Juice Shop 인스턴스뿐이며, validate_base_url이 이를 강제한다.
+# 실제 외부 시스템·제3자 Juice Shop 데모 서버 스캔용이 아니다.
+#
+# 정직한 범위 (2026-12-15 기준):
+# - 이 프로파일은 Juice Shop의 공개 API 표면(로그인·장바구니·사용자·
+#   제품 검색)을 기준으로 작성했고, 실행 검증은 그 API 형태를 재현한
+#   로컬 픽스처(tests/test_external_profile.py)로 했다. Juice Shop 실물
+#   인스턴스에 대한 실행은 아직 하지 않았다 — 이 환경에는 Docker가 없고
+#   소스 클론도 막혀 있어 실물을 띄울 수 없었다. 상세는
+#   docs/EXTERNAL-VALIDATION.md.
+# - 계정은 Juice Shop 기본 시드 데모 계정(공개 문서에 있는 값)이다.
+#   실제 자격증명이 아니며, 로컬 격리 인스턴스 전용이다. 시드 데이터가
+#   다른 인스턴스에서는 자원 id(장바구니 1, 사용자 2)를 실제 값으로
+#   맞춰야 한다.
+# - PP-04/07/10/11은 Juice Shop 표면에 의미 구조가 맞지 않아
+#   enabled: false로 둔다 (아래 각 항목 주석). 억지로 켜서 오탐을
+#   만들지 않는다.
+
+profile_version: 1
+name: juice-shop
+description: "OWASP Juice Shop 로컬 격리 인스턴스 (의도적 취약 앱, 외부 검증용)"
+base_url: http://127.0.0.1:3000
+
+# Juice Shop 로그인: POST /rest/user/login {email, password}
+#   -> {authentication: {token, bid, umail}}  (Bearer JWT)
+auth:
+  type: bearer
+  login:
+    path: /rest/user/login
+    method: POST
+    body_type: json
+    body: {email: "{username}", password: "{password}"}
+    token_path: authentication.token
+
+actors:
+  # 일반 고객 (기본 시드 데모 계정)
+  - id: customer-a
+    role: customer
+    credentials: {username: "jim@juice-sh.op", password: "ncc-1701"}
+  # 자원 소유자 대조용 관리자 (기본 시드 데모 계정)
+  - id: admin
+    role: admin
+    credentials: {username: "admin@juice-sh.op", password: "admin123"}
+
+resources:
+  # 관리자 장바구니. GET /rest/basket/1 -> {status, data: {id, UserId, Products}}
+  # 소유자 검사가 없어 일반 고객이 남의 장바구니를 읽는 것이 알려진 IDOR이다.
+  - id: basket-1
+    path: /rest/basket/1
+    owner_of: admin
+    data_path: data
+    identity_fields: [id, UserId]
+    display_fields: [id, UserId]
+    sensitive_fields: []
+  # 자기 사용자 레코드. GET /api/Users/2 -> {status, data: {id, email, password, ...}}
+  # 비밀번호 해시 등 민감 필드가 그대로 노출되는지 본다.
+  - id: user-self
+    path: /api/Users/2
+    owner_of: customer-a
+    data_path: data
+    identity_fields: [id, email]
+    display_fields: [id, email, role]
+    sensitive_fields: [password, totpSecret, deluxeToken, lastLoginIp]
+
+checks:
+  # PP-01 IDOR/BOLA: 일반 고객이 관리자 장바구니를 조회하면?
+  - id: PP-01
+    actor: customer-a
+    resource: basket-1
+    detail: "타인 장바구니 데이터가 반환되면 인가 누락. 403이면 양호."
+  # PP-02 과도한 데이터 응답: 자기 레코드에 비밀번호 해시 등 노출 여부
+  - id: PP-02
+    actor: customer-a
+    resource: user-self
+  # PP-03 인증 없는 API 노출: 토큰 없이 사용자 레코드 조회 (401 기대)
+  - id: PP-03
+    path: /api/Users/1
+  # PP-05 디버그/노출 경로: /ftp 디렉터리 목록 노출이 알려진 표면
+  - id: PP-05
+    paths: [/ftp]
+  # PP-06 SQL 인젝션: 제품 검색. 응답은 {data: [...]} 목록이라
+  # count_path로 목록 길이를 건수로 쓴다. 페이로드는 LIKE 패턴을
+  # 닫고 전체를 반환하게 하는 형태다.
+  - id: PP-06
+    actor: customer-a
+    path: /rest/products/search
+    param: q
+    payload: "%' OR 1=1--"
+    baseline_query: "zz-no-such-product-zz-9f3a7"
+    count_path: data
+  # PP-08 보안 헤더 누락
+  - id: PP-08
+    path: /
+    required_headers: [X-Content-Type-Options, X-Frame-Options]
+  # PP-09 대량 조회 허용: 일반 고객이 전체 사용자 목록을 받는지 본다.
+  # Juice Shop /api/Users는 limit 파라미터를 무시하고 전건을 돌려주는
+  # 표면이라, count_path 목록 길이가 임계값을 넘으면 취약이다.
+  - id: PP-09
+    actor: customer-a
+    path: /api/Users
+    limit_param: limit
+    limit: 1000
+    threshold: 20
+    count_path: data
+    detail: "일반 고객이 전체 사용자 목록(20건 초과)을 받으면 대량 조회 허용."
+  # --- 아래는 의미 구조가 맞지 않아 비활성화 (오탐 방지) ---
+  # PP-04: Juice Shop 업로드는 민원 첨부(/file-upload)라 목업식
+  # 업로드+목록 저장 확인 구조와 다르다. 별도 룰 설계가 필요하다.
+  - id: PP-04
+    enabled: false
+    actor: customer-a
+    upload_path: /file-upload
+  # PP-07: fetch 파라미터로 내부 주소를 부르는 표면이 없다.
+  - id: PP-07
+    enabled: false
+    actor: customer-a
+    path: /rest/products/search
+  # PP-10: /administration은 SPA 라우트라 비인증에도 index.html 200이
+  # 돌아와 "토큰 없이 200 = 취약" 판정이 오탐이 된다.
+  - id: PP-10
+    enabled: false
+    path: /administration
+  # PP-11: 프런트 번들(main.js)이 커서 max_chars 절단이 판정을
+  # 왜곡할 수 있다. 실물 번들로 검증하기 전에는 켜지 않는다.
+  - id: PP-11
+    enabled: false
+    paths: [/main.js]

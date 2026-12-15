@@ -26,6 +26,19 @@ TEST_ADMIN = "admin"
 TEST_ADMIN_PW = "admin-e2e-1234"
 TEST_NEW_PW = "admin-e2e-5678"
 TEST_DB = ROOT / "data" / "test-e2e.db"
+
+# 프로파일별 E2E 기대값 (외부 피드백 방향 A). 취약 건수 단언은 숫자를
+# 직접 쓰지 않고 여기서 가져온다 — 프로파일이 바뀌면 기대값도 프로파일
+# 단위로 명시해 바꾼다. sidedoor-mock: 룰 11종 x 시스템 3개 = 33건.
+PROFILE_EXPECTATIONS = {
+    "sidedoor-mock": {
+        "rules": 11,            # PP-01~PP-11
+        "vuln_per_system": 11,  # 취약 모드에서 전종 취약
+        "systems": 3,           # recruiter/ods/partner
+        "total_vuln": 33,       # 11 x 3
+    },
+}
+EXPECTED = PROFILE_EXPECTATIONS["sidedoor-mock"]
 COOKIE = ""  # 로그인 후 세션 쿠키 (get/post가 자동 첨부)
 
 results: list[str] = []
@@ -300,6 +313,118 @@ def main() -> int:
                     and body.count("verification_status") >= 11,
                     f"HTTP {s}, occurrences={body.count('verification_status') if s == 200 else 0}")
 
+
+        # 2b) 타겟 프로파일 (외부 피드백 방향 A) — run_checks(profile)
+        # 목업 하드코드가 profiles/sidedoor-mock.yaml로 분리됐고, 같은
+        # 프로파일로 실행하면 기존과 같은 findings가 나와야 한다.
+        sys.path.insert(0, str(ROOT))
+        import copy as _copy
+        import yaml as _yaml
+        from scanner.checks import run_checks as _run_checks
+        from scanner.profile import (
+            ProfileError as _ProfileError,
+            build_auth_headers as _build_auth_headers,
+            extract_token_path as _extract_token_path,
+            load_profile as _load_profile,
+            render_login_body as _render_login_body,
+            validate_profile as _validate_profile,
+        )
+        _profile = _load_profile("sidedoor-mock")
+        ok &= check("프로파일: sidedoor-mock 로드 (checks 11종·actors 2·resources 2)",
+                    _profile.name == "sidedoor-mock"
+                    and len(_profile.enabled_checks()) == EXPECTED["rules"]
+                    and set(_profile.actors) == {"recruiter-a", "recruiter-b"}
+                    and _profile.resource("customer-75")["owner_of"] == "recruiter-b",
+                    f"name={_profile.name}, checks={len(_profile.enabled_checks())}")
+        _pf = {f["rule"]: f for f in _run_checks(_profile)}
+        ok &= check("프로파일: run_checks(profile) 동등성 (취약 11건·PP-01 evidence 동일)",
+                    len(_pf) == EXPECTED["rules"]
+                    and sum(1 for f in _pf.values() if f["vulnerable"]) == EXPECTED["vuln_per_system"]
+                    and _pf["PP-01"]["evidence"] ==
+                    "GET /recruiter/loans/75 as token-a -> HTTP 200 (고객 데이터 확인)",
+                    f"vuln={sum(1 for f in _pf.values() if f['vulnerable'])}, "
+                    f"pp01={_pf.get('PP-01', {}).get('evidence')}")
+        _raw_profile = _yaml.safe_load(
+            (ROOT / "profiles" / "sidedoor-mock.yaml").read_text(encoding="utf-8"))
+        _subset = _copy.deepcopy(_raw_profile)
+        _subset["checks"] = [c for c in _subset["checks"]
+                             if c["id"] in ("PP-05", "PP-08")]
+        _subset_findings = _run_checks(_validate_profile(_subset))
+        ok &= check("프로파일: checks 부분집합만 실행 (PP-05·PP-08 2건)",
+                    [f["rule"] for f in _subset_findings] == ["PP-05", "PP-08"],
+                    f"rules={[f['rule'] for f in _subset_findings]}")
+        ok &= check("프로파일: auth 3종 헤더 구성 (header/bearer/cookie)",
+                    _build_auth_headers({"type": "header", "header": "X-Recruiter-Token"}, "token-a")
+                    == {"X-Recruiter-Token": "token-a"}
+                    and _build_auth_headers({"type": "bearer"}, "abc")
+                    == {"Authorization": "Bearer abc"}
+                    and _build_auth_headers({"type": "cookie", "cookie_name": "sid"}, "abc")
+                    == {"Cookie": "sid=abc"},
+                    "header/bearer/cookie")
+        ok &= check("프로파일: 로그인 바디 템플릿 + token_path 추출",
+                    _render_login_body({"username": "{username}", "password": "{password}"},
+                                       {"username": "u1", "password": "p1"})
+                    == {"username": "u1", "password": "p1"}
+                    and _extract_token_path({"data": {"token": "t-1"}}, "data.token") == "t-1"
+                    and _extract_token_path({"data": {}}, "data.token") is None,
+                    "login body/token_path")
+        _bad_rule = _copy.deepcopy(_raw_profile)
+        _bad_rule["checks"] = [{"id": "PP-99", "path": "/x"}]
+        _bad_owner = _copy.deepcopy(_raw_profile)
+        for _c in _bad_owner["checks"]:
+            if _c["id"] == "PP-01":
+                _c["actor"] = "recruiter-b"  # 자원 소유자와 동일 — 점검 불성립
+        _rejected = 0
+        for _bad in (_bad_rule, _bad_owner):
+            try:
+                _validate_profile(_bad)
+            except _ProfileError:
+                _rejected += 1
+        ok &= check("프로파일: 잘못된 프로파일 거부 (모르는 룰·PP-01 소유자 동일)",
+                    _rejected == 2, f"rejected={_rejected}/2")
+        s, body = post(f"{APP}/api/scan",
+                       {"base_url": MOCK, "profile": "sidedoor-mock"})
+        _scan_profile = json.loads(body) if s == 200 else {}
+        ok &= check("프로파일: API profile 지정 스캔 (취약 11건)",
+                    s == 200
+                    and _scan_profile.get("vuln_count") == EXPECTED["vuln_per_system"],
+                    f"HTTP {s}, vuln={_scan_profile.get('vuln_count')}")
+        s, body = post(f"{APP}/api/scan",
+                       {"base_url": MOCK, "profile": "no-such-profile"})
+        ok &= check("프로파일: API 알 수 없는 프로파일 400 거부",
+                    s == 400, f"HTTP {s}")
+
+        # 2c) 외부 앱 프로파일 (외부 피드백 방향 B) — Juice Shop 표면.
+        # 실물 실행이 아니라 API 형태 픽스처 검증이며, 실행 자체는
+        # tests/test_external_profile.py가 맡는다. 여기서는 프로파일이
+        # 로드되고 활성/비활성 룰 구분이 명시됐는지만 확인한다.
+        _juice = _load_profile("juice-shop")
+        ok &= check("외부 프로파일: juice-shop 로드 (활성 7종·비활성 4종)",
+                    [c["id"] for c in _juice.enabled_checks()]
+                    == ["PP-01", "PP-02", "PP-03", "PP-05",
+                        "PP-06", "PP-08", "PP-09"]
+                    and [c["id"] for c in _juice.checks
+                         if not c.get("enabled", True)]
+                    == ["PP-04", "PP-07", "PP-10", "PP-11"],
+                    f"enabled={len(_juice.enabled_checks())}")
+        ok &= check("외부 프로파일: bearer 로그인 + data_path/count_path",
+                    _juice.auth.get("type") == "bearer"
+                    and _juice.auth["login"]["token_path"]
+                    == "authentication.token"
+                    and _juice.resource("basket-1")["data_path"] == "data"
+                    and _juice.check("PP-06")["count_path"] == "data",
+                    "juice-shop auth/unwrap")
+        _bad_path = _copy.deepcopy(_yaml.safe_load(
+            (ROOT / "profiles" / "juice-shop.yaml").read_text(encoding="utf-8")))
+        _bad_path["resources"][0]["data_path"] = "../etc"
+        try:
+            _validate_profile(_bad_path)
+            _bad_path_rejected = False
+        except _ProfileError:
+            _bad_path_rejected = True
+        ok &= check("외부 프로파일: 잘못된 data_path 거부",
+                    _bad_path_rejected, "data_path=../etc")
+
         # 3) 패치 전 뚫림 직접 확인 (PP-01)
         s, _ = get(f"{MOCK}/recruiter/loans/75", {"X-Recruiter-Token": "token-a"})
         ok &= check("패치 전 PP-01: 타인 조회 200", s == 200, f"HTTP {s}")
@@ -520,7 +645,7 @@ def main() -> int:
         data = json.loads(body) if s == 200 else {}
         per_v = {n: v.get("vuln_count") for n, v in data.get("systems", {}).items()}
         ok &= check("멀티: 전체 점검 취약 33건 (시스템당 11건)",
-                    s == 200 and data.get("total_vuln") == 33
+                    s == 200 and data.get("total_vuln") == EXPECTED["total_vuln"]
                     and all(c == 11 for c in per_v.values()),
                     f"total_vuln={data.get('total_vuln')}, per={per_v}")
         # 독립 검증자: 멀티 스캔에도 시스템별·전체 검증 요약 연결
@@ -531,12 +656,12 @@ def main() -> int:
                     f"per={per_ver}")
         _mver = data.get("verification", {})
         ok &= check("멀티 검증자: 전체 verification 요약 (확인 33건)",
-                    _mver.get("verified") == 33 and _mver.get("total") == 33
+                    _mver.get("verified") == EXPECTED["total_vuln"] and _mver.get("total") == EXPECTED["total_vuln"]
                     and _mver.get("refuted") == 0 and _mver.get("undetermined") == 0,
                     f"verification={_mver}")
         _all_f = [f for v in data.get("systems", {}).values() for f in v.get("findings", [])]
         ok &= check("멀티 검증자: 발견 33건마다 verification.status=verified + 근거",
-                    len(_all_f) == 33 and all(
+                    len(_all_f) == EXPECTED["total_vuln"] and all(
                         isinstance(f.get("verification"), dict)
                         and f["verification"].get("status") == "verified"
                         and f["verification"].get("basis")
@@ -548,7 +673,7 @@ def main() -> int:
         s, body = post(f"{APP}/api/verify-all", {"approved": True})
         data = json.loads(body) if s == 200 else {}
         ok &= check("멀티: 전체 검증 33건 -> 0건",
-                    data.get("total_before") == 33 and data.get("total_after") == 0,
+                    data.get("total_before") == EXPECTED["total_vuln"] and data.get("total_after") == 0,
                     f"{data.get('total_before')} -> {data.get('total_after')}")
         # 클라우드 상관: 합성 로그 생성 + 연관
         s, body = post(f"{APP}/api/cloud", {})
@@ -656,7 +781,7 @@ def main() -> int:
         # 기존 설계다 (제출용 증적은 전체 시스템을 담는다).
         ok &= check("내보내기: SARIF 2.1.0 (규칙 11종·결과 33건)",
                     s == 200 and _sarif.get("version") == "2.1.0"
-                    and len(_sarif_rules) == 11 and len(_sarif_results) == 33,
+                    and len(_sarif_rules) == EXPECTED["rules"] and len(_sarif_results) == EXPECTED["total_vuln"],
                     f"HTTP {s}, version={_sarif.get('version')}, "
                     f"rules={len(_sarif_rules)}, results={len(_sarif_results)}")
         # 대시보드: 다크 모드 토글·위험도 분포·이력 섹션·내보내기 버튼
@@ -745,8 +870,15 @@ def main() -> int:
                 break
         ok &= check("B 예약: 스케줄러 자동 실행 → 이력에 scheduled 스캔",
                     auto_ok, "60초 내 자동 실행 확인")
-        s, body = post(f"{APP}/api/schedules/{sched_id}/run", {})
-        data = json.loads(body) if s == 200 else {}
+        # 자동 실행 워커가 아직 잠금을 쥐고 있으면 수동 실행이 skipped로
+        # 돌아온다(설계된 동작). 잠금이 풀릴 때까지 최대 30초 재시도한다.
+        s, data = 0, {}
+        for _ in range(16):
+            s, body = post(f"{APP}/api/schedules/{sched_id}/run", {})
+            data = json.loads(body) if s == 200 else {}
+            if data.get("status") != "skipped":
+                break
+            time.sleep(2)
         ok &= check("B 예약: 수동 실행", s == 200 and data.get("status") == "done"
                     and data.get("scan_id") is not None, f"HTTP {s}, {data}")
         s, body = patch(f"{APP}/api/schedules/{sched_id}", {"frequency": "daily"})
@@ -1066,14 +1198,14 @@ def main() -> int:
         items = data.get("항목", [])
         pp01 = next((i for i in items if i.get("항목") == "PP-01"), None)
         ok &= check("피벗 평가기준: JSON 항목·기준·결과·증적 형식",
-                    s == 200 and len(items) == 33 and pp01 is not None
+                    s == 200 and len(items) == EXPECTED["total_vuln"] and pp01 is not None
                     and pp01.get("평가_분야") == "접근통제" and pp01.get("결과") == "취약"
                     and pp01.get("증적") != "",
                     f"HTTP {s}, items={len(items)}")
         ok &= check("피벗 평가기준: 항목마다 검증_상태 + 독립_검증 요약 (확인 33건)",
                     all(i.get("검증_상태") == "확인" and i.get("검증_근거")
                         for i in items)
-                    and data.get("독립_검증", {}).get("확인") == 33,
+                    and data.get("독립_검증", {}).get("확인") == EXPECTED["total_vuln"],
                     f"sample={items[0].get('검증_상태') if items else None}, "
                     f"summary={data.get('독립_검증')}")
         ok &= check("피벗 평가기준: 869개 항목 전체 매핑 아님 명시",
@@ -1276,7 +1408,7 @@ def main() -> int:
         s, body = post(f"{APP}/api/scan-all", {})
         ok &= check("P2 T-02 클라우드: 취약 모드 복원 (멀티 33건)",
                     _mock_restored and s == 200
-                    and json.loads(body).get("total_vuln") == 33,
+                    and json.loads(body).get("total_vuln") == EXPECTED["total_vuln"],
                     f"HTTP {s}")
         s, body = post(f"{APP}/api/scan", {"base_url": MOCK})
         ok &= check("P2 T-02 클라우드: 단일 스캔 상태 복원 (취약 11건)",

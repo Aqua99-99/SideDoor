@@ -8,6 +8,8 @@
 로컬 모드에서는 127.0.0.1 포트로, Compose 모드에서는 서비스 이름으로
 접근한다 (scanner/config.py의 COMPOSE_MODE 참고). 각 시스템은 같은
 목업 이미지(같은 취약 표면)를 쓰되 별도 프로세스·별도 DB로 동작한다.
+점검은 타겟 프로파일(scanner/profile.py)을 시스템마다 base_url만
+교체해 실행한다 — 세 시스템이 같은 표면이라 프로파일은 하나다.
 발견·점검·검증 결과를 시스템 태그와 함께 반환한다.
 """
 from __future__ import annotations
@@ -16,6 +18,7 @@ import os
 
 from .checks import run_checks
 from .config import COMPOSE_MODE
+from .profile import default_profile
 from .discovery import discover
 from .risk import score_all
 from .verifier import METHOD, summarize_verification, verify_findings
@@ -70,11 +73,12 @@ def scan_all(names: list[str] | None = None) -> dict:
     total_refuted = 0
     total_undetermined = 0
     for t in targets(names):
-        findings = score_all(run_checks(t["base_url"]))
+        profile = default_profile(t["base_url"])
+        findings = score_all(run_checks(profile))
         for f in findings:
             f["system"] = t["name"]
         # 독립 검증자: 보고 전 같은 룰을 한 번 더 재실행해 오탐을 걸러낸다.
-        findings = verify_findings(t["base_url"], findings)
+        findings = verify_findings(t["base_url"], findings, profile=profile)
         for f in findings:
             f["system"] = t["name"]
         verification = summarize_verification(findings)
@@ -103,7 +107,7 @@ def verify_all(names: list[str] | None = None) -> dict:
     total_before = 0
     total_after = 0
     for t in targets(names):
-        result = verify(t["base_url"])
+        result = verify(t["base_url"], profile=default_profile(t["base_url"]))
         systems[t["name"]] = {
             "before_vuln": result["before_vuln"],
             "after_vuln": result["after_vuln"],

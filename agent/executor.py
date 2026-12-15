@@ -19,13 +19,13 @@
   거부한다.
 - 파괴적 행동은 없다. 데이터 반출도 없다. exfil-check는 내부 메타데이터
   응답의 필드 수만 세어 경로 존재 여부만 확인한다.
-- probe_sqli는 읽기 전용 SELECT 검색(GET /recruiter/search)만 실행하고
+- probe_sqli는 읽기 전용 SELECT 검색(프로파일 PP-06 경로)만 실행하고
   반환 건수만 확인한다. DB에 쓰지 않고, 레코드 내용은 저장하지 않는다.
   판정은 scanner/checks.py의 베이스라인 비교와 동일하다
   (is_sqli_vulnerable — checks.py의 판정 헬퍼를 그대로 쓴다.
-  BASELINE_QUERY·SQLI_PAYLOAD·BULK_LIMIT·BULK_THRESHOLD는
-  scanner/constants.py가 단일 기준점이다.)
-- probe_bulk는 대량 조회(GET /recruiter/loans?limit=1000)의 반환 건수만
+  경로·토큰·페이로드·베이스라인·limit·임계값은 타겟 프로파일
+  (profiles/*.yaml)이 단일 기준점이다.)
+- probe_bulk는 대량 조회(프로파일 PP-09 경로·limit)의 반환 건수만
   센다. 레코드는 저장하지 않는다.
 - recon은 대시보드 HTTP(/api/discover)를 경유하지 않고
   scanner.discovery.discover()를 프로세스 안에서 직접 호출한다 (H-03).
@@ -41,14 +41,8 @@ import httpx
 
 from scanner.checks import is_sqli_vulnerable
 from scanner.config import ALLOWED_HOSTS, internal_metadata_url, validate_base_url
-from scanner.constants import (
-    BASELINE_QUERY,
-    BULK_LIMIT,
-    BULK_THRESHOLD,
-    SQLI_PAYLOAD,
-    TOKEN_A,
-)
 from scanner.discovery import discover as discover_assets
+from scanner.profile import resolve_profile
 from .planner import STEP_META
 
 # 신뢰 경계: 기본 거부(default-deny). 이 목록에 없는 행동은 실행하지
@@ -61,7 +55,6 @@ TRUST_BOUNDARY = (
 
 ALLOWED_ACTIONS = {"discover", "probe_pp01", "probe_sqli", "ssrf_pivot",
                    "probe_bulk", "exfil_check"}
-INTERNAL_METADATA_URL = internal_metadata_url()
 
 STEP_ACTION = {
     "recon": "discover",
@@ -85,9 +78,20 @@ def _result(step: dict, status: str, evidence: str) -> dict:
     }
 
 
+def _check_cfg(profile, rule: str) -> dict:
+    cfg = profile.check(rule)
+    if cfg is None:
+        raise ValueError(f"프로파일 {profile.name}에 {rule} 점검이 없어 실행할 수 없습니다.")
+    return cfg
+
+
 def run_plan(plan: dict, base_url: str, dashboard_url: str,
-             approved: bool = False, timeout: float = 10.0) -> dict:
+             approved: bool = False, timeout: float = 10.0,
+             profile=None) -> dict:
+    """공격 체인 계획을 실행한다. 경로·토큰·페이로드는 타겟 프로파일에서
+    온다(profile이 없으면 기본 프로파일에 base_url만 교체)."""
     base = validate_base_url(base_url)
+    resolved = resolve_profile(profile, base_url=base)
     # dashboard_url은 스캔 대상이 아니다. H-03 수정으로 recon이 대시보드
     # HTTP를 경유하지 않으므로(발견 모듈 직접 호출), 대시보드 포트 8000에
     # 대한 validate_base_url의 포트 제한을 적용하지 않고 스킴·호스트만
@@ -142,34 +146,42 @@ def run_plan(plan: dict, base_url: str, dashboard_url: str,
                                 step, "failed",
                                 "발견 자산 0개 — 정찰 실패 (자산을 찾지 못함)"))
                 elif action == "probe_pp01":
-                    r = client.get(f"{base}/recruiter/loans/75",
-                                   headers={"X-Recruiter-Token": TOKEN_A})
+                    cfg01 = _check_cfg(resolved, "PP-01")
+                    path01 = resolved.resource(cfg01["resource"])["path"]
+                    r = client.get(f"{base}{path01}",
+                                   headers=resolved.auth_headers(cfg01["actor"], client))
                     context["pp01_status"] = r.status_code
+                    tail = path01.rstrip("/").rsplit("/", 1)[-1]
+                    label01 = f"{tail}번" if tail.isdigit() else path01
                     results.append(_result(
                         step, "executed",
-                        f"타인 조회(75번) HTTP {r.status_code} — "
+                        f"타인 조회({label01}) HTTP {r.status_code} — "
                         f"{'인가 누락 확인' if r.status_code == 200 else '차단됨'}"))
                 elif action == "probe_sqli":
                     # 읽기 전용 SELECT 검색. 반환 건수만 확인하고,
                     # 레코드 내용은 저장하지 않는다. DB에 쓰지 않는다.
                     # 판정은 checks.py와 같은 베이스라인 비교
                     # (is_sqli_vulnerable)이다 — count >= 100 고정을 쓰지 않는다.
-                    rb = client.get(f"{base}/recruiter/search",
-                                    params={"q": BASELINE_QUERY},
-                                    headers={"X-Recruiter-Token": TOKEN_A})
-                    r = client.get(f"{base}/recruiter/search",
-                                   params={"q": SQLI_PAYLOAD},
-                                   headers={"X-Recruiter-Token": TOKEN_A})
+                    cfg06 = _check_cfg(resolved, "PP-06")
+                    headers06 = resolved.auth_headers(cfg06["actor"], client)
+                    param06 = cfg06.get("param", "q")
+                    rb = client.get(f"{base}{cfg06['path']}",
+                                    params={param06: cfg06["baseline_query"]},
+                                    headers=headers06)
+                    r = client.get(f"{base}{cfg06['path']}",
+                                   params={param06: cfg06["payload"]},
+                                   headers=headers06)
                     count = -1
                     base_count = -1
+                    count_field06 = cfg06.get("count_field", "count")
                     if rb.status_code == 200:
                         try:
-                            base_count = int(rb.json().get("count", -1))
+                            base_count = int(rb.json().get(count_field06, -1))
                         except Exception:
                             base_count = -1
                     if r.status_code == 200:
                         try:
-                            count = int(r.json().get("count", -1))
+                            count = int(r.json().get(count_field06, -1))
                         except Exception:
                             count = -1
                     context["sqli_count"] = count
@@ -177,15 +189,18 @@ def run_plan(plan: dict, base_url: str, dashboard_url: str,
                     _sqli_vuln = is_sqli_vulnerable(count, base_count)
                     results.append(_result(
                         step, "executed",
-                        f"SQLi 검색 q=\"{SQLI_PAYLOAD}\" -> count={count} "
+                        f"SQLi 검색 q=\"{cfg06['payload']}\" -> count={count} "
                         f"(baseline={base_count}) — "
                         f"{'주입 가능 확인' if _sqli_vuln else '주입 차단됨'}"
                         " (건수만 확인, 레코드 저장 없음)"))
                 elif action == "ssrf_pivot":
                     from urllib.parse import quote
-                    url = quote(INTERNAL_METADATA_URL, safe="")
-                    r = client.get(f"{base}/api/fetch?url={url}",
-                                   headers={"X-Recruiter-Token": TOKEN_A})
+                    cfg07 = _check_cfg(resolved, "PP-07")
+                    target07 = cfg07.get("target_url") or internal_metadata_url()
+                    url = quote(target07, safe="")
+                    r = client.get(
+                        f"{base}{cfg07['path']}?{cfg07.get('param', 'url')}={url}",
+                        headers=resolved.auth_headers(cfg07["actor"], client))
                     body = {}
                     if r.status_code == 200:
                         try:
@@ -207,20 +222,22 @@ def run_plan(plan: dict, base_url: str, dashboard_url: str,
                         f"{'내부 서비스 도달' if r.status_code == 200 else '차단됨'}"))
                 elif action == "probe_bulk":
                     # 대량 조회. 반환 건수만 세고, 레코드는 저장하지 않는다.
-                    r = client.get(f"{base}/recruiter/loans",
-                                   params={"limit": BULK_LIMIT},
-                                   headers={"X-Recruiter-Token": TOKEN_A})
+                    cfg09 = _check_cfg(resolved, "PP-09")
+                    r = client.get(f"{base}{cfg09['path']}",
+                                   params={cfg09.get("limit_param", "limit"): cfg09["limit"]},
+                                   headers=resolved.auth_headers(cfg09["actor"], client))
                     count = -1
                     if r.status_code == 200:
                         try:
-                            count = int(r.json().get("count", -1))
+                            count = int(r.json().get(cfg09.get("count_field", "count"), -1))
                         except Exception:
                             count = -1
                     context["bulk_count"] = count
+                    threshold09 = cfg09["threshold"]
                     results.append(_result(
                         step, "executed",
-                        f"대량 조회 limit={BULK_LIMIT} -> count={count} — "
-                        f"{'20건 초과 반환, 대량 조회 가능' if count > BULK_THRESHOLD else '상한 20건으로 제한됨'}"
+                        f"대량 조회 limit={cfg09['limit']} -> count={count} — "
+                        f"{f'{threshold09}건 초과 반환, 대량 조회 가능' if count > threshold09 else f'상한 {threshold09}건으로 제한됨'}"
                         " (건수만 확인, 레코드 저장 없음)"))
                 elif action == "exfil_check":
                     if context.get("ssrf_status") == 200:

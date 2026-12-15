@@ -35,6 +35,7 @@ from app.auth import (  # noqa: E402
 from app.notify import notify_critical_findings  # noqa: E402
 from app.scheduler import Scheduler  # noqa: E402
 from scanner.checks import run_checks  # noqa: E402
+from scanner.profile import ProfileError, default_profile, resolve_profile  # noqa: E402
 from scanner.config import RULESET_VERSION, validate_base_url  # noqa: E402
 from scanner.custom_rules import (  # noqa: E402
     delete_rule, load_rules, run_custom_rules, save_rule,
@@ -65,7 +66,7 @@ def _run_scheduled_scan(target_name: str, base_url: str) -> int:
     """예약 스캔 콜백: 단일 대상 발견+점검 → DB 이력 + lifecycle + 웹훅 알림."""
     store = get_store()
     assets = discover(base_url)
-    findings = score_all(run_checks(base_url))
+    findings = score_all(run_checks(default_profile(base_url)))
     for f in findings:
         f["system"] = target_name
     scan_id = store.record_scan("scheduled", base_url, assets, findings,
@@ -125,6 +126,9 @@ STATE: dict = {"assets": [], "findings": [], "verify": None, "report_path": None
 
 class BaseUrlIn(BaseModel):
     base_url: str = BASE_URL
+    # 타겟 프로파일 이름(profiles/<name>.yaml). 없으면 기본 프로파일
+    # (SIDEDOOR_PROFILE, 기본 sidedoor-mock)에 base_url만 교체한다.
+    profile: str | None = None
 
 
 class ApproveIn(BaseModel):
@@ -227,6 +231,18 @@ def _validate_limit(limit: int) -> None:
     """
     if limit < 1:
         raise HTTPException(status_code=400, detail="limit은 1 이상이어야 합니다.")
+
+
+def _resolve_request_profile(profile_name: str | None, base_url: str):
+    """요청의 profile 이름을 타겟 프로파일로 해석한다.
+
+    이름만 받는다(경로 구분자 거부 — scanner/profile.load_profile).
+    잘못된 이름·스키마 오류는 400이다.
+    """
+    try:
+        return resolve_profile(profile_name, base_url=base_url)
+    except ProfileError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 def _enabled_target_names() -> list[str]:
@@ -835,16 +851,17 @@ def api_discover(body: BaseUrlIn, user: dict = Depends(require_operator)):
 @app.post("/api/scan")
 def api_scan(body: BaseUrlIn, user: dict = Depends(require_operator)):
     target = _require_allowed_target(body.base_url)
+    profile = _resolve_request_profile(body.profile, body.base_url)
     try:
-        findings = score_all(run_checks(body.base_url))
+        findings = score_all(run_checks(profile))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     for f in findings:
         f["system"] = target["name"]
     # 독립 검증자: 보고 전에 같은 룰을 한 번 더 재실행해 오탐을 걸러낸다.
     # 재점검 실패가 스캔을 망가뜨리지 않게 예외는 verifier 안에서
-    # undetermined로 기록된다.
-    findings = verify_findings(body.base_url, findings)
+    # undetermined로 기록된다. 재점검도 같은 프로파일로 실행한다.
+    findings = verify_findings(body.base_url, findings, profile=profile)
     for f in findings:
         f["system"] = target["name"]
     verification_summary = summarize_verification(findings)
@@ -1180,8 +1197,9 @@ def api_agent_plan(body: BaseUrlIn, user: dict = Depends(require_operator)):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     _require_allowed_target(body.base_url)
+    profile = _resolve_request_profile(body.profile, base)
     assets = discover(base)
-    findings = score_all(run_checks(base))
+    findings = score_all(run_checks(profile))
     # 스캔 엔드포인트와 같은 분류를 적용한다. 생 발견 결과를 그대로 넣으면
     # STATE["assets"]에서 "registered" 플래그가 사라져 대시보드의 등재 열이
     # "-"가 된다 (디자인 적용 중 발견 — 프론트 classifyAssetsClient()가
@@ -1203,12 +1221,14 @@ def api_agent_run(body: ApproveIn, user: dict = Depends(require_operator)):
     기록한다. 대상은 127.0.0.1/localhost로 강제된다.
     """
     plan = STATE.get("agent_plan")
+    profile = default_profile(BASE_URL)
     if not plan:
         assets = discover(BASE_URL)
-        findings = score_all(run_checks(BASE_URL))
+        findings = score_all(run_checks(profile))
         plan = build_plan(assets, findings)
         STATE["agent_plan"] = plan
-    result = run_plan(plan, BASE_URL, f"http://127.0.0.1:8000", approved=body.approved)
+    result = run_plan(plan, BASE_URL, f"http://127.0.0.1:8000",
+                      approved=body.approved, profile=profile)
     STATE["agent_run"] = result
     _audit(user, "agent_run", f"에이전트 실행 executed={result.get('executed')} blocked={result.get('blocked')}")
     return result
@@ -1417,10 +1437,12 @@ def _mock_mode(base_url: str) -> bool:
 
 def _run_theater_side(base_url: str, mode_label: str) -> dict:
     """한쪽 모드에서 스캔 → 조건부 플랜 → 에이전트 실행(승인됨) 후 요약."""
+    profile = default_profile(base_url)
     assets = discover(base_url)
-    findings = score_all(run_checks(base_url))
+    findings = score_all(run_checks(profile))
     plan = build_plan(assets, findings)
-    result = run_plan(plan, base_url, "http://127.0.0.1:8000", approved=True)
+    result = run_plan(plan, base_url, "http://127.0.0.1:8000",
+                      approved=True, profile=profile)
     steps = [{"id": s["id"], "name": s["name"], "status": s["status"],
               "evidence": s["evidence"], "reasoning": s["reasoning"],
               "attack": s["attack"]} for s in result["results"]]

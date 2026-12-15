@@ -46,6 +46,7 @@ from __future__ import annotations
 
 from .checks import run_checks
 from .config import validate_base_url
+from .profile import resolve_profile
 
 # PP 룰 표시 이름 (scanner/checks.py의 title과 동일하게 유지한다).
 RULE_NAMES = {
@@ -209,18 +210,22 @@ def _step_status(finding: dict | None) -> tuple[str, str]:
 
 
 def replay_scenario(scenario_id: str, base_url: str,
-                    runner=None) -> dict:
+                    runner=None, profile=None) -> dict:
     """해당 사고의 공격 경로를 목업 대상으로 재현한다.
 
-    runner: 기본값은 scanner/checks.run_checks. 테스트에서는 가짜 findings를
-    돌려주는 callable을 주입할 수 있다(서버 없이 단위 확인용).
+    runner: 기본값은 타겟 프로파일로 실행하는 scanner/checks.run_checks.
+    테스트에서는 가짜 findings를 돌려주는 callable을 주입할 수 있다
+    (서버 없이 단위 확인용, runner(base_url) 계약 유지).
+    profile: 타겟 프로파일. 없으면 기본 프로파일에 주소만 교체한다.
     """
     scenario = SCENARIOS.get(scenario_id)
     if scenario is None:
         raise ValueError(f"알 수 없는 시나리오: {scenario_id}")
     base = validate_base_url(base_url)
-    run = runner or run_checks
-    findings = run(base)
+    if runner is not None:
+        findings = runner(base)
+    else:
+        findings = run_checks(resolve_profile(profile, base_url=base))
     by_rule = {f.get("rule"): f for f in findings}
     steps = []
     for rule in scenario["mapped_rules"]:

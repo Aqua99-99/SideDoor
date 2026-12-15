@@ -23,12 +23,15 @@ undetermined + 근거)를 기록한다. 오탐이면 보고 전에 걸러내는 
   결과를 재사용하므로, 단건 호출은 테스트·수동 확인용이다.
 - 대상은 로컬 목업만(validate는 run_checks 경유로 강제된다). 실금융망·
   제3자 시스템 절대 금지. 합성 로그·시뮬레이션 한계 문구는 그대로 유지한다.
+- 재점검은 1차 스캔과 같은 타겟 프로파일로 실행한다(profile 인자).
+  profile이 없으면 기본 프로파일에 base_url만 교체한다.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
 
 from .checks import run_checks
+from .profile import resolve_profile
 
 METHOD = "independent re-run (재점검 재실행, LLM 없음·휴리스틱)"
 
@@ -37,10 +40,16 @@ REFUTED = "refuted"
 UNDETERMINED = "undetermined"
 
 
-def _recheck(base_url: str, runner=None) -> dict[str, dict]:
-    """재점검 1회 실행 → 룰별 finding dict."""
-    run = runner or run_checks
-    findings = run(base_url)
+def _recheck(base_url: str, runner=None, profile=None) -> dict[str, dict]:
+    """재점검 1회 실행 → 룰별 finding dict.
+
+    runner 주입 시 기존 계약대로 runner(base_url)를 호출한다(테스트용).
+    기본 경로는 1차 스캔과 같은 프로파일로 run_checks를 실행한다.
+    """
+    if runner is not None:
+        findings = runner(base_url)
+    else:
+        findings = run_checks(resolve_profile(profile, base_url=base_url))
     return {f.get("rule"): f for f in findings}
 
 
@@ -78,11 +87,11 @@ def _verdict_for(finding: dict, rechecked: dict | None) -> dict:
             "method": METHOD, "rule": rule}
 
 
-def verify_finding(base_url: str, finding: dict, runner=None) -> dict:
+def verify_finding(base_url: str, finding: dict, runner=None, profile=None) -> dict:
     """발견 한 개를 재검증한다. 원본을 바꾸지 않고 검증 기록을 더한 복사본을
     돌려준다. runner: 테스트용 가짜 run_checks(callable)."""
     try:
-        rechecked = _recheck(base_url, runner)
+        rechecked = _recheck(base_url, runner, profile)
     except Exception as e:  # noqa: BLE001 — 재점검 실패는 undetermined로 기록
         rechecked = None
         err = f"{type(e).__name__}: {e}"
@@ -98,14 +107,14 @@ def verify_finding(base_url: str, finding: dict, runner=None) -> dict:
 
 
 def verify_findings(base_url: str, findings: list[dict],
-                    runner=None) -> list[dict]:
+                    runner=None, profile=None) -> list[dict]:
     """발견 목록 전체를 재검증한다. 재점검은 한 번만 실행한다.
 
     입력 목록을 바꾸지 않고, 각 finding 복사본에 "verification" 필드를
     더한 새 목록을 돌려준다.
     """
     try:
-        rechecked = _recheck(base_url, runner)
+        rechecked = _recheck(base_url, runner, profile)
     except Exception as e:  # noqa: BLE001 — 재점검 실패 시 전부 undetermined
         err = f"{type(e).__name__}: {e}"
         out = []

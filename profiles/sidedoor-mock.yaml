@@ -1,0 +1,132 @@
+# SideDoor 타겟 프로파일 — 로컬 목업 전용 (sidedoor-mock)
+#
+# 점검 룰 PP-01~PP-11이 필요로 하는 대상별 값(경로·계정·소유자 매핑·
+# 민감 필드·페이로드·임계값)을 코드가 아니라 이 파일에 둔다.
+# scanner/checks.py의 run_checks(profile)가 이 프로파일을 읽어 실행한다.
+#
+# 정직한 범위:
+# - 이 프로파일은 합성 데이터 목업(mock_app, 고객 100명) 전용이다.
+#   token-a/token-b는 목업 내부 합성 토큰이며 실제 자격증명이 아니다.
+# - 실제 시스템용 프로파일을 만들 때는 실제 비밀번호·토큰을 YAML에
+#   적어 커밋하지 마라. 로그인 방식(auth.login)도 로컬·격리 환경
+#   전용이며, 대상은 validate_base_url이 127.0.0.1/localhost로 강제한다.
+# - 스키마 설명은 docs/TARGET-PROFILE.md를 본다.
+
+profile_version: 1
+name: sidedoor-mock
+description: "합성 데이터 대출모집인 조회 앱 목업 (8001/8003/8004 동일 표면)"
+base_url: http://127.0.0.1:8001
+
+# 인증 방식. type: header | bearer | cookie
+# - header: auth.header 이름의 헤더에 actor.token을 그대로 넣는다.
+# - bearer: Authorization: Bearer <token> (header/scheme 변경 가능)
+# - cookie: Cookie: <cookie_name>=<token>
+# actor에 token이 없고 auth.login이 있으면 로그인해 토큰을 얻는다.
+#   login: {path, method, body_type: json|form, body: {...{username}...},
+#           token_path: 응답 JSON에서 토큰 위치 (예: data.token)}
+auth:
+  type: header
+  header: X-Recruiter-Token
+
+# 교차 계정. PP-01은 actor가 남의 자원을 조회하는지 본다.
+actors:
+  - id: recruiter-a
+    role: recruiter
+    token: token-a        # 고객 1~50 담당 (목업 합성 토큰)
+  - id: recruiter-b
+    role: recruiter
+    token: token-b        # 고객 51~100 담당 (목업 합성 토큰)
+
+# 자원과 소유자 매핑. owner_of = 이 자원을 소유한 actor id.
+resources:
+  - id: customer-1
+    path: /recruiter/loans/1
+    owner_of: recruiter-a
+    identity_fields: [id, name]       # PP-01: 본문에 이 필드가 있어야 고객 데이터로 본다
+    display_fields: [id, name, loan_status]
+    sensitive_fields: [rrn, phone, address, workplace, account_no, loan_limit]
+  - id: customer-75
+    path: /recruiter/loans/75
+    owner_of: recruiter-b
+    identity_fields: [id, name]
+    display_fields: [id, name, loan_status]
+    sensitive_fields: [rrn, phone, address, workplace, account_no, loan_limit]
+
+# 패치 모드 전환 엔드포인트 (목업 전용 machinery — verify/증명서가 쓴다).
+# 관리자 토큰 값 자체는 프로파일에 넣지 않는다 (환경변수 SIDEDOOR_ADMIN_TOKEN).
+mode_toggle:
+  path: /admin/mode
+  header: X-Admin-Token
+
+# 실행할 점검 목록. 나열한 순서대로 실행하고 finding도 그 순서로 나온다.
+# enabled: false면 건너뛴다. detail을 적으면 기본 설명 문구를 덮는다.
+checks:
+  # PP-01 IDOR/BOLA: recruiter-a가 recruiter-b 소유 자원을 조회하면?
+  - id: PP-01
+    actor: recruiter-a
+    resource: customer-75
+  # PP-02 과도한 데이터 응답: 자기 자원 조회 시 민감 필드 노출 여부
+  - id: PP-02
+    actor: recruiter-a
+    resource: customer-1
+  # PP-03 인증 없는 API 노출 (토큰 없이 조회)
+  - id: PP-03
+    path: /api/public/loans/1
+  # PP-04 파일 업로드 무검증: 무해한 마커 파일 업로드 후 저장 확인
+  - id: PP-04
+    actor: recruiter-a
+    upload_path: /recruiter/upload
+    list_path: /recruiter/uploads
+    filename: test.html
+    content: "<!-- synthetic test marker, no executable code -->"
+    content_type: text/html
+    file_field: file
+    stored_field: stored
+    uploads_field: uploads
+    filename_field: filename
+    exists_field: exists_on_disk
+  # PP-06 SQL 인젝션: 주입 검색 결과를 베이스라인 검색과 비교한다
+  - id: PP-06
+    actor: recruiter-a
+    path: /recruiter/search
+    param: q
+    payload: "' OR '1'='1"
+    baseline_query: "zz-no-such-customer-zz-9f3a7"
+    count_field: count
+    query_kind_field: query_kind
+    result_marker: real_sql
+  # PP-07 SSRF: fetch 파라미터로 내부 서비스를 부를 수 있는가.
+  # target_url이 null이면 scanner/config.internal_metadata_url()
+  # (로컬 127.0.0.1:8002/metadata, Compose에서는 internal 서비스)을 쓴다.
+  # 루프백/Compose 내부 호스트 외 대상은 프로파일 검증에서 거부된다.
+  - id: PP-07
+    actor: recruiter-a
+    path: /api/fetch
+    param: url
+    target_url: null
+    success_marker_field: real_fetch
+    success_note: " (real_fetch, internal-metadata 응답 수신)"
+  # PP-05 디버그 경로 노출
+  - id: PP-05
+    paths: [/debug]
+  # PP-08 보안 헤더 누락
+  - id: PP-08
+    path: /
+    required_headers: [X-Content-Type-Options, X-Frame-Options]
+    detail: "목업은 헤더를 설정하지 않으므로 기본적으로 취약 판정(낮음)."
+  # PP-09 대량 조회 허용: limit 요청에 threshold 초과 반환 시 취약
+  - id: PP-09
+    actor: recruiter-a
+    path: /recruiter/loans
+    limit_param: limit
+    limit: 1000
+    threshold: 20
+    count_field: count
+  # PP-10 관리자 경로 외부 노출 (토큰 없이 조회)
+  - id: PP-10
+    path: /admin
+  # PP-11 하드코딩 비밀정보 노출: 정적 파일을 가져와 패턴 검사.
+  # evidence에는 패턴 이름과 파일명만 적고 값은 절대 적지 않는다.
+  - id: PP-11
+    paths: [/static/app.js, /config.json]
+    max_chars: 200000
